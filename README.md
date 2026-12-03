@@ -1,37 +1,99 @@
 # Agent Skills
 
-여러 AI 에이전트에서 활용할 수 있는 스킬 Markdown 문서를 등록하고 관리하는 저장소입니다. 작업 절차와 지침을 스킬 단위로 정리하고, GitHub에서 변경 이력을 관리합니다.
+요청을 받은 AI 에이전트가 알맞은 도구를 골라 쓰도록 돕는 스킬 모음입니다. 도구 스킬을 프로젝트에 한 번 등록한 뒤에는 원하는 작업과 결과물을 평소처럼 요청하면 됩니다. 아래 표는 어떤 스킬을 활용할 수 있는지 찾아보는 용도입니다.
 
-## 스킬 목록
+**작업별로 찾기**
 
-| 스킬 | 설명 |
-| --- | --- |
-| [context-init](context-init/SKILL.md) | 프로젝트 지침, 작업 계획과 이력, 지식 문서 등 프로젝트 관리 환경 초기화 |
-| [index](index/SKILL.md) | 공통 기술 지식과 기능별 지식의 색인 생성 및 갱신 |
-| [sync](sync/SKILL.md) | 프로젝트 맥락 복구, 작업 수행 및 재개, 상태 저장 |
+[프로젝트 관리](#프로젝트-관리) · [웹 자동화](#웹-자동화) · [이미지·영상·음성](#이미지-영상-음성) · [문서 변환과 OCR](#문서-변환과-ocr) · [코드 탐색](#코드-탐색) · [데이터 처리](#데이터-처리) · [QA 테스트](#qa-테스트) · [보안 검사](#보안-검사) · [네트워크와 성능 측정](#네트워크와-성능-측정) · [다이어그램·영상·발표자료](#다이어그램-영상-발표자료)
 
-## 스킬 설명
+[자연어로 요청하기](#사용-방법) · [스킬 한 번에 등록하기](#도구-스킬-복사) · [라이선스 및 의존성](docs/tool-catalog.md)
 
-### [context-init](context-init/SKILL.md)
+## 프로젝트 관리
 
-프로젝트에서 AI 에이전트가 작업하는 데 필요한 관리 문서를 준비합니다. 프로젝트 지침, 작업 계획과 변경 이력, 기술 지식 문서와 색인을 초기화하며 기존 기록은 보존합니다.
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 새 프로젝트를 시작하거나 기존 프로젝트에 에이전트 작업 환경을 갖춘다 | [context-init](context-init/SKILL.md) | 기존 기록을 보존하며 프로젝트 지침, 작업 계획, 변경 이력, 지식 색인 준비 |
+| 인증 같은 기능의 문서와 관련 코드 위치를 정리한다 | [index](index/SKILL.md) | 공통 기술과 기능별 지식 색인 생성 또는 변경된 영역 갱신 |
+| 새 대화에서 작업 상태를 확인하거나 이어서 작업한다 | [sync](sync/SKILL.md) | 상태 확인만 요청하면 현황 보고, 작업을 재개하면 진행 결과와 복구 지점 저장 |
 
-- 사용 시점: 새 프로젝트를 시작하거나 기존 프로젝트에 관리 환경을 도입할 때
-- 요청 예시: “context-init 스킬로 이 프로젝트의 관리 환경을 초기화해줘.”
+## 오픈소스 도구 스킬
 
-### [index](index/SKILL.md)
+### 웹 자동화
 
-프로젝트의 공통 기술과 개별 기능을 분석해 관련 문서와 코드 위치를 찾기 쉽게 정리합니다. 전체 프로젝트를 처음 색인하거나, 변경된 영역 또는 지정한 기술·기능의 색인을 갱신할 수 있습니다.
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 로그인처럼 클릭, 입력, 화면 전환이 이어지는 동작을 테스트한다 | [Playwright](skills/playwright/SKILL.md) | UI 테스트 결과와 실패 시 동작 기록 |
+| 이미 작성된 WebDriver 테스트를 여러 브라우저에서 확인한다 | [Selenium](skills/selenium/SKILL.md) | 브라우저별 테스트 결과 |
+| 여러 정적 웹 페이지에서 제목이나 항목 목록을 반복 수집한다 | [Scrapy](skills/scrapy/SKILL.md) | 추출한 항목을 담은 JSON Lines 등 구조화 파일 |
 
-- 사용 시점: 기술 지식을 정리하거나 코드 변경에 맞춰 관련 문서를 갱신할 때
-- 요청 예시: “index 스킬로 인증 기능의 문서와 코드 위치를 정리해줘.”
+### 이미지, 영상, 음성
 
-### [sync](sync/SKILL.md)
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 녹화 영상을 MP4로 변환하거나 영상에서 오디오를 추출한다 | [FFmpeg](skills/ffmpeg/SKILL.md) | 변환된 영상·오디오와 코덱·길이 정보 |
+| 이미지 크기나 파일 형식을 바꾸고 썸네일을 만든다 | [ImageMagick](skills/imagemagick/SKILL.md) | 변환된 정지 이미지 |
+| 이미지를 보정하거나 픽셀·영상 프레임을 분석한다 | [OpenCV](skills/opencv/SKILL.md) | 전처리 이미지, 검출 결과 또는 측정값 |
+| 녹음이나 영상 속 말에서 자막 초안을 만든다 | [Whisper](skills/whisper/SKILL.md) | 시간 정보가 포함된 SRT 또는 전사 텍스트 |
 
-프로젝트 지침과 진행 상태, 요청에 필요한 지식을 확인해 작업 맥락을 복구합니다. 상태 확인만 요청하면 읽기 전용으로 동작하며, 작업 수행·재개·저장을 요청하면 해당 범위의 작업과 기록을 처리합니다.
+### 문서 변환과 OCR
 
-- 사용 시점: 새 대화에서 맥락을 복구하거나 진행 중인 작업을 이어가고 상태를 저장할 때
-- 요청 예시: “sync 스킬로 현재 작업 상태를 확인해줘.” / “sync 스킬로 진행 중인 작업을 이어서 해줘.”
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| PDF 보고서의 본문과 표를 읽는 순서대로 추출한다 | [Docling](skills/docling/SKILL.md) | Markdown 또는 구조화된 문서 데이터 |
+| Markdown 문서를 제목과 표 구조를 살려 Word 문서로 바꾼다 | [Pandoc](skills/pandoc/SKILL.md) | DOCX·HTML 등 변환 문서 |
+| Word나 오피스 문서를 실제 페이지 모양대로 PDF로 내보낸다 | [LibreOffice](skills/libreoffice/SKILL.md) | 검토 또는 배포용 PDF |
+| 스캔 이미지에서 한글이나 영문 텍스트를 읽는다 | [Tesseract](skills/tesseract/SKILL.md) | 인식 텍스트와 단어 위치·신뢰도 데이터 |
+
+### 코드 탐색
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 함수 이름이나 문자열이 어느 파일에 있는지 빠르게 찾는다 | [ripgrep](skills/ripgrep/SKILL.md) | 일치한 파일과 줄 번호 |
+| 코드가 파서에서 어떤 구문 구조로 해석되는지 살펴본다 | [Tree-sitter](skills/tree-sitter/SKILL.md) | 구문 트리와 쿼리에 일치한 노드 |
+| 이름이나 공백이 달라도 같은 형태의 코드를 찾는다 | [ast-grep](skills/ast-grep/SKILL.md) | 구조가 같은 코드 위치와 변경 미리보기 |
+
+### 데이터 처리
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| API 응답 JSON에서 필요한 필드만 골라 낸다 | [jq](skills/jq/SKILL.md) | 필터링한 JSON 또는 조건 검사 결과 |
+| YAML 설정을 읽거나 특정 값의 변경을 확인한다 | [yq](skills/yq/SKILL.md) | 키 조회 결과 또는 변경한 YAML 미리보기 |
+| 로컬 CSV·Parquet 파일을 SQL로 조인하거나 집계한다 | [DuckDB](skills/duckdb/SKILL.md) | 쿼리 결과와 데이터 품질 지표 |
+| Python에서 표를 정리하고 결측값을 처리하거나 그룹별 통계를 낸다 | [Pandas](skills/pandas/SKILL.md) | 정리한 표와 집계 결과 |
+
+### QA 테스트
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 승인된 테스트 서버에서 정해진 부하로 응답 시간과 오류율을 확인한다 | [k6](skills/k6/SKILL.md) | 요청 지표와 성능 기준 통과 여부 |
+| 기존 JMeter 시나리오 파일로 테스트를 다시 실행한다 | [JMeter](skills/jmeter/SKILL.md) | 요청별 성공 여부와 응답 시간을 담은 JTL |
+| 로컬 API의 고정 예제 응답이 명세와 맞는지 확인한다 | [Schemathesis](skills/schemathesis/SKILL.md) | OpenAPI에 정의된 상태 코드·응답 형식과 실제 결과의 차이 |
+
+### 보안 검사
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 소스 코드에서 승인된 규칙에 해당하는 결함 후보를 찾는다 | [Semgrep CE](skills/semgrep/SKILL.md) | 검토할 규칙 ID, 파일, 줄 번호 |
+| 로컬 프로젝트 의존성에서 알려진 취약점이 있는지 점검한다 | [Trivy](skills/trivy/SKILL.md) | 패키지별 검출 항목, 설치 버전, 수정 버전 |
+| Git 작업 트리에 토큰이나 키를 실수로 넣었는지 점검한다 | [Gitleaks](skills/gitleaks/SKILL.md) | 원문을 가린 자격 증명 노출 후보와 위치 |
+
+### 네트워크와 성능 측정
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 로컬 서버에 HTTP 요청을 한 번 보내 응답을 확인한다 | [cURL](skills/curl/SKILL.md) | 응답 상태 코드, 헤더, 본문 |
+| 이미 확보한 패킷 파일에서 통신 타이밍과 프로토콜을 확인한다 | [TShark](skills/tshark/SKILL.md) | PCAP에서 추출한 프레임·시간·프로토콜 필드 |
+| 로컬 명령 두 개의 실행 시간을 같은 조건에서 비교한다 | [Hyperfine](skills/hyperfine/SKILL.md) | 반복 측정한 실행 시간과 변동 폭 |
+
+### 다이어그램, 영상, 발표자료
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| Markdown 문서에 넣을 요청 흐름도나 시퀀스 도식을 만든다 | [Mermaid](skills/mermaid/SKILL.md) | 흐름도·시퀀스 다이어그램 SVG 등 |
+| 모듈 간 의존 관계를 노드와 연결선으로 그린다 | [Graphviz](skills/graphviz/SKILL.md) | 방향과 배치를 지정한 그래프 |
+| 클래스나 컴포넌트 구조를 UML 형식으로 표현한다 | [PlantUML](skills/plantuml/SKILL.md) | UML 클래스·시퀀스·컴포넌트 도식 |
+| 알고리즘이나 데이터 흐름의 변화를 움직임으로 설명한다 | [Manim](skills/manim/SKILL.md) | 장면별 애니메이션과 기술 설명 MP4 |
+| Markdown으로 작성한 기술 설명을 발표 슬라이드로 내보낸다 | [Marp](skills/marp/SKILL.md) | HTML·PDF·PPTX 발표자료 |
 
 ## 문서 구성
 
@@ -40,21 +102,49 @@
 ```text
 .
 ├── README.md
-├── context-init/
-│   └── SKILL.md
-├── index/
-│   └── SKILL.md
-└── sync/
-    └── SKILL.md
+├── context-init/, index/, sync/
+├── skills/
+│   └── <도구명>/SKILL.md
+├── docs/tool-catalog.md
+├── install-skills.ps1
+└── install-skills.sh
 ```
 
 ## 사용 방법
 
-사용할 스킬의 `SKILL.md`를 확인한 뒤, 사용하는 AI 에이전트의 스킬 등록 방식에 맞춰 적용합니다. 문서를 직접 작업 지침으로 제공할 수도 있습니다. 등록 경로와 호출 방식은 에이전트마다 다를 수 있습니다.
+스킬을 탐색 폴더에 등록한 뒤에는 스킬 이름을 고르지 않고 원하는 작업을 말하면 됩니다. 자동 선택을 지원하는 에이전트는 등록된 스킬의 `name`과 `description`을 보고, 요청에 맞는 스킬의 `SKILL.md`를 읽을 수 있습니다. 선택 여부는 요청과 에이전트의 판단에 달려 있습니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills) · [Agent Skills 자동 선택 방식](https://agentskills.io/client-implementation/adding-skills-support)
+
+| 에이전트에게 이렇게 요청하세요 | 관련 스킬 |
+| --- | --- |
+| “캐시에서 값을 찾고 없으면 원본에서 가져오는 과정을 30초 설명 영상으로 만들어줘.” | Manim |
+| “이 기술 문서를 8장 분량의 발표 슬라이드로 만들어 PDF로 내보내줘.” | Marp |
+| “로컬 헬스 체크 API의 응답 상태 코드와 헤더를 확인해줘.” | cURL |
+| “이 코드와 구조가 같은 곳을 찾아서 변경할 위치를 미리 보여줘.” | ast-grep |
+
+Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. 개별 작업에서 어떤 스킬이 선택됐는지 보려면 실행 기록을 확인하거나 에이전트에게 사용한 스킬과 검증 결과를 함께 보고해 달라고 요청하세요.
+
+### 도구 스킬 복사
+
+대상 프로젝트를 터미널의 현재 폴더로 열고, 아래 경로를 이 저장소를 내려받은 곳으로 바꿔 한 번 실행합니다. 스킬 이름을 생략하면 `skills/`의 모든 도구 스킬을 현재 프로젝트의 `.agents/skills/`에 복사합니다.
+
+Windows PowerShell
+
+```powershell
+& 'C:\path\to\agent-skills\install-skills.ps1'
+```
+
+macOS 또는 Linux의 Bash
+
+```bash
+bash /path/to/agent-skills/install-skills.sh
+```
+
+복사 대상을 먼저 보려면 PowerShell의 `-DryRun`이나 Bash의 `--dry-run`을 붙입니다. 일부만 등록하려는 경우에만 `-Skill manim,marp` 또는 `--skill manim --skill marp`를 사용합니다. 다른 탐색 경로는 `-Destination` 또는 `--destination`으로 지정합니다. 예를 들어 VS Code에는 `.github/skills`, Claude Code에는 `.claude/skills`를 지정할 수 있습니다. [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills)
+
+같은 내용은 건너뛰고, 동명 폴더의 내용이 다르면 복사 전에 충돌을 알립니다. 스크립트는 스킬 폴더와 참조 문서를 복사합니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
 
 ## 스킬 추가 및 관리
 
-1. 스킬의 역할을 나타내는 이름으로 폴더를 만듭니다.
-2. `SKILL.md`에 목적, 사용 시점, 작업 절차와 주의사항을 작성합니다.
-3. 특정 에이전트나 운영체제에 필요한 설정이 있다면 적용 조건을 명시합니다.
-4. 이 README의 스킬 목록에 링크를 추가하고, 스킬 설명에 역할·사용 시점·요청 예시를 작성합니다.
+1. 도구 스킬은 `skills/<도구명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 사용자가 도구 이름을 몰라도 요청할 법한 작업이나 결과물로 시작합니다. [Agent Skills 표준](https://agentskills.io/specification)
+2. 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 간결하게 작성합니다. 긴 예시는 같은 폴더의 `references/`에 둡니다.
+3. README의 해당 분야 표에 작업·스킬·결과를 한 줄 추가합니다. [도구 카탈로그](docs/tool-catalog.md)에는 라이선스, 의존성 및 공식 근거를 기록합니다.
