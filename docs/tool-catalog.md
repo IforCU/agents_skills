@@ -15,6 +15,12 @@
 
 각 스킬 문서에서 사용 환경과 추가 조건을 확인할 수 있습니다. 프로젝트 생성기의 버전·의존성·공식 자료는 `project-scaffolding`의 분야별 참조에 있습니다.
 
+## 보고서 작성 스킬
+
+| 스킬 | 역할 | 활용 조건 |
+| --- | --- | --- |
+| [korean-report-writing](../skills/korean-report-writing/SKILL.md) | 기술 조사·개발·검증 결과의 한국어 보고와 발표 구성 | 원자료를 근거로 한국어 보고서나 장표 초안을 작성·교정할 때. [작성 기준의 근거](../skills/korean-report-writing/references/sources.md) |
+
 ## 웹 탐색 및 브라우저
 
 | 스킬 | 활용 조건 | 인터페이스 | 로컬 실행에 필요한 항목 | 도구 라이선스 | 공식 자료 |
