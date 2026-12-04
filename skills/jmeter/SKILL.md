@@ -1,42 +1,42 @@
 ---
 name: jmeter
-description: 기존 JMX 부하 테스트를 승인된 환경에서 실행해 요청별 성공 여부와 응답 시간을 JTL로 확인할 때 사용한다.
+description: "Run existing JMX load tests in an approved environment and check per-request success and response time in the JTL."
 ---
 
 # JMeter
 
-## 선택 기준
+## When to use
 
-기존 JMX 시나리오의 로컬 스모크 테스트와 성능 기준을 검증할 때 사용한다. 부하가 정의되지 않은 운영 대상에 실행하거나 UI 자동화 대용으로 사용하는 데 적합하지 않다.
+Use for local smoke runs of existing JMX scenarios and performance checks. Keep production targets without defined load limits and UI automation out of scope.
 
-## 기존 환경과 의존성
+## Environment and dependencies
 
-OS, 셸, 런타임, 프로젝트 설정을 확인한다. 프로젝트 로컬 설치, 가상환경, 기존 실행 경로와 전역 설치를 확인하고 요구 기능을 지원하는 기존 버전을 재사용한다. 무관한 버전이나 환경 설정을 바꾸지 않는다.
+Identify the OS, shell, runtime, and project configuration. Check project-local dependencies, virtual environments, existing executable paths, and global installs. Reuse a compatible version and leave unrelated versions and settings alone.
 
-jmeter --version과 Java를 확인한다. JMX의 대상, thread, ramp-up, 반복, 플러그인을 검토하고 한도가 작은 테스트 플랜을 사용한다.
+Check `jmeter --version` and Java. Review targets, threads, ramp-up, loops, and plugins in the JMX. Choose a plan with low limits.
 
-## 설치 승인과 폐쇄망
+## Installation approval and restricted networks
 
-- 도구·런타임·모델·브라우저·DB 등이 빠졌다면 도구/의존성, 이유, 대상 버전, 공식 배포처와 설치 방법, 설치 범위와 영향, 관리자 권한 필요 여부, 기존 도구 대안을 제시하고 명시적 승인을 기다린다. 스킬이나 작업 요청 자체는 설치 승인이 아니다.
-- 승인 전에는 설치·다운로드·업데이트·제거, 관리자 권한 상승, 시스템 환경변수·전역 설정 변경을 하지 않는다. 네트워크·보안 정책을 확인하고 승인된 내부 저장소나 로컬 패키지를 찾는다. 오프라인 설치에도 승인이 필요하다.
-- 통신 실패만으로 폐쇄망을 단정하지 않는다. 프록시·방화벽·인증서 검증을 우회하지 않는다. 기존 환경에서 가능한 대안이 없으면 실행 불가 사유와 사전 준비를 보고한다.
+- If a tool or dependency is missing, identify what is needed and why, its target version, official source and install method, scope and environment impact, admin requirements, and any existing alternative. Wait for explicit approval. A task or skill request alone does not grant permission to install.
+- Before approval, do not install, download, update, remove, elevate privileges, or change system environment variables or global settings. Check network and security policy and look for an approved internal repository or local package. Offline installation also requires approval.
+- A connection failure alone does not establish that the environment is air-gapped. Keep proxy, firewall, and certificate validation controls in place. If the current environment has no viable alternative, report the blocker and prerequisites.
 
-## 실행과 검증
+## Run and verify
 
-예시는 공식 문서 기준이며 실행 환경에서 버전과 도움말을 먼저 확인한다. 실제 입력과 출력 경로를 정하고 기존 파일이 없는지 확인한다. 필요한 최소 권한과 범위로 실행하고, 내부 데이터를 외부로 보내지 않는다.
+Check the installed version and help before adapting the documented example. Choose the actual input and an unused output path. Use the minimum required access and scope, and keep internal data local.
 
 ```text
 jmeter -n -t tests/local-smoke.jmx -l out/results.jtl
 ```
 
-종료 코드, 표준 출력·오류, 생성된 산출물을 함께 확인한다. JTL의 샘플 수, success, 응답 시간과 오류를 확인한다. 프로세스 성공과 개별 샘플 통과를 구별한다.
+Check the exit status, stdout, stderr, and generated artifacts. Check sample counts, success flags, response times, and errors in the JTL. Evaluate sample results separately from the process exit status.
 
-## 오류와 대안
+## Troubleshooting and alternatives
 
-클래스를 찾지 못하면 Java와 플러그인 버전을, 연결 오류는 로컬 서비스와 플랜 속성의 대상을 확인한다. 같은 명령을 반복하기 전에 원인을 확인한다. JS 기반 성능 시나리오는 k6, API 스키마 결과 검증은 Schemathesis를 검토한다.
+Diagnose the cause before rerunning the same command. For missing classes, check Java and plugin versions. For connection failures, inspect the local service and target in the plan properties. Use k6 for JavaScript performance scenarios or Schemathesis for API schema conformance.
 
-## 결과 보고
+## Report results
 
-상태를 성공, 부분 성공, 실패, 실행 불가, 사용자 승인 대기 중 하나로 기록한다. 도구와 버전, 선택 이유, 기존 설치 사용 여부와 설치·환경 변경, 수행 범위, 산출물, 검증 근거, 실패·제한 사항, 대체 도구 사용 여부를 필요한 만큼 보고한다. 실행하지 않은 작업은 미검증으로 표시한다.
+Classify the outcome as success, partial success, failure, unable to run, or awaiting user approval. Report the tool and version, why it was selected, whether an existing installation was reused, any installation or environment changes, work performed, artifacts, verification evidence, failures or limits, and alternatives used, as relevant. Mark work that was not run as unverified.
 
-사용법과 설치 배포처는 [공식 문서](https://jmeter.apache.org/usermanual/get-started.html)와 [공식 저장소](https://github.com/apache/jmeter)를 확인한다.
+For usage and distribution, see the [official documentation](https://jmeter.apache.org/usermanual/get-started.html) and [repository](https://github.com/apache/jmeter).

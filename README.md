@@ -29,93 +29,97 @@
 
 ## 오픈소스 도구 스킬
 
+도구 이름을 누르면 한국어로 사용 조건, 실행 예시, 검증 방법을 읽을 수 있습니다. 각 문서 상단에서 영어 에이전트 지침도 열 수 있습니다.
+
 ### 웹 자동화
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| 로그인처럼 클릭, 입력, 화면 전환이 이어지는 동작을 테스트한다 | [Playwright](skills/playwright/SKILL.md) | UI 테스트 결과와 실패 시 동작 기록 |
-| 이미 작성된 WebDriver 테스트를 여러 브라우저에서 확인한다 | [Selenium](skills/selenium/SKILL.md) | 브라우저별 테스트 결과 |
-| 여러 정적 웹 페이지에서 제목이나 항목 목록을 반복 수집한다 | [Scrapy](skills/scrapy/SKILL.md) | 추출한 항목을 담은 JSON Lines 등 구조화 파일 |
+| 로그인처럼 클릭, 입력, 화면 전환이 이어지는 동작을 테스트한다 | [Playwright](docs/ko/skills/playwright.md) | UI 테스트 결과와 실패 시 동작 기록 |
+| 이미 작성된 WebDriver 테스트를 여러 브라우저에서 확인한다 | [Selenium](docs/ko/skills/selenium.md) | 브라우저별 테스트 결과 |
+| 여러 정적 웹 페이지에서 제목이나 항목 목록을 반복 수집한다 | [Scrapy](docs/ko/skills/scrapy.md) | 추출한 항목을 담은 JSON Lines 등 구조화 파일 |
 
 ### 이미지, 영상, 음성
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| 녹화 영상을 MP4로 변환하거나 영상에서 오디오를 추출한다 | [FFmpeg](skills/ffmpeg/SKILL.md) | 변환된 영상·오디오와 코덱·길이 정보 |
-| 이미지 크기나 파일 형식을 바꾸고 썸네일을 만든다 | [ImageMagick](skills/imagemagick/SKILL.md) | 변환된 정지 이미지 |
-| 이미지를 보정하거나 픽셀·영상 프레임을 분석한다 | [OpenCV](skills/opencv/SKILL.md) | 전처리 이미지, 검출 결과 또는 측정값 |
-| 녹음이나 영상 속 말에서 자막 초안을 만든다 | [Whisper](skills/whisper/SKILL.md) | 시간 정보가 포함된 SRT 또는 전사 텍스트 |
+| 녹화 영상을 MP4로 변환하거나 영상에서 오디오를 추출한다 | [FFmpeg](docs/ko/skills/ffmpeg.md) | 변환된 영상·오디오와 코덱·길이 정보 |
+| 이미지 크기나 파일 형식을 바꾸고 썸네일을 만든다 | [ImageMagick](docs/ko/skills/imagemagick.md) | 변환된 정지 이미지 |
+| 이미지를 보정하거나 픽셀·영상 프레임을 분석한다 | [OpenCV](docs/ko/skills/opencv.md) | 전처리 이미지, 검출 결과 또는 측정값 |
+| 녹음이나 영상 속 말에서 자막 초안을 만든다 | [Whisper](docs/ko/skills/whisper.md) | 시간 정보가 포함된 SRT 또는 전사 텍스트 |
 
 ### 문서 변환과 OCR
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| PDF 보고서의 본문과 표를 읽는 순서대로 추출한다 | [Docling](skills/docling/SKILL.md) | Markdown 또는 구조화된 문서 데이터 |
-| Markdown 문서를 제목과 표 구조를 살려 Word 문서로 바꾼다 | [Pandoc](skills/pandoc/SKILL.md) | DOCX·HTML 등 변환 문서 |
-| Word나 오피스 문서를 실제 페이지 모양대로 PDF로 내보낸다 | [LibreOffice](skills/libreoffice/SKILL.md) | 검토 또는 배포용 PDF |
-| 스캔 이미지에서 한글이나 영문 텍스트를 읽는다 | [Tesseract](skills/tesseract/SKILL.md) | 인식 텍스트와 단어 위치·신뢰도 데이터 |
+| PDF 보고서의 본문과 표를 읽는 순서대로 추출한다 | [Docling](docs/ko/skills/docling.md) | Markdown 또는 구조화된 문서 데이터 |
+| Markdown 문서를 제목과 표 구조를 살려 Word 문서로 바꾼다 | [Pandoc](docs/ko/skills/pandoc.md) | DOCX·HTML 등 변환 문서 |
+| Word나 오피스 문서를 실제 페이지 모양대로 PDF로 내보낸다 | [LibreOffice](docs/ko/skills/libreoffice.md) | 검토 또는 배포용 PDF |
+| 스캔 이미지에서 한글이나 영문 텍스트를 읽는다 | [Tesseract](docs/ko/skills/tesseract.md) | 인식 텍스트와 단어 위치·신뢰도 데이터 |
 
 ### 코드 탐색
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| 함수 이름이나 문자열이 어느 파일에 있는지 빠르게 찾는다 | [ripgrep](skills/ripgrep/SKILL.md) | 일치한 파일과 줄 번호 |
-| 코드가 파서에서 어떤 구문 구조로 해석되는지 살펴본다 | [Tree-sitter](skills/tree-sitter/SKILL.md) | 구문 트리와 쿼리에 일치한 노드 |
-| 이름이나 공백이 달라도 같은 형태의 코드를 찾는다 | [ast-grep](skills/ast-grep/SKILL.md) | 구조가 같은 코드 위치와 변경 미리보기 |
+| 함수 이름이나 문자열이 어느 파일에 있는지 빠르게 찾는다 | [ripgrep](docs/ko/skills/ripgrep.md) | 일치한 파일과 줄 번호 |
+| 코드가 파서에서 어떤 구문 구조로 해석되는지 살펴본다 | [Tree-sitter](docs/ko/skills/tree-sitter.md) | 구문 트리와 쿼리에 일치한 노드 |
+| 이름이나 공백이 달라도 같은 형태의 코드를 찾는다 | [ast-grep](docs/ko/skills/ast-grep.md) | 구조가 같은 코드 위치와 변경 미리보기 |
 
 ### 데이터 처리
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| API 응답 JSON에서 필요한 필드만 골라 낸다 | [jq](skills/jq/SKILL.md) | 필터링한 JSON 또는 조건 검사 결과 |
-| YAML 설정을 읽거나 특정 값의 변경을 확인한다 | [yq](skills/yq/SKILL.md) | 키 조회 결과 또는 변경한 YAML 미리보기 |
-| 로컬 CSV·Parquet 파일을 SQL로 조인하거나 집계한다 | [DuckDB](skills/duckdb/SKILL.md) | 쿼리 결과와 데이터 품질 지표 |
-| Python에서 표를 정리하고 결측값을 처리하거나 그룹별 통계를 낸다 | [Pandas](skills/pandas/SKILL.md) | 정리한 표와 집계 결과 |
+| API 응답 JSON에서 필요한 필드만 골라 낸다 | [jq](docs/ko/skills/jq.md) | 필터링한 JSON 또는 조건 검사 결과 |
+| YAML 설정을 읽거나 특정 값의 변경을 확인한다 | [yq](docs/ko/skills/yq.md) | 키 조회 결과 또는 변경한 YAML 미리보기 |
+| 로컬 CSV·Parquet 파일을 SQL로 조인하거나 집계한다 | [DuckDB](docs/ko/skills/duckdb.md) | 쿼리 결과와 데이터 품질 지표 |
+| Python에서 표를 정리하고 결측값을 처리하거나 그룹별 통계를 낸다 | [Pandas](docs/ko/skills/pandas.md) | 정리한 표와 집계 결과 |
 
 ### QA 테스트
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| 승인된 테스트 서버에서 정해진 부하로 응답 시간과 오류율을 확인한다 | [k6](skills/k6/SKILL.md) | 요청 지표와 성능 기준 통과 여부 |
-| 기존 JMeter 시나리오 파일로 테스트를 다시 실행한다 | [JMeter](skills/jmeter/SKILL.md) | 요청별 성공 여부와 응답 시간을 담은 JTL |
-| 로컬 API의 고정 예제 응답이 명세와 맞는지 확인한다 | [Schemathesis](skills/schemathesis/SKILL.md) | OpenAPI에 정의된 상태 코드·응답 형식과 실제 결과의 차이 |
+| 승인된 테스트 서버에서 정해진 부하로 응답 시간과 오류율을 확인한다 | [k6](docs/ko/skills/k6.md) | 요청 지표와 성능 기준 통과 여부 |
+| 기존 JMeter 시나리오 파일로 테스트를 다시 실행한다 | [JMeter](docs/ko/skills/jmeter.md) | 요청별 성공 여부와 응답 시간을 담은 JTL |
+| 로컬 API의 고정 예제 응답이 명세와 맞는지 확인한다 | [Schemathesis](docs/ko/skills/schemathesis.md) | OpenAPI에 정의된 상태 코드·응답 형식과 실제 결과의 차이 |
 
 ### 보안 검사
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| 소스 코드에서 승인된 규칙에 해당하는 결함 후보를 찾는다 | [Semgrep CE](skills/semgrep/SKILL.md) | 검토할 규칙 ID, 파일, 줄 번호 |
-| 로컬 프로젝트 의존성에서 알려진 취약점이 있는지 점검한다 | [Trivy](skills/trivy/SKILL.md) | 패키지별 검출 항목, 설치 버전, 수정 버전 |
-| Git 작업 트리에 토큰이나 키를 실수로 넣었는지 점검한다 | [Gitleaks](skills/gitleaks/SKILL.md) | 원문을 가린 자격 증명 노출 후보와 위치 |
+| 소스 코드에서 승인된 규칙에 해당하는 결함 후보를 찾는다 | [Semgrep CE](docs/ko/skills/semgrep.md) | 검토할 규칙 ID, 파일, 줄 번호 |
+| 로컬 프로젝트 의존성에서 알려진 취약점이 있는지 점검한다 | [Trivy](docs/ko/skills/trivy.md) | 패키지별 검출 항목, 설치 버전, 수정 버전 |
+| Git 작업 트리에 토큰이나 키를 실수로 넣었는지 점검한다 | [Gitleaks](docs/ko/skills/gitleaks.md) | 원문을 가린 자격 증명 노출 후보와 위치 |
 
 ### 네트워크와 성능 측정
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| 로컬 서버에 HTTP 요청을 한 번 보내 응답을 확인한다 | [cURL](skills/curl/SKILL.md) | 응답 상태 코드, 헤더, 본문 |
-| 이미 확보한 패킷 파일에서 통신 타이밍과 프로토콜을 확인한다 | [TShark](skills/tshark/SKILL.md) | PCAP에서 추출한 프레임·시간·프로토콜 필드 |
-| 로컬 명령 두 개의 실행 시간을 같은 조건에서 비교한다 | [Hyperfine](skills/hyperfine/SKILL.md) | 반복 측정한 실행 시간과 변동 폭 |
+| 로컬 서버에 HTTP 요청을 한 번 보내 응답을 확인한다 | [cURL](docs/ko/skills/curl.md) | 응답 상태 코드, 헤더, 본문 |
+| 이미 확보한 패킷 파일에서 통신 타이밍과 프로토콜을 확인한다 | [TShark](docs/ko/skills/tshark.md) | PCAP에서 추출한 프레임·시간·프로토콜 필드 |
+| 로컬 명령 두 개의 실행 시간을 같은 조건에서 비교한다 | [Hyperfine](docs/ko/skills/hyperfine.md) | 반복 측정한 실행 시간과 변동 폭 |
 
 ### 다이어그램, 영상, 발표자료
 
 | 하려는 작업 | 스킬 | 결과 |
 | --- | --- | --- |
-| Markdown 문서에 넣을 요청 흐름도나 시퀀스 도식을 만든다 | [Mermaid](skills/mermaid/SKILL.md) | 흐름도·시퀀스 다이어그램 SVG 등 |
-| 모듈 간 의존 관계를 노드와 연결선으로 그린다 | [Graphviz](skills/graphviz/SKILL.md) | 방향과 배치를 지정한 그래프 |
-| 클래스나 컴포넌트 구조를 UML 형식으로 표현한다 | [PlantUML](skills/plantuml/SKILL.md) | UML 클래스·시퀀스·컴포넌트 도식 |
-| 알고리즘이나 데이터 흐름의 변화를 움직임으로 설명한다 | [Manim](skills/manim/SKILL.md) | 장면별 애니메이션과 기술 설명 MP4 |
-| Markdown으로 작성한 기술 설명을 발표 슬라이드로 내보낸다 | [Marp](skills/marp/SKILL.md) | HTML·PDF·PPTX 발표자료 |
+| Markdown 문서에 넣을 요청 흐름도나 시퀀스 도식을 만든다 | [Mermaid](docs/ko/skills/mermaid.md) | 흐름도·시퀀스 다이어그램 SVG 등 |
+| 모듈 간 의존 관계를 노드와 연결선으로 그린다 | [Graphviz](docs/ko/skills/graphviz.md) | 방향과 배치를 지정한 그래프 |
+| 클래스나 컴포넌트 구조를 UML 형식으로 표현한다 | [PlantUML](docs/ko/skills/plantuml.md) | UML 클래스·시퀀스·컴포넌트 도식 |
+| 알고리즘이나 데이터 흐름의 변화를 움직임으로 설명한다 | [Manim](docs/ko/skills/manim.md) | 장면별 애니메이션과 기술 설명 MP4 |
+| Markdown으로 작성한 기술 설명을 발표 슬라이드로 내보낸다 | [Marp](docs/ko/skills/marp.md) | HTML·PDF·PPTX 발표자료 |
 
 ## 문서 구성
 
-각 스킬은 개별 폴더에서 관리하며, 기본 지침은 `SKILL.md`에 작성합니다. 필요한 템플릿과 참고 자료는 해당 스킬 폴더에 함께 둡니다.
+에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다.
 
 ```text
 .
 ├── README.md
 ├── skills/
 │   └── <스킬명>/SKILL.md
-├── docs/tool-catalog.md
+├── docs/
+│   ├── tool-catalog.md
+│   └── ko/skills/<스킬명>.md
 ├── install-skills.ps1
 └── install-skills.sh
 ```
@@ -153,10 +157,10 @@ bash /path/to/agent-skills/install-skills.sh
 
 복사 대상을 먼저 보려면 PowerShell의 `-DryRun`이나 Bash의 `--dry-run`을 붙입니다. 일부만 등록하려는 경우에만 `-Skill manim,marp` 또는 `--skill manim --skill marp`를 사용합니다. 다른 탐색 경로는 `-Destination` 또는 `--destination`으로 지정합니다. 예를 들어 VS Code에는 `.github/skills`, Claude Code에는 `.claude/skills`를 지정할 수 있습니다. [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills)
 
-같은 내용은 건너뛰고, 동명 폴더의 내용이 다르면 복사 전에 충돌을 알립니다. 스크립트는 스킬 폴더와 참조 문서를 복사합니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
+같은 내용은 건너뛰고, 동명 폴더의 내용이 다르면 복사 전에 충돌을 알립니다. 스크립트는 스킬 폴더와 실행에 필요한 참조 문서를 복사합니다. 한국어 안내 문서는 GitHub에서 읽을 수 있습니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
 
 ## 스킬 추가 및 관리
 
 1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 사용자가 도구 이름을 몰라도 요청할 법한 작업이나 결과물로 시작합니다. [Agent Skills 표준](https://agentskills.io/specification)
-2. 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 간결하게 작성합니다. 긴 예시는 같은 폴더의 `references/`에 둡니다.
-3. README의 해당 분야 표에 작업·스킬·결과를 한 줄 추가합니다. [도구 카탈로그](docs/tool-catalog.md)에는 라이선스, 의존성 및 공식 근거를 기록합니다.
+2. 도구 스킬은 영어로 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 간결하게 작성합니다. 실행에 필요한 긴 예시는 스킬의 `references/`에 둡니다.
+3. 한국어 사용 안내는 `docs/ko/skills/<스킬명>.md`에 작성하고, 설치 승인이나 실행 범위 같은 규칙을 바꿀 때는 영어 지침과 함께 갱신합니다. README의 해당 분야 표에 작업·스킬·결과를 한 줄 추가하고 한국어 문서를 연결합니다. [도구 카탈로그](docs/tool-catalog.md)에는 라이선스, 의존성 및 공식 근거를 기록합니다.
