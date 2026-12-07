@@ -1,0 +1,32 @@
+{
+  "revision_limit": 2,
+  "status": [
+    "pass",
+    "fail",
+    "not_applicable",
+    "unverified"
+  ],
+  "severities": [
+    "error",
+    "warning"
+  ],
+  "stages": [
+    "content",
+    "layout",
+    "rendered_visual"
+  ],
+  "blocking_issue_types": [
+    "unsupported_claim",
+    "data_distortion",
+    "fake_evidence",
+    "overflow",
+    "outside_slide",
+    "broken_image"
+  ],
+  "metrics": [
+    "slides",
+    "visible_characters",
+    "errors",
+    "warnings"
+  ]
+}

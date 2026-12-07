@@ -1,0 +1,348 @@
+{
+  "selection": [
+    {
+      "info": "quantitative",
+      "conditions": [
+        "Comparable values share unit and conditions",
+        "A standalone metric includes the interpretation context"
+      ],
+      "prefer": [
+        "big_number",
+        "data_storytelling"
+      ],
+      "avoid": [
+        "Unsupported rankings",
+        "Fabricated missing data"
+      ],
+      "check": [
+        "Values match source",
+        "Units, scale and context are visible"
+      ]
+    },
+    {
+      "info": "comparison",
+      "conditions": [
+        "Entities have a common basis"
+      ],
+      "prefer": [
+        "split_comparison",
+        "comparison_matrix"
+      ],
+      "avoid": [
+        "Decorative cards for common criteria"
+      ],
+      "check": [
+        "Align common dimensions",
+        "Keep unknown values explicit"
+      ]
+    },
+    {
+      "info": "architecture and relationships",
+      "conditions": [
+        "Components or entities have verified roles and links"
+      ],
+      "prefer": [
+        "architecture_diagram",
+        "relationship_graph",
+        "layered_model"
+      ],
+      "avoid": [
+        "Implied topology",
+        "Unlabeled ambiguous arrows"
+      ],
+      "check": [
+        "Check direction, labels and implementation status"
+      ]
+    },
+    {
+      "info": "workflow and decisions",
+      "conditions": [
+        "Order, branches or transitions have meaning"
+      ],
+      "prefer": [
+        "process_flow",
+        "state_transition",
+        "decision_tree",
+        "timeline",
+        "roadmap"
+      ],
+      "avoid": [
+        "Unjustified linear sequence",
+        "Mixed past and planned events"
+      ],
+      "check": [
+        "Preserve branch conditions and time direction"
+      ]
+    },
+    {
+      "info": "research claims",
+      "conditions": [
+        "Finding and supporting evidence can be paired"
+      ],
+      "prefer": [
+        "assertion_evidence",
+        "editorial_layout",
+        "data_storytelling"
+      ],
+      "avoid": [
+        "Reproducing report sections without a narrative"
+      ],
+      "check": [
+        "Distinguish literature from internal observations"
+      ]
+    },
+    {
+      "info": "product demonstration",
+      "conditions": [
+        "Actual UI asset supports the claim",
+        "Otherwise label the material as conceptual"
+      ],
+      "prefer": [
+        "product_showcase",
+        "annotated_screenshot"
+      ],
+      "avoid": [
+        "Fake or unlabeled screenshot"
+      ],
+      "check": [
+        "Evidence status and readable target region"
+      ]
+    },
+    {
+      "info": "status and grouping",
+      "conditions": [
+        "Items have distinct roles or comparable statuses"
+      ],
+      "prefer": [
+        "status_matrix",
+        "bento_grid",
+        "layered_model"
+      ],
+      "avoid": [
+        "Equal card weight despite different relevance",
+        "Color-only status"
+      ],
+      "check": [
+        "Lead with the important status or item"
+      ]
+    },
+    {
+      "info": "conclusion",
+      "conditions": [
+        "Audience needs to retain one finding or decision"
+      ],
+      "prefer": [
+        "big_statement",
+        "big_number"
+      ],
+      "avoid": [
+        "Decoration that competes with the conclusion"
+      ],
+      "check": [
+        "Keep scope and important caveats visible"
+      ]
+    }
+  ],
+  "patterns": {
+    "big_statement": {
+      "information_type": "conclusion",
+      "layout_patterns": [
+        "statement"
+      ],
+      "visual_kinds": [
+        "none",
+        "items"
+      ],
+      "visible_elements_guide": 4
+    },
+    "big_number": {
+      "information_type": "quantitative",
+      "layout_patterns": [
+        "metric"
+      ],
+      "visual_kinds": [
+        "metric"
+      ],
+      "visible_elements_guide": 3
+    },
+    "assertion_evidence": {
+      "information_type": "claim",
+      "layout_patterns": [
+        "evidence"
+      ],
+      "visual_kinds": [
+        "chart",
+        "image",
+        "matrix",
+        "flow",
+        "metric",
+        "items"
+      ],
+      "visible_elements_guide": 4
+    },
+    "editorial_layout": {
+      "information_type": "narrative",
+      "layout_patterns": [
+        "editorial"
+      ],
+      "visual_kinds": [
+        "items",
+        "image",
+        "none",
+        "metric"
+      ],
+      "visible_elements_guide": 5
+    },
+    "bento_grid": {
+      "information_type": "grouping",
+      "layout_patterns": [
+        "grid"
+      ],
+      "visual_kinds": [
+        "items"
+      ],
+      "visible_elements_guide": 5
+    },
+    "split_comparison": {
+      "information_type": "comparison",
+      "layout_patterns": [
+        "split"
+      ],
+      "visual_kinds": [
+        "items",
+        "matrix"
+      ],
+      "visible_elements_guide": 4
+    },
+    "process_flow": {
+      "information_type": "sequence",
+      "layout_patterns": [
+        "flow"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "architecture_diagram": {
+      "information_type": "architecture",
+      "layout_patterns": [
+        "architecture"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "relationship_graph": {
+      "information_type": "relationships",
+      "layout_patterns": [
+        "relationships"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "comparison_matrix": {
+      "information_type": "comparison",
+      "layout_patterns": [
+        "matrix"
+      ],
+      "visual_kinds": [
+        "matrix"
+      ],
+      "visible_elements_guide": 8
+    },
+    "timeline": {
+      "information_type": "chronology",
+      "layout_patterns": [
+        "timeline"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "roadmap": {
+      "information_type": "planning",
+      "layout_patterns": [
+        "timeline"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "product_showcase": {
+      "information_type": "demonstration",
+      "layout_patterns": [
+        "showcase"
+      ],
+      "visual_kinds": [
+        "image"
+      ],
+      "visible_elements_guide": 3
+    },
+    "annotated_screenshot": {
+      "information_type": "demonstration",
+      "layout_patterns": [
+        "showcase"
+      ],
+      "visual_kinds": [
+        "image"
+      ],
+      "visible_elements_guide": 4
+    },
+    "data_storytelling": {
+      "information_type": "quantitative",
+      "layout_patterns": [
+        "chart"
+      ],
+      "visual_kinds": [
+        "chart"
+      ],
+      "visible_elements_guide": 8
+    },
+    "state_transition": {
+      "information_type": "states",
+      "layout_patterns": [
+        "relationships"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "decision_tree": {
+      "information_type": "decisions",
+      "layout_patterns": [
+        "relationships"
+      ],
+      "visual_kinds": [
+        "flow"
+      ],
+      "visible_elements_guide": 6
+    },
+    "layered_model": {
+      "information_type": "hierarchy",
+      "layout_patterns": [
+        "layers"
+      ],
+      "visual_kinds": [
+        "items"
+      ],
+      "visible_elements_guide": 5
+    },
+    "status_matrix": {
+      "information_type": "status",
+      "layout_patterns": [
+        "matrix"
+      ],
+      "visual_kinds": [
+        "matrix"
+      ],
+      "visible_elements_guide": 8
+    }
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "version": "1.0",
+  "title": "문서 검색 후보를 좁히는 방법",
+  "objective": "가상 검색 개편 시범의 확대 조건을 제안",
+  "audience": "사내 검색 개편 검토자",
+  "language": "ko-KR",
+  "aspect_ratio": "16:9",
+  "design_preset": "editorial_technical",
+  "sources": [
+    {
+      "id": "SRC-01",
+      "title": "가상 검색 시범 기록",
+      "locator": "source.md#검색-시범"
+    }
+  ],
+  "slides": [
+    {
+      "id": "S-01",
+      "purpose": "검색 개선과 확대 판단을 연결한다",
+      "primary_message": "문서 검색 확대는 권한 검증 뒤에",
+      "information_type": "conclusion",
+      "visual_pattern": "big_statement",
+      "layout_pattern": "statement",
+      "section": "main",
+      "content": {
+        "headline": "문서 검색 확대는 권한 검증 뒤에",
+        "lead": "가상 시범에서 검색은 빨라졌고, 접근 범위는 추가 확인이 필요했습니다."
+      },
+      "visual": {
+        "kind": "none"
+      },
+      "evidence": [
+        {
+          "statement": "가상 시범에서 검색은 빨라졌고, 접근 범위는 추가 확인이 필요했습니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "검색 개선과 확대 판단을 연결한다. 아래 결과는 실측이 아닌 교육용 자료다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-02",
+      "purpose": "문서 후보가 필터를 거치는 구조를 설명한다",
+      "primary_message": "검색기는 허용된 문서를 골라 후보를 반환",
+      "information_type": "architecture",
+      "visual_pattern": "architecture_diagram",
+      "layout_pattern": "architecture",
+      "section": "main",
+      "content": {
+        "headline": "검색기는 허용된 문서를 골라 후보를 반환",
+        "lead": "시범 설계에서는 권한 필터가 응답 전에 적용됩니다."
+      },
+      "visual": {
+        "kind": "flow",
+        "flow": {
+          "nodes": [
+            {
+              "id": "QUERY",
+              "label": "검색 요청"
+            },
+            {
+              "id": "ACL",
+              "label": "권한 필터"
+            },
+            {
+              "id": "INDEX",
+              "label": "문서 색인"
+            },
+            {
+              "id": "RESULT",
+              "label": "검색 결과"
+            }
+          ],
+          "edges": [
+            {
+              "from": "QUERY",
+              "to": "ACL",
+              "label": "사용자 권한"
+            },
+            {
+              "from": "INDEX",
+              "to": "ACL",
+              "label": "문서 후보"
+            },
+            {
+              "from": "ACL",
+              "to": "RESULT",
+              "label": "허용 목록"
+            }
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "statement": "시범 설계에서는 권한 필터가 응답 전에 적용됩니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "문서 후보가 필터를 거치는 구조를 설명한다. 실제 시스템을 묘사한 것이 아니다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-03",
+      "purpose": "비교 조건을 말한다",
+      "primary_message": "응답 시간의 p95가 420 ms에서 260 ms로",
+      "information_type": "quantitative",
+      "visual_pattern": "data_storytelling",
+      "layout_pattern": "chart",
+      "section": "main",
+      "content": {
+        "headline": "응답 시간의 p95가 420 ms에서 260 ms로",
+        "lead": "동일 문서와 질의로 비교한 가상 사내 시험입니다."
+      },
+      "visual": {
+        "kind": "chart",
+        "chart": {
+          "type": "bar",
+          "unit": "ms",
+          "context": "p95 · 고정 질의 200건 · 같은 문서와 장비",
+          "source_ids": [
+            "SRC-01"
+          ],
+          "points": [
+            {
+              "label": "기존",
+              "value": 420
+            },
+            {
+              "label": "시범",
+              "value": 260,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "statement": "동일 문서와 질의로 비교한 가상 사내 시험입니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "비교 조건을 말한다. 수치는 예시 데이터이며 운영 성능으로 일반화할 수 없다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-04",
+      "purpose": "검증한 범위와 미실행 항목을 구분한다",
+      "primary_message": "권한 격리 시험 전에는 확대를 보류",
+      "information_type": "status",
+      "visual_pattern": "status_matrix",
+      "layout_pattern": "matrix",
+      "section": "main",
+      "content": {
+        "headline": "권한 격리 시험 전에는 확대를 보류",
+        "lead": "시범 범위에서 성능을 확인했고 권한 격리와 장애 복구는 시험 대상으로 남겼습니다."
+      },
+      "visual": {
+        "kind": "matrix",
+        "matrix": {
+          "headers": [
+            "항목",
+            "시범 상태",
+            "후속 조치"
+          ],
+          "rows": [
+            [
+              "검색 지연",
+              "가상 기준 충족",
+              "동시 사용자 조건으로 재시험"
+            ],
+            [
+              "권한 격리",
+              "미실행",
+              "교차 조직 접근 시험"
+            ],
+            [
+              "장애 복구",
+              "미실행",
+              "복구 경로 점검"
+            ]
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "statement": "시범 범위에서 성능을 확인했고 권한 격리와 장애 복구는 시험 대상으로 남겼습니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "검증한 범위와 미실행 항목을 구분한다. 모든 상태는 가상 시범 기록이다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    }
+  ]
+}

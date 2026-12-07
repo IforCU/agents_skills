@@ -1,0 +1,180 @@
+{
+  "version": "1.0",
+  "title": "주장과 근거를 연결한 발표자료",
+  "objective": "발표 설계 연구의 관찰과 적용 범위를 전달",
+  "audience": "과학·기술 발표를 준비하는 팀",
+  "language": "ko-KR",
+  "aspect_ratio": "16:9",
+  "design_preset": "research_presentation",
+  "sources": [
+    {
+      "id": "SRC-01",
+      "title": "Garner·Alley, 2013",
+      "locator": "https://www.writing.engr.psu.edu/ae_comprehension.pdf · pp. 1564–1579"
+    },
+    {
+      "id": "SRC-02",
+      "title": "Mayer·Fiorella, 2014",
+      "locator": "https://doi.org/10.1017/CBO9781139547369.015"
+    }
+  ],
+  "slides": [
+    {
+      "id": "S-01",
+      "purpose": "연구의 실험 맥락을 먼저 설명한다.",
+      "primary_message": "기술 발표는 주장과 시각 근거를 가까이 배치",
+      "information_type": "conclusion",
+      "visual_pattern": "big_statement",
+      "layout_pattern": "statement",
+      "section": "main",
+      "content": {
+        "headline": "기술 발표는 주장과 시각 근거를 가까이 배치",
+        "lead": "공학 강의에서 슬라이드 설계에 따른 이해도 차이를 비교했습니다."
+      },
+      "visual": {
+        "kind": "none"
+      },
+      "evidence": [
+        {
+          "statement": "공학 강의에서 슬라이드 설계에 따른 이해도 차이를 비교했습니다.",
+          "status": "research_finding",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "연구의 실험 맥락을 먼저 설명한다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-02",
+      "purpose": "110명은 연구의 전체 참여자다",
+      "primary_message": "비교 실험에는 공학 전공 학생 110명이 참여",
+      "information_type": "quantitative",
+      "visual_pattern": "big_number",
+      "layout_pattern": "metric",
+      "section": "main",
+      "content": {
+        "headline": "비교 실험에는 공학 전공 학생 110명이 참여",
+        "lead": "발표 내용에 서로 다른 장표 설계를 적용한 교육 실험입니다."
+      },
+      "visual": {
+        "kind": "metric",
+        "metric": {
+          "value": "110",
+          "unit": "명",
+          "context": "두 설계 조건을 비교한 전체 참여자",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "statement": "발표 내용에 서로 다른 장표 설계를 적용한 교육 실험입니다.",
+          "status": "research_finding",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "110명은 연구의 전체 참여자다. 조건별 인원이나 효과 크기를 뜻하지 않는다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-03",
+      "purpose": "조건 차이의 핵심과 적용 범위를 설명한다",
+      "primary_message": "해당 공학 수업에서는 이해와 회상이 더 나았습니다",
+      "information_type": "claim",
+      "visual_pattern": "assertion_evidence",
+      "layout_pattern": "evidence",
+      "section": "main",
+      "content": {
+        "headline": "해당 공학 수업에서는 이해와 회상이 더 나았습니다",
+        "lead": "주장과 시각 근거를 연결한 조건의 관찰입니다."
+      },
+      "visual": {
+        "kind": "items",
+        "items": [
+          {
+            "label": "비교 조건",
+            "detail": "일반 장표와 Assertion–Evidence 방식"
+          },
+          {
+            "label": "관찰",
+            "detail": "이해와 지연 회상에서 유리한 결과"
+          },
+          {
+            "label": "해석 범위",
+            "detail": "여러 설계 원칙이 함께 달라진 공학 교육 실험"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "statement": "주장과 시각 근거를 연결한 조건의 관찰입니다.",
+          "status": "research_finding",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "조건 차이의 핵심과 적용 범위를 설명한다. 제목 형식의 독립 효과는 이 연구에서 분리할 수 없다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-04",
+      "purpose": "연구에서 출발한 팀의 적용 제안을 낸다",
+      "primary_message": "발표 팀은 근거와 레이블의 배치부터 점검할 수 있습니다",
+      "information_type": "narrative",
+      "visual_pattern": "editorial_layout",
+      "layout_pattern": "editorial",
+      "section": "main",
+      "content": {
+        "headline": "발표 팀은 근거와 레이블의 배치부터 점검할 수 있습니다",
+        "lead": "적용 제안"
+      },
+      "visual": {
+        "kind": "items",
+        "items": [
+          {
+            "label": "근거 가까이에 설명",
+            "detail": "청중이 축과 조건을 바로 찾게 배치"
+          },
+          {
+            "label": "청중 반응 확인",
+            "detail": "같은 내용을 두 방식으로 전달해 이해 차이 검토"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "statement": "적용 제안",
+          "status": "proposed",
+          "source_ids": [
+            "SRC-01",
+            "SRC-02"
+          ]
+        }
+      ],
+      "speaker_notes": "연구에서 출발한 팀의 적용 제안을 낸다. 조직별 효과는 별도 확인한다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    }
+  ]
+}

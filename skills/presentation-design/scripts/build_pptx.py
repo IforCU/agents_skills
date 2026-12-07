@@ -1,0 +1,290 @@
+"""Build an editable PPTX from a manifest using an available python-pptx."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+from build_html import source_ids, words
+from presentation import SKILL, asset_path, graph_positions, metric_parts, read_json, validate_deck
+
+try:
+    from pptx import Presentation
+    from pptx.chart.data import CategoryChartData
+    from pptx.dml.color import RGBColor
+    from pptx.enum.chart import XL_CHART_TYPE
+    from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.oxml.xmlchemy import OxmlElement
+    from pptx.parts.image import Image
+    from pptx.util import Inches, Pt
+except ImportError as error:
+    raise SystemExit("An available python-pptx installation is required for native PPTX output.") from error
+
+
+def unit(px):
+    return Inches(px / 96)
+
+
+def color(hex_value):
+    return RGBColor.from_string(hex_value.lstrip("#").upper())
+
+
+def paint(fill, hex_value):
+    fill.solid()
+    fill.fore_color.rgb = color(hex_value)
+
+
+def text_frame(frame, value, pt, tone, font, *, bold=False, center=False, pad=0):
+    frame.clear()
+    frame.word_wrap = True
+    frame.margin_left = frame.margin_right = unit(pad)
+    frame.margin_top = frame.margin_bottom = unit(pad)
+    frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    paragraph = frame.paragraphs[0]
+    if center:
+        paragraph.alignment = PP_ALIGN.CENTER
+    add_run(paragraph, value, pt, tone, font, bold)
+
+
+def add_run(paragraph, value, pt, tone, font, bold=False):
+    run = paragraph.add_run()
+    run.text = value
+    run.font.name = font
+    run.font.size = Pt(pt)
+    run.font.bold = bold
+    run.font.color.rgb = color(tone)
+    east_asian = OxmlElement("a:ea")
+    east_asian.set("typeface", font)
+    run._r.get_or_add_rPr().append(east_asian)
+
+
+class DeckSlide:
+    def __init__(self, slide, width, height, palette, font, labels, language):
+        self.slide = slide
+        self.width = width
+        self.height = height
+        self.palette = palette
+        self.font = font
+        self.labels = labels
+        self.language = language
+        paint(slide.background.fill, palette["background"])
+
+    def text(self, value, x, y, w, h, size, role="text", bold=False, center=False):
+        shape = self.slide.shapes.add_textbox(unit(x), unit(y), unit(w), unit(h))
+        text_frame(shape.text_frame, value, size, self.palette[role], self.font, bold=bold, center=center)
+        return shape
+
+    def rectangle(self, x, y, w, h, role):
+        rect = self.slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, unit(x), unit(y), unit(w), unit(h))
+        paint(rect.fill, self.palette[role])
+        rect.line.fill.background()
+        return rect
+
+    def items(self, items, x, y, w, h, layout):
+        columns = 2 if layout in {"grid", "split"} and len(items) >= 2 else 1
+        gap = 20
+        rows = (len(items) + columns - 1) // columns
+        cell_w = (w - (columns - 1) * gap) / columns
+        row_h = min(114, h / rows)
+        for index, item in enumerate(items):
+            left = x + index % columns * (cell_w + gap)
+            top = y + index // columns * row_h
+            self.rectangle(left, top, cell_w, 2, "accent" if index == 0 else "border")
+            label = item["label"] + (f' · {item["status"]}' if item.get("status") else "")
+            self.text(label, left, top + 4, cell_w, min(37, row_h * .45), 18, bold=True)
+            if item.get("detail"):
+                self.text(item["detail"], left, top + min(42, row_h * .49), cell_w,
+                          min(65, row_h * .48), 14, "muted")
+
+    def matrix(self, table, x, y, w, h):
+        rows = [table["headers"], *table["rows"]]
+        cols = len(rows[0])
+        shape = self.slide.shapes.add_table(len(rows), cols, unit(x), unit(y),
+                                            unit(w), unit(min(h, len(rows) * 58)))
+        for row_index, row in enumerate(rows):
+            for col_index, value in enumerate(row):
+                cell = shape.table.cell(row_index, col_index)
+                paint(cell.fill, self.palette["surface"] if row_index == 0 else self.palette["background"])
+                text_frame(cell.text_frame, value, 15, self.palette["text"], self.font,
+                           bold=row_index == 0 or col_index == 0, pad=7)
+
+    def metric(self, metric, x, y, w, h):
+        value, unit_text = metric_parts(metric, self.language)
+        self.rectangle(x, y + 16, w, 3, "accent")
+        measure = self.text(value, x, y + 30, w, min(160, h / 2), 77, "accent", bold=True)
+        measure.text_frame.word_wrap = False
+        add_run(measure.text_frame.paragraphs[0], unit_text, 34, self.palette["accent"], self.font, bold=True)
+        self.text(metric["context"], x, y + min(195, h * .60), w, 53, 16, "muted")
+
+    def chart(self, chart, x, y, w, h):
+        chart_data = CategoryChartData()
+        points = chart["points"]
+        chart_data.categories = [point["label"] for point in points]
+        chart_data.add_series(chart["unit"], [point["value"] for point in points])
+        kind = XL_CHART_TYPE.BAR_CLUSTERED if chart["type"] == "bar" else XL_CHART_TYPE.LINE_MARKERS
+        native = self.slide.shapes.add_chart(kind, unit(x), unit(y), unit(w), unit(h - 52), chart_data).chart
+        native.has_legend = False
+        for axis in (native.category_axis, native.value_axis):
+            axis.tick_labels.font.name = self.font
+            axis.tick_labels.font.size = Pt(13)
+            axis.tick_labels.font.color.rgb = color(self.palette["text"])
+        values = [point["value"] for point in points if point["value"] is not None]
+        lower, upper = min(0, *values), max(0, *values)
+        native.value_axis.minimum_scale = lower
+        native.value_axis.maximum_scale = upper if upper != lower else upper + 1
+        series = native.series[0]
+        if chart["type"] == "bar":
+            for index, point in enumerate(series.points):
+                paint(point.format.fill, self.palette["accent"] if points[index].get("highlight") else self.palette["muted"])
+        else:
+            series.format.line.color.rgb = color(self.palette["accent"])
+            series.marker.format.fill.solid()
+            series.marker.format.fill.fore_color.rgb = color(self.palette["accent"])
+        context = f'{chart["unit"]} · {chart["context"]}'
+        missing = [point["label"] for point in points if point["value"] is None]
+        if missing:
+            context += f' · {self.labels["missing"]}: {", ".join(missing)}'
+        self.text(context, x, y + h - 48, w, 48, 14, "muted")
+
+    def picture(self, image, root, x, y, w, h):
+        path = asset_path(root, image["path"])
+        if path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+            raise ValueError("Use a high-resolution PNG or JPEG copy for this native PPTX image.")
+        pw, ph = Image.from_file(str(path)).size
+        ratio = min(w / pw, (h - 72) / ph)
+        width, height = pw * ratio, ph * ratio
+        left = x + (w - width) / 2
+        shape = self.slide.shapes.add_picture(str(path), unit(left), unit(y), unit(width), unit(height))
+        properties = shape._element.xpath(".//p:cNvPr")[0]
+        properties.set("descr", image["alt"])
+        descriptions = [self.labels[image["status"]]]
+        for index, annotation in enumerate(image.get("annotations", []), 1):
+            center_x = left + width * annotation["x"] / 100
+            center_y = y + height * annotation["y"] / 100
+            marker = self.slide.shapes.add_shape(MSO_SHAPE.OVAL, unit(center_x - 13), unit(center_y - 13),
+                                                 unit(26), unit(26))
+            paint(marker.fill, self.palette["text"])
+            marker.line.fill.background()
+            text_frame(marker.text_frame, str(index), 12, self.palette["background"], self.font,
+                       center=True, bold=True)
+            descriptions.append(f'{index}. {annotation["text"]}')
+        self.text(" · ".join(descriptions), x, y + height + 8, w, 55, 14, "muted")
+
+    def flow(self, flow, x, y, w, h, layout):
+        nodes = flow["nodes"]
+        labels = {node["id"]: node["label"] for node in nodes}
+        if layout in {"architecture", "relationships"}:
+            coords = {key: (x + w * px / 1000, y + (h - 125) * py / 252)
+                      for key, (px, py) in graph_positions(flow).items()}
+            box_w = w / max(4, (len(nodes) + 1) // 2 + 1)
+            for edge in flow["edges"]:
+                left, top = coords[edge["from"]]
+                right, bottom = coords[edge["to"]]
+                dx, dy = right - left, bottom - top
+                if dx or dy:
+                    fraction = min(.42, 1 / max(abs(dx) / (box_w / 2 + 3), abs(dy) / 27))
+                    line = self.slide.shapes.add_connector(
+                        MSO_CONNECTOR.STRAIGHT, unit(left + dx * fraction), unit(top + dy * fraction),
+                        unit(right - dx * fraction), unit(bottom - dy * fraction)
+                    )
+                    line.line.color.rgb = color(self.palette["accent"])
+                    line.line.width = Pt(1.6)
+                    arrow = OxmlElement("a:tailEnd")
+                    arrow.set("type", "triangle")
+                    line._element.spPr.get_or_add_ln().append(arrow)
+            for node in nodes:
+                left, top = coords[node["id"]]
+                self.rectangle(left - box_w / 2, top - 24, box_w, 48, "surface")
+                self.text(node["label"], left - box_w / 2, top - 24, box_w, 48, 15, bold=True, center=True)
+        else:
+            self.items(nodes, x, y, w, h - 98, "grid")
+        if flow["edges"]:
+            pairs = []
+            for edge in flow["edges"]:
+                label = f'{labels[edge["from"]]} → {labels[edge["to"]]}'
+                pairs.append(f'{label} ({edge["label"]})' if "label" in edge else label)
+            self.text(" · ".join(pairs), x, y + h - 90, w, 80, 13, "muted")
+
+
+def make_pptx(deck, root, font):
+    tokens = read_json(SKILL / "assets" / "design-tokens.json")
+    width, height = tokens["canvas"][deck["aspect_ratio"]]
+    palette = tokens["presets"][deck["design_preset"]].copy()
+    palette["accent"] = deck.get("accent", palette["accent"])
+    sources = {source["id"]: source for source in deck["sources"]}
+    labels = words(deck["language"])
+    result = Presentation()
+    result.slide_width, result.slide_height = unit(width), unit(height)
+    result.core_properties.title = deck["title"]
+    result.core_properties.language = deck["language"]
+    margin = tokens["grid"]["margin"]
+    content_width = width - margin * 2
+    for index, spec in enumerate(deck["slides"], 1):
+        raw_slide = result.slides.add_slide(result.slide_layouts[6])
+        slide = DeckSlide(raw_slide, width, height, palette, font, labels, deck["language"])
+        layout = spec["layout_pattern"]
+        data = spec["visual"]
+        kind = data["kind"]
+        value = data.get(kind)
+        editorial = layout == "editorial"
+        statement = layout == "statement"
+        headline_width = content_width * .44 if editorial else content_width
+        head_y = 172 if statement or editorial else 48
+        font_size = palette["headline"] * .75
+        if statement:
+            font_size *= 1.37
+        slide.text(spec["content"]["headline"], margin, head_y, headline_width,
+                   158 if editorial or statement else 106, font_size, bold=True)
+        if spec["content"].get("lead"):
+            slide.text(spec["content"]["lead"], margin, head_y + (158 if editorial or statement else 106),
+                       headline_width, 62, 17, "muted")
+        x = width * .49 if editorial else margin
+        y = 110 if editorial else 368 if statement else (216 if spec["content"].get("lead") else 165)
+        w, h = width - margin - x, height - 80 - y
+        if kind == "items":
+            slide.items(value, x, y, w, h, layout)
+        elif kind == "matrix":
+            slide.matrix(value, x, y, w, h)
+        elif kind == "chart":
+            slide.chart(value, x, y, w, h)
+        elif kind == "image":
+            slide.picture(value, root, x, y, w, h)
+        elif kind == "metric":
+            slide.metric(value, x, y, w, h)
+        elif kind == "flow":
+            slide.flow(value, x, y, w, h, layout)
+        cited = [sources[key] for key in source_ids(spec)]
+        footer = " · ".join(f'{source["id"]} {source["title"]}' for source in cited)
+        slide.text(footer, margin, height - 54, content_width - 44, 32, 10, "muted")
+        slide.text(f"{index:02}", width - margin - 24, height - 54, 24, 32, 10, "muted")
+        bibliography = "\n".join(f'{source["id"]} · {source["locator"]}' for source in cited)
+        raw_slide.notes_slide.notes_text_frame.text = "\n\n".join(
+            value for value in (spec["speaker_notes"], bibliography) if value
+        )
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--font", default="Malgun Gothic" if os.name == "nt" else "Noto Sans KR")
+    args = parser.parse_args()
+    try:
+        deck = read_json(args.manifest)
+        root = args.manifest.resolve().parent
+        validation = validate_deck(deck, root)
+        if validation["status"] != "pass":
+            parser.exit(1, json.dumps(validation, ensure_ascii=False, indent=2) + "\n")
+        artifact = make_pptx(deck, root, args.font)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("xb") as output:
+            artifact.save(output)
+    except (ValueError, OSError, AttributeError) as error:
+        parser.exit(1, f"{error}\n")
+    print(args.out)
+
+
+if __name__ == "__main__":
+    main()

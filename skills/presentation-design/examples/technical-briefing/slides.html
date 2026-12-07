@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko-KR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>문서 검색 후보를 좁히는 방법</title><style>:root{--width:1280px;--height:720px;--margin:64px;--fonts:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Arial","Helvetica",sans-serif;--headline:56px;--lead:24px;--body:25px;--small:18px;--source:14px;--background:#f5f2eb;--surface:#faf8f2;--text:#222322;--muted:#575650;--accent:#9b412b;--border:#d9cfc2;--radius:0px}@page{size:1280px 720px;margin:0}
+* { box-sizing: border-box; }
+html { background: #dce2e1; }
+body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
+.deck-nav, .source-register { max-width: var(--width); margin: 0 auto; padding: 16px 24px; }
+.deck-nav { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
+.deck-nav button { cursor: pointer; }
+.slide {
+  width: var(--width); height: var(--height); margin: 0 auto 18px; padding: var(--margin);
+  display: flex; flex-direction: column; gap: 20px; position: relative; overflow: hidden;
+  background: var(--background); color: var(--text);
+}
+.slide h1, .slide p, .slide figure, .slide ul, .slide ol { margin: 0; }
+.slide h1 {
+  font-size: var(--headline); font-weight: 720; line-height: 1.14; letter-spacing: -.028em;
+  max-width: 100%; text-wrap: balance;
+}
+[lang|="ko"] .slide { word-break: keep-all; overflow-wrap: anywhere; }
+.lead { font-size: var(--lead); color: var(--muted); max-width: 50em; margin-top: 12px !important; }
+.stage { min-width: 0; flex: 1; display: flex; align-items: center; }
+.stage > * { width: 100%; }
+.slide footer { display: flex; align-items: end; gap: 12px; justify-content: space-between; }
+.source-refs, .page-index { color: var(--muted); font-size: var(--source); }
+.source-refs { max-width: 94%; }
+.page-index { white-space: nowrap; margin-inline-start: auto; }
+.layout-statement { justify-content: center; }
+.layout-statement header { max-width: 96%; margin-block-start: auto; }
+.layout-statement h1 { font-size: calc(var(--headline) * 1.45); }
+.layout-statement .stage { flex: 0 1 auto; }
+.layout-statement footer { margin-block-start: auto; }
+.layout-editorial { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: 1fr auto; }
+.layout-editorial header { align-self: center; }
+.layout-editorial footer { grid-column: 1 / -1; }
+.editorial .item { padding-inline-start: 22px; border-inline-start: 3px solid var(--accent); }
+.metric { padding: 18px 0; border-block-start: 3px solid var(--accent); }
+.metric-reading { white-space: nowrap; line-height: 1.04; color: var(--accent); }
+.metric-value { font-size: calc(var(--headline) * 2.2); }
+.metric-unit { font-size: var(--headline); font-weight: 660; }
+.context { color: var(--muted); font-size: var(--small); margin-top: 12px !important; }
+.item-list { display: grid; gap: 16px; list-style: none; padding: 0; }
+.item { min-width: 0; padding: 12px 0; }
+.item strong, .flow-node strong, .graph-node strong { font-size: var(--body); }
+.item p, .flow-node p { margin-top: 6px; color: var(--muted); font-size: var(--small); }
+.item .status { color: var(--accent); font-size: var(--small); font-weight: 650; }
+.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grid .item { min-height: 94px; padding: 16px 20px; background: var(--surface); border-radius: var(--radius); }
+.grid .item:first-child { grid-column: span 2; border-block-start: 3px solid var(--accent); }
+.grid .item:only-child { grid-column: 1 / -1; }
+.split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.split .item { padding: 18px 0; border-block: 1px solid var(--border); }
+.split .item:last-child { border-block-start: 3px solid var(--accent); }
+.layers { gap: 0; }
+.layers .item { border-block-start: 1px solid var(--border); }
+.layers .item:last-child { border-block-end: 1px solid var(--border); }
+.layers .item strong { display: inline-block; min-width: 28%; }
+.matrix { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.matrix th, .matrix td { text-align: start; padding: 10px 13px; border-block-end: 1px solid var(--border); font-size: var(--small); }
+.matrix thead th { border-block-end: 2px solid var(--accent); }
+.matrix tbody th { color: var(--text); }
+.matrix tbody td { color: var(--muted); }
+.flow-nodes { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; }
+.flow-node { padding: 14px 10px; border-block-start: 2px solid var(--accent); }
+.relationships .context, .layout-flow .context { font-size: var(--small); }
+.edge-list { display: flex; flex-wrap: wrap; list-style: none; gap: 6px 20px; padding: 9px 0 0; }
+.edge-list li { color: var(--muted); font-size: var(--small); }
+.graph { height: 252px; width: 100%; position: relative; }
+.graph svg { position: absolute; width: 100%; height: 100%; stroke: var(--accent); fill: var(--accent); }
+.graph-node {
+  position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+  max-width: 27%; min-width: 11%; padding: 6px 10px; text-align: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.graph-node strong { font-size: var(--small); }
+.showcase { display: grid; gap: 8px; justify-items: start; }
+.showcase .image-frame { position: relative; max-width: 100%; justify-self: center; }
+.showcase img { display: block; max-width: 100%; max-height: 355px; width: auto; height: auto; object-fit: contain; }
+.layout-editorial img { max-height: 440px; }
+.image-frame .pin {
+  position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+  width: 27px; height: 27px; display: grid; place-items: center;
+  background: var(--text); color: var(--background); border-radius: 50%; font-size: 16px; font-weight: 700;
+}
+.showcase figcaption { display: flex; gap: 8px 22px; flex-wrap: wrap; color: var(--muted); font-size: var(--small); }
+.chart { display: grid; gap: 9px; }
+.chart figcaption { color: var(--muted); font-size: var(--small); }
+.chart .bars { display: grid; gap: 4px; }
+.bar-row, .scale { display: grid; grid-template-columns: 1.2fr 4fr 1fr; align-items: center; gap: 10px; }
+.bar-row { min-height: 31px; font-size: var(--small); }
+.bar-row strong { text-align: end; }
+.bar-track { height: 21px; position: relative; background: var(--surface); }
+.bar-track::after { content: ""; position: absolute; left: var(--baseline); top: 0; bottom: 0; border-inline-start: 1px solid var(--muted); }
+.bar-track i { position: absolute; inset-block: 4px; left: var(--start); width: var(--span); background: var(--accent); opacity: .57; }
+.bar-row.highlight i { opacity: 1; }
+.bar-row.highlight strong { color: var(--accent); }
+.scale div { display: flex; justify-content: space-between; position: relative; color: var(--muted); font-size: var(--small); }
+.scale span[style] { position: absolute; transform: translateX(-50%); }
+.line-plot { width: 100%; height: 176px; overflow: visible; }
+.line-plot .gridline { stroke: var(--border); }
+.line-plot .series { stroke: var(--accent); fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.line-plot circle { fill: var(--accent); }
+.line-points { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 5px; text-align: center; font-size: var(--small); }
+.line-points span { display: block; }
+.line-points strong { color: var(--accent); }
+.chart .missing { font-style: italic; font-weight: 400; }
+.preview .deck-nav, .preview .source-register { display: none; }
+.preview .slide { margin: 0; }
+.preview .slide[hidden] { display: none; }
+@media print {
+  html { background: white; }
+  .deck-nav, .source-register { display: none; }
+  .slide { margin: 0; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .slide:last-child { break-after: auto; }
+}
+</style></head><body><nav class="deck-nav" aria-label="문서 검색 후보를 좁히는 방법"><button type="button" data-step="-1">이전 장표</button><span>문서 검색 후보를 좁히는 방법</span><button type="button" data-step="1">다음 장표</button></nav><main class="slides"><section class="slide layout-statement" data-slide-id="S-01" aria-labelledby="title-S-01"><header><h1 id="title-S-01" data-qa-text>문서 검색 확대는 권한 검증 뒤에</h1><p class="lead" data-qa-text>가상 시범에서 검색은 빨라졌고, 접근 범위는 추가 확인이 필요했습니다.</p></header><div class="stage"></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 검색 시범 기록</small><span class="page-index">01</span></footer></section>
+<section class="slide layout-architecture" data-slide-id="S-02" aria-labelledby="title-S-02"><header><h1 id="title-S-02" data-qa-text>검색기는 허용된 문서를 골라 후보를 반환</h1><p class="lead" data-qa-text>시범 설계에서는 권한 필터가 응답 전에 적용됩니다.</p></header><div class="stage"><div class="flow"><div class="graph" data-qa-group><svg viewBox="0 0 1000 252" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="arrow-S-02" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z"/></marker></defs><line x1="242.0" y1="58.0" x2="758.0" y2="58.0" marker-end="url(#arrow-S-02)" stroke-width="2"/><line x1="240.51842335258337" y1="179.46893094552829" x2="759.4815766474167" y2="72.53106905447173" marker-end="url(#arrow-S-02)" stroke-width="2"/><line x1="830.0" y1="84.0" x2="830.0" y2="168.0" marker-end="url(#arrow-S-02)" stroke-width="2"/></svg><div class="graph-node" data-qa-box style="--x:17.0%;--y:23.015873015873016%"><strong data-qa-text>검색 요청</strong></div><div class="graph-node" data-qa-box style="--x:83.0%;--y:23.015873015873016%"><strong data-qa-text>권한 필터</strong></div><div class="graph-node" data-qa-box style="--x:17.0%;--y:76.98412698412699%"><strong data-qa-text>문서 색인</strong></div><div class="graph-node" data-qa-box style="--x:83.0%;--y:76.98412698412699%"><strong data-qa-text>검색 결과</strong></div></div><ul class="edge-list"><li data-qa-text>검색 요청 → 권한 필터 · 사용자 권한</li><li data-qa-text>문서 색인 → 권한 필터 · 문서 후보</li><li data-qa-text>권한 필터 → 검색 결과 · 허용 목록</li></ul></div></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 검색 시범 기록</small><span class="page-index">02</span></footer></section>
+<section class="slide layout-chart" data-slide-id="S-03" aria-labelledby="title-S-03"><header><h1 id="title-S-03" data-qa-text>응답 시간의 p95가 420 ms에서 260 ms로</h1><p class="lead" data-qa-text>동일 문서와 질의로 비교한 가상 사내 시험입니다.</p></header><div class="stage"><figure class="chart"><div class="bars"><div class="bar-row"><span data-qa-text>기존</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:100.0000%"></i></div><strong data-qa-text>420</strong></div><div class="bar-row highlight"><span data-qa-text>시범</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:61.9048%"></i></div><strong data-qa-text>260</strong></div><div class="scale"><span></span><div><span data-qa-text>0</span><span data-qa-text>420</span></div></div></div><figcaption data-qa-text>ms · p95 · 고정 질의 200건 · 같은 문서와 장비</figcaption></figure></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 검색 시범 기록</small><span class="page-index">03</span></footer></section>
+<section class="slide layout-matrix" data-slide-id="S-04" aria-labelledby="title-S-04"><header><h1 id="title-S-04" data-qa-text>권한 격리 시험 전에는 확대를 보류</h1><p class="lead" data-qa-text>시범 범위에서 성능을 확인했고 권한 격리와 장애 복구는 시험 대상으로 남겼습니다.</p></header><div class="stage"><table class="matrix"><thead><tr><th scope="col" data-qa-text>항목</th><th scope="col" data-qa-text>시범 상태</th><th scope="col" data-qa-text>후속 조치</th></tr></thead><tbody><tr><th scope="row" data-qa-text>검색 지연</th><td data-qa-text>가상 기준 충족</td><td data-qa-text>동시 사용자 조건으로 재시험</td></tr><tr><th scope="row" data-qa-text>권한 격리</th><td data-qa-text>미실행</td><td data-qa-text>교차 조직 접근 시험</td></tr><tr><th scope="row" data-qa-text>장애 복구</th><td data-qa-text>미실행</td><td data-qa-text>복구 경로 점검</td></tr></tbody></table></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 검색 시범 기록</small><span class="page-index">04</span></footer></section></main><details class="source-register"><summary>출처</summary><ul><li>SRC-01 · 가상 검색 시범 기록 · source.md#검색-시범</li></ul></details><script>globalThis.presentationQA={"padding": 64, "min_font_px": 17, "layout_tolerance_px": 2, "min_overlap_px": 6, "contrast_small_text": 4.5, "contrast_large_text": 3, "large_text_px": 24, "large_bold_text_px": 18.67, "large_bold_weight": 700, "canvas": [1280, 720], "fonts": ["Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo"]};
+(() => {
+  const prefs = globalThis.presentationQA;
+  const slides = [...document.querySelectorAll(".slide")];
+  const selected = new URLSearchParams(location.search).get("slide");
+  if (selected) {
+    document.body.classList.add("preview");
+    for (const slide of slides) slide.hidden = slide.dataset.slideId !== selected;
+    return;
+  }
+
+  const navigation = document.querySelector(".deck-nav");
+  const go = (offset) => {
+    const current = slides.reduce((best, slide, index) =>
+      Math.abs(slide.getBoundingClientRect().top) < Math.abs(slides[best].getBoundingClientRect().top) ? index : best, 0);
+    slides[Math.max(0, Math.min(slides.length - 1, current + offset))].scrollIntoView();
+  };
+  navigation.addEventListener("click", (event) => {
+    const step = Number(event.target.dataset.step);
+    if (step) go(step);
+  });
+  document.addEventListener("keydown", (event) => {
+    const offsets = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1 };
+    if (!(event.key in offsets) || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    go(offsets[event.key]);
+  });
+  if (new URLSearchParams(location.search).get("qa") !== "1") return;
+
+  const geometry = (node) => {
+    const box = node.getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height };
+  };
+  const channels = (color) => color.match(/[\d.]+/g)?.map(Number);
+  const luminance = (rgb) => rgb.slice(0, 3).map((v) => {
+    const n = v / 255;
+    return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4;
+  }).reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+  const contrast = (node, text) => {
+    if (!text || (text.length === 4 && text[3] !== 1)) return null;
+    for (let layer = node; layer; layer = layer.parentElement) {
+      const style = getComputedStyle(layer);
+      if (style.backgroundImage !== "none" || Number(style.opacity) !== 1) return null;
+      const fill = channels(style.backgroundColor);
+      if (!fill || fill[3] === 0) continue;
+      if (fill.length === 4 && fill[3] !== 1) return null;
+      const values = [luminance(fill), luminance(text)].sort((a, b) => b - a);
+      return (values[0] + .05) / (values[1] + .05);
+    }
+    return null;
+  };
+  const measure = (slide) => {
+    const findings = [];
+    const bounds = slide.getBoundingClientRect();
+    const tracked = [...slide.querySelectorAll("[data-qa-text], [data-qa-box]")];
+    const tolerance = prefs.layout_tolerance_px;
+    const add = (severity, code, message) => findings.push({ severity, code, message });
+    if (Math.abs(bounds.width - prefs.canvas[0]) > tolerance ||
+        Math.abs(bounds.height - prefs.canvas[1]) > tolerance) {
+      add("error", "aspect_ratio", "Slide canvas differs from the declared dimensions.");
+    }
+    if (slide.scrollWidth > slide.clientWidth + tolerance || slide.scrollHeight > slide.clientHeight + tolerance) {
+      add("error", "overflow", "Slide content extends beyond the scroll box.");
+    }
+    for (const node of tracked) {
+      const box = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      const label = node.textContent.trim().slice(0, 50) || node.getAttribute("alt") || node.tagName;
+      if (!node.getClientRects().length) {
+        add("error", "hidden_content", label);
+        continue;
+      }
+      if (box.left < bounds.left - tolerance || box.top < bounds.top - tolerance ||
+          box.right > bounds.right + tolerance || box.bottom > bounds.bottom + tolerance) {
+        add("error", "outside_slide", label);
+      }
+      if (node.hasAttribute("data-qa-text")) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const textBox = range.getBoundingClientRect();
+        const clipsText = ["hidden", "clip", "scroll", "auto"].includes(style.overflowY);
+        if (textBox.right > box.right + tolerance || textBox.left < box.left - tolerance ||
+            textBox.bottom > bounds.bottom + tolerance ||
+            (clipsText && node.clientHeight && node.scrollHeight > node.clientHeight + tolerance)) {
+          add("error", "text_overflow", label);
+        }
+        const size = parseFloat(style.fontSize);
+        if (size < prefs.min_font_px && !node.closest("footer")) add("warning", "tiny_text", label);
+        const ratio = contrast(node, channels(style.color));
+        const large = size >= prefs.large_text_px ||
+          (size >= prefs.large_bold_text_px && Number(style.fontWeight) >= prefs.large_bold_weight);
+        const minimum = large ? prefs.contrast_large_text : prefs.contrast_small_text;
+        if (ratio !== null && ratio < minimum) add("warning", "contrast", label + " (" + ratio.toFixed(2) + ":1)");
+      }
+    }
+    for (const group of slide.querySelectorAll("[data-qa-group]")) {
+      const peers = [...group.children].filter((node) => node.hasAttribute("data-qa-box"));
+      for (let i = 0; i < peers.length; i++) {
+        const a = peers[i].getBoundingClientRect();
+        for (const other of peers.slice(i + 1)) {
+          const b = other.getBoundingClientRect();
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) >= prefs.min_overlap_px &&
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= prefs.min_overlap_px) {
+            add("error", "overlap", peers[i].tagName + " overlaps " + other.tagName + " in " + group.className);
+          }
+        }
+      }
+    }
+    for (const img of slide.querySelectorAll("img")) {
+      if (!img.complete || !img.naturalWidth) add("error", "broken_image", img.alt);
+    }
+    return {
+      id: slide.dataset.slideId, width: bounds.width, height: bounds.height, findings,
+      visible_characters: slide.innerText.replace(/\s/g, "").length,
+      elements: tracked.map((node) => ({
+        tag: node.tagName, text: node.textContent.trim().slice(0, 80), ...geometry(node)
+      }))
+    };
+  };
+  const collect = async () => {
+    await document.fonts.ready;
+    await Promise.allSettled([...document.images].map((image) => image.decode()));
+    const ctx = document.createElement("canvas").getContext("2d");
+    const sample = "한글 조판 가독성 Typography 95 ms";
+    const measureFont = (family) => {
+      ctx.font = "32px " + family;
+      return ctx.measureText(sample).width;
+    };
+    const font_families = Object.fromEntries(prefs.fonts.map((font) => [
+      font, ["serif", "monospace", "sans-serif"].some((fallback) =>
+        Math.abs(measureFont(JSON.stringify(font) + "," + fallback) - measureFont(fallback)) > .1)
+    ]));
+    if (!Object.values(font_families).some(Boolean) && document.documentElement.lang.startsWith("ko")) {
+      document.documentElement.dataset.qaFont = "fallback";
+    }
+    const payload = { slides: slides.map(measure), font_families };
+    if (document.documentElement.dataset.qaFont) {
+      payload.slides[0].findings.push({
+        severity: "warning", code: "font_fallback", message: "No preferred Korean family was detected; inspect glyphs."
+      });
+    }
+    const output = document.createElement("script");
+    output.type = "application/json";
+    output.id = "presentation-geometry";
+    output.textContent = JSON.stringify(payload).replace(/</g, "\\u003c");
+    document.body.append(output);
+  };
+  collect();
+})();
+</script></body></html>

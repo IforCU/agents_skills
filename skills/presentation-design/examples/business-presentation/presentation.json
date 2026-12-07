@@ -1,0 +1,204 @@
+{
+  "version": "1.0",
+  "title": "지역 서점의 발주량 조정",
+  "objective": "두 주간의 가상 재고 기록을 바탕으로 소량 재발주 시범 제안",
+  "audience": "지역 서점 운영자",
+  "language": "ko-KR",
+  "aspect_ratio": "16:9",
+  "design_preset": "data_driven_executive",
+  "sources": [
+    {
+      "id": "SRC-01",
+      "title": "가상 서점 재고 기록",
+      "locator": "source.md#재고-기록"
+    }
+  ],
+  "slides": [
+    {
+      "id": "S-01",
+      "purpose": "운영 결정을 먼저 전달한다",
+      "primary_message": "판매 기록을 보고 다음 발주량을 정한다",
+      "information_type": "conclusion",
+      "visual_pattern": "big_statement",
+      "layout_pattern": "statement",
+      "section": "main",
+      "content": {
+        "headline": "판매 기록을 보고 다음 발주량을 정한다",
+        "lead": "품목 세 개를 대상으로 소량 재발주 시범을 제안합니다."
+      },
+      "visual": {
+        "kind": "none"
+      },
+      "evidence": [
+        {
+          "statement": "품목 세 개를 대상으로 소량 재발주 시범을 제안합니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "운영 결정을 먼저 전달한다. 가상의 업장과 수치를 사용한다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-02",
+      "purpose": "기간과 집계 범위를 함께 보여 준다",
+      "primary_message": "세 품목의 판매 속도가 달랐습니다",
+      "information_type": "quantitative",
+      "visual_pattern": "data_storytelling",
+      "layout_pattern": "chart",
+      "section": "main",
+      "content": {
+        "headline": "세 품목의 판매 속도가 달랐습니다",
+        "lead": "가상 점포의 2주 판매 기록입니다. 기간 밖 수요, 공급 조건, 품절로 놓친 판매량은 확인하지 않았습니다."
+      },
+      "visual": {
+        "kind": "chart",
+        "chart": {
+          "type": "bar",
+          "unit": "권",
+          "context": "가상 점포 한 곳 · 2주 · 판매 완료 건",
+          "source_ids": [
+            "SRC-01"
+          ],
+          "points": [
+            {
+              "label": "에세이 A",
+              "value": 24,
+              "highlight": true
+            },
+            {
+              "label": "소설 B",
+              "value": 16
+            },
+            {
+              "label": "여행서 C",
+              "value": 8
+            }
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "statement": "가상 점포의 2주 판매 기록입니다. 기간 밖 수요, 공급 조건, 품절로 놓친 판매량은 확인하지 않았습니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "기간과 집계 범위를 함께 보여 준다. 품목 간 공급 조건과 재고 부족은 이 표에서 판단할 수 없다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-03",
+      "purpose": "주문 주기와 결정 기준에서 무엇이 달라지는지 정리한다.",
+      "primary_message": "일괄 주문에서 품목별 소량 재발주로",
+      "information_type": "comparison",
+      "visual_pattern": "split_comparison",
+      "layout_pattern": "split",
+      "section": "main",
+      "content": {
+        "headline": "일괄 주문에서 품목별 소량 재발주로",
+        "lead": "최근 2주 판매량과 남은 재고를 기준으로 발주량을 제안합니다."
+      },
+      "visual": {
+        "kind": "items",
+        "items": [
+          {
+            "label": "현재 방식",
+            "detail": "품목마다 같은 주기로 고정 수량 주문"
+          },
+          {
+            "label": "시범 방식",
+            "detail": "판매 속도와 남은 재고로 발주량 제안"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "statement": "최근 2주 판매량과 남은 재고를 기준으로 발주량을 제안합니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "주문 주기와 결정 기준에서 무엇이 달라지는지 정리한다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    },
+    {
+      "id": "S-04",
+      "purpose": "운영 절차의 세 단계와 책임을 설명한다.",
+      "primary_message": "담당자가 권장 발주량을 확인한 뒤 주문",
+      "information_type": "sequence",
+      "visual_pattern": "process_flow",
+      "layout_pattern": "flow",
+      "section": "main",
+      "content": {
+        "headline": "담당자가 권장 발주량을 확인한 뒤 주문",
+        "lead": "매주 월요일에 확인하고, 다음 달까지 품절과 잔여 재고를 검토합니다."
+      },
+      "visual": {
+        "kind": "flow",
+        "flow": {
+          "nodes": [
+            {
+              "id": "COUNT",
+              "label": "재고 확인",
+              "detail": "남은 권수 기록"
+            },
+            {
+              "id": "SUGGEST",
+              "label": "발주량 제안",
+              "detail": "최근 2주 판매 비교"
+            },
+            {
+              "id": "APPROVE",
+              "label": "담당자 승인",
+              "detail": "공급 가능 수량 확인"
+            }
+          ],
+          "edges": [
+            {
+              "from": "COUNT",
+              "to": "SUGGEST"
+            },
+            {
+              "from": "SUGGEST",
+              "to": "APPROVE"
+            }
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "statement": "매주 월요일에 확인하고, 다음 달까지 품절과 잔여 재고를 검토합니다.",
+          "status": "conceptual_example",
+          "source_ids": [
+            "SRC-01"
+          ]
+        }
+      ],
+      "speaker_notes": "운영 절차의 세 단계와 책임을 설명한다.",
+      "validation": [
+        "source_alignment",
+        "typography",
+        "visual_review"
+      ]
+    }
+  ]
+}

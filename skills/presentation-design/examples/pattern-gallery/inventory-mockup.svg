@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="354" viewBox="0 0 840 354" role="img" aria-labelledby="title">
+  <title id="title">가상의 서점 재고 도구 화면 시안</title>
+  <rect width="840" height="354" rx="14" fill="#f2f5f4"/>
+  <rect width="840" height="62" rx="12" fill="#1c3835"/>
+  <g font-family="Noto Sans KR, Malgun Gothic, sans-serif">
+    <text x="32" y="40" font-size="23" font-weight="700" fill="#ffffff">서점 재고 관리</text>
+    <text x="648" y="39" font-size="19" fill="#ffffff">가상 화면 시안</text>
+    <text x="32" y="117" font-size="32" font-weight="700" fill="#182d2b">월요일 발주 검토</text>
+    <rect x="32" y="147" width="776" height="158" rx="9" fill="#ffffff"/>
+    <path d="M52 202 H788 M52 257 H788" stroke="#d6e1df"/>
+    <g font-size="20" fill="#43575b">
+      <text x="55" y="182">품목</text>
+      <text x="258" y="182">2주 판매</text>
+      <text x="417" y="182">남은 재고</text>
+      <text x="580" y="182">발주 제안</text>
+    </g>
+    <g font-size="23" font-weight="650" fill="#182d2b">
+      <text x="55" y="238">에세이 A</text>
+      <text x="258" y="238">24권</text>
+      <text x="417" y="238">5권</text>
+      <text x="55" y="286">소설 B</text>
+      <text x="258" y="286">16권</text>
+      <text x="417" y="286">12권</text>
+    </g>
+    <rect x="574" y="214" width="114" height="32" rx="6" fill="#e0eee9" stroke="#146555"/>
+    <text x="593" y="237" font-size="20" fill="#146555">10권</text>
+    <text x="583" y="286" font-size="20" fill="#43575b">검토 보류</text>
+  </g>
+</svg>

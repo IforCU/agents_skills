@@ -1,0 +1,19 @@
+{
+  "traceable_statuses": [
+    "verified_external",
+    "direct_observation",
+    "vendor_claim",
+    "research_finding",
+    "inference",
+    "implemented",
+    "experimentally_validated"
+  ],
+  "reverse_evidence_statuses": [
+    "conceptual_example",
+    "unverified",
+    "proposed"
+  ],
+  "duplicate_headline": "warning",
+  "metric_requires_context": true,
+  "pattern_density": "heuristic"
+}

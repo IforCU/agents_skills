@@ -1,0 +1,11 @@
+{
+  "padding": 64,
+  "min_font_px": 17,
+  "layout_tolerance_px": 2,
+  "min_overlap_px": 6,
+  "contrast_small_text": 4.5,
+  "contrast_large_text": 3,
+  "large_text_px": 24,
+  "large_bold_text_px": 18.67,
+  "large_bold_weight": 700
+}

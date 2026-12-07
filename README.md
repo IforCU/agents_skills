@@ -106,6 +106,7 @@
 | 모듈 간 의존 관계를 노드와 연결선으로 그린다 | [Graphviz](docs/ko/skills/graphviz.md) | 방향과 배치를 지정한 그래프 |
 | 클래스나 컴포넌트 구조를 UML 형식으로 표현한다 | [PlantUML](docs/ko/skills/plantuml.md) | UML 클래스·시퀀스·컴포넌트 도식 |
 | 알고리즘이나 데이터 흐름의 변화를 움직임으로 설명한다 | [Manim](docs/ko/skills/manim.md) | 장면별 애니메이션과 기술 설명 MP4 |
+| 보고서·데이터로 발표를 설계하거나 완성 장표를 검수한다 | [presentation-design](docs/ko/skills/presentation-design.md) | 출처가 연결된 장표, HTML 기본 출력과 요청 형식, 렌더링 검수 결과 · [8가지 장표 미리보기](skills/presentation-design/examples/pattern-gallery/preview.md) |
 | Markdown으로 작성한 기술 설명을 발표 슬라이드로 내보낸다 | [Marp](docs/ko/skills/marp.md) | HTML·PDF·PPTX 발표자료 |
 
 ## 문서 구성
@@ -133,7 +134,8 @@
 | “이 저장소에 새 웹 프로젝트 뼈대를 만들고, 기존 개발 환경에서 빌드할 수 있는지 확인해줘.” | project-scaffolding |
 | “이 QA 로그를 바탕으로 통과, 실패, 미검증 범위를 구분해 한국어 결과 보고서를 써줘.” | korean-report-writing |
 | “캐시에서 값을 찾고 없으면 원본에서 가져오는 과정을 30초 설명 영상으로 만들어줘.” | Manim |
-| “이 기술 문서를 8장 분량의 발표 슬라이드로 만들어 PDF로 내보내줘.” | Marp |
+| “이 기술 문서를 8장 발표로 설계하고 PDF에서 한글 줄바꿈까지 확인해줘.” | presentation-design |
+| “완성된 Marp 원고를 PDF로 변환해줘.” | Marp |
 | “로컬 헬스 체크 API의 응답 상태 코드와 헤더를 확인해줘.” | cURL |
 | “이 코드와 구조가 같은 곳을 찾아서 변경할 위치를 미리 보여줘.” | ast-grep |
 

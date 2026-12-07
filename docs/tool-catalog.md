@@ -90,6 +90,8 @@
 
 ## 시각화 및 콘텐츠
 
+`presentation-design`은 발표 설계와 실제 파일 검수를 다루는 저장소 스킬입니다. Python 표준 라이브러리와 설치된 Chromium을 기본 경로로 사용합니다. PDF 이미지화와 편집 가능한 PPTX에는 실행 환경에 맞는 도구를 선택합니다. 서드파티 도구와 글꼴의 라이선스 및 적용 범위는 [발표 설계 조사 기록](../skills/presentation-design/references/research.md)에서 확인할 수 있습니다.
+
 | 스킬 | 활용 조건 | 인터페이스 | 로컬 실행에 필요한 항목 | 도구 라이선스 | 공식 자료 |
 | --- | --- | --- | --- | --- | --- |
 | [Mermaid CLI](ko/skills/mermaid.md) | Markdown과 함께 버전 관리하는 흐름도·시퀀스를 SVG 등으로 만들 때 | CLI | mmdc, 호환 Node.js와 Puppeteer 브라우저, 글꼴 | [MIT](https://github.com/mermaid-js/mermaid-cli) | [문서](https://github.com/mermaid-js/mermaid-cli#usage) · [12.2.0](https://github.com/mermaid-js/mermaid-cli/releases/tag/12.2.0) |
