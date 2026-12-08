@@ -10,6 +10,18 @@
 
 At contact-sheet scale read slide order and narrative emphasis. At normal viewing size inspect dense tables, captions, mixed Korean text, small labels, screenshots and all changed or flagged slides. Inspect unresolved contrast against raster or gradient backgrounds visually. Geometric overlap may be intentional for callouts or diagram connectors. Measure overlap within relevant peer groups and record the intentional overlap's function in the design. The starter checks its declared groups. A check that cannot measure a property remains unverified for that property.
 
-Classify a finding as content, narrative, layout, typography, visualization, evidence or rendering. Record slide ID, symptom, evidence, severity and change. Use the [anti-patterns](anti-patterns.md) to diagnose causes. Prioritize unsupported claims, data distortion, false evidence, clipping or unreadable content ahead of decoration. Fix information load or alignment before reducing text size. Recheck the modified slides and adjacent narrative after each export. Use the [configured iteration budget](../rules/validation-rules.json).
+## Review the rendered slide
+
+- Can the reader identify the conclusion and primary evidence on first glance?
+- Does the visual fit the information type and make the message easier to understand? Would a short statement or table communicate it more clearly?
+- Can the reader trace order, relationships, comparison criteria and exception paths from labels and visual cues without narration?
+- Do plotted values, scales, units, comparisons, diagram paths and screenshot callouts agree with the sources? Are assumptions and material limits visible?
+- Do recurring colors convey the same roles, and do labels or symbols carry those meanings where needed?
+- Do whitespace, alignment and typography keep the reading order clear? Check Korean line breaks, letter spacing and line height in the rendered format.
+- Are essential labels and assets legible and free of clipping, unintended overlap and misalignment?
+
+## Revise and record
+
+Classify a finding as content, narrative, layout, typography, visualization, evidence or rendering. Record slide ID, symptom, evidence, severity and change. Use the [anti-patterns](anti-patterns.md) to diagnose causes. Prioritize unsupported claims, data distortion, false evidence, clipping or unreadable content. Revise the information structure or layout when the slide obscures the message. Resolve information load and alignment before reducing type size. Recheck the modified slides and adjacent narrative after each export. Use the [configured iteration budget](../rules/validation-rules.json).
 
 Record pass, fail, not applicable or unverified per stage and format. A failed or unresolved blocker prevents claiming the relevant output passed. A blocked render may still permit content and structural validation. Report the concrete difference to the user. Keep exact scores optional. A source-only review cannot establish visual quality.

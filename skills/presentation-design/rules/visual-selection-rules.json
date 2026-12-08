@@ -1,146 +1,159 @@
 {
   "selection": [
     {
-      "info": "quantitative",
-      "conditions": [
-        "Comparable values share unit and conditions",
-        "A standalone metric includes the interpretation context"
-      ],
-      "prefer": [
-        "big_number",
-        "data_storytelling"
-      ],
-      "avoid": [
-        "Unsupported rankings",
-        "Fabricated missing data"
-      ],
-      "check": [
-        "Values match source",
-        "Units, scale and context are visible"
-      ]
+      "info": "observed chronology and dated state changes",
+      "treatment": "Timeline",
+      "conditions": ["Dates or event order are documented"],
+      "prefer": ["timeline"],
+      "avoid": ["Mixing observed events with planned milestones"],
+      "check": ["Label event order or elapsed time explicitly", "Use state_transition when triggers and possible transitions are the message"]
     },
     {
-      "info": "comparison",
-      "conditions": [
-        "Entities have a common basis"
-      ],
-      "prefer": [
-        "split_comparison",
-        "comparison_matrix"
-      ],
-      "avoid": [
-        "Decorative cards for common criteria"
-      ],
-      "check": [
-        "Align common dimensions",
-        "Keep unknown values explicit"
-      ]
+      "info": "conditions and exceptions",
+      "treatment": "Decision Flow",
+      "conditions": ["Decisions, guards or exception paths determine the outcome"],
+      "prefer": ["decision_tree"],
+      "avoid": ["Flattening exceptions into one linear path"],
+      "check": ["Label every relevant branch and its outcome"]
     },
     {
-      "info": "architecture and relationships",
-      "conditions": [
-        "Components or entities have verified roles and links"
-      ],
-      "prefer": [
-        "architecture_diagram",
-        "relationship_graph",
-        "layered_model"
-      ],
-      "avoid": [
-        "Implied topology",
-        "Unlabeled ambiguous arrows"
-      ],
-      "check": [
-        "Check direction, labels and implementation status"
-      ]
+      "info": "operational procedures",
+      "treatment": "Process Diagram",
+      "conditions": ["Actions follow a documented sequence"],
+      "prefer": ["process_flow"],
+      "avoid": ["Implying order between unrelated actions"],
+      "check": ["Show handoffs and preserve relevant exceptions"]
     },
     {
-      "info": "workflow and decisions",
-      "conditions": [
-        "Order, branches or transitions have meaning"
-      ],
-      "prefer": [
-        "process_flow",
-        "state_transition",
-        "decision_tree",
-        "timeline",
-        "roadmap"
-      ],
-      "avoid": [
-        "Unjustified linear sequence",
-        "Mixed past and planned events"
-      ],
-      "check": [
-        "Preserve branch conditions and time direction"
-      ]
+      "info": "policy and permission comparison",
+      "treatment": "Comparative Layout",
+      "conditions": ["Policies, roles or alternatives share criteria"],
+      "prefer": ["comparison_matrix", "split_comparison"],
+      "avoid": ["Using separate cards that hide common criteria"],
+      "check": ["Align corresponding criteria and distinguish unknown from denied"]
+    },
+    {
+      "info": "dependencies and inheritance",
+      "treatment": "Relationship Diagram",
+      "conditions": ["Entities have verified, typed relationships"],
+      "prefer": ["relationship_graph"],
+      "avoid": ["Using an unlabeled arrow for several relationship types"],
+      "check": ["Show link type and direction with a consistent convention"]
+    },
+    {
+      "info": "actual product features",
+      "treatment": "Annotated UI Screenshot",
+      "conditions": ["An authentic capture shows the documented feature"],
+      "prefer": ["annotated_screenshot", "product_showcase"],
+      "avoid": ["Substituting an invented UI for evidence"],
+      "check": ["Verify the source, relevant controls and anchor positions"]
+    },
+    {
+      "info": "one product control, detail or interaction",
+      "treatment": "Zoom-in Callout",
+      "conditions": ["The target is too small in the full view or needs focused attention"],
+      "prefer": ["annotated_screenshot"],
+      "avoid": ["Cropping away context needed to identify the target"],
+      "check": ["Link the enlargement to its location in the original UI", "Keep callouts clear of the control"]
+    },
+    {
+      "info": "structural improvement",
+      "treatment": "Before–After Visualization",
+      "conditions": ["The previous and revised structures can be compared at the same scope"],
+      "prefer": ["split_comparison"],
+      "avoid": ["Changing scale, criteria or abstraction between views"],
+      "check": ["Align corresponding elements and distinguish proposed changes from observed results"]
+    },
+    {
+      "info": "quantitative performance",
+      "treatment": "Analytical Chart",
+      "conditions": ["Source values support comparison under compatible conditions"],
+      "prefer": ["data_storytelling", "big_number"],
+      "avoid": ["Unsupported rankings and fabricated missing values"],
+      "check": ["Show the analytical finding, unit, baseline and measurement conditions", "Use big_number only when a standalone metric answers the audience's question"]
+    },
+    {
+      "info": "change over time",
+      "treatment": "Time-series Chart",
+      "conditions": ["Measured values have known observation times"],
+      "prefer": ["data_storytelling"],
+      "avoid": ["Plotting irregular intervals as equally spaced time"],
+      "check": ["Verify time scale, units and gaps against the source"]
+    },
+    {
+      "info": "anomalous intervals and incident analysis",
+      "treatment": "Annotated Analytical Chart",
+      "conditions": ["Source data identify an anomaly, threshold or change point"],
+      "prefer": ["data_storytelling"],
+      "avoid": ["Implying an unverified cause"],
+      "check": ["Anchor brief annotations to the actual values or intervals", "Identify the reference or threshold"]
+    },
+    {
+      "info": "system composition",
+      "treatment": "Architecture Diagram",
+      "conditions": ["Components have documented roles, boundaries and interactions"],
+      "prefer": ["architecture_diagram", "layered_model"],
+      "avoid": ["Listing technology names or inventing topology"],
+      "check": ["Trace component and data roles, link direction and implementation status"]
+    },
+    {
+      "info": "data processing and transformation",
+      "treatment": "Data Pipeline Diagram",
+      "conditions": ["The source documents input, processing, transformations and output"],
+      "prefer": ["process_flow", "architecture_diagram"],
+      "avoid": ["Hiding schema or state changes that affect the result"],
+      "check": ["Label data at important transitions and show material branches, merges and loops"]
+    },
+    {
+      "info": "combining multiple inputs",
+      "treatment": "Semantic Flow Diagram",
+      "conditions": ["Inputs contribute distinct meanings or roles to a combined output"],
+      "prefer": ["architecture_diagram", "process_flow"],
+      "avoid": ["Conflating distinct data types or inventing a join"],
+      "check": ["Trace each input to the documented merge and label the resulting data"]
+    },
+    {
+      "info": "internal AI model processing",
+      "treatment": "Model Architecture Diagram",
+      "conditions": ["Model blocks and their documented inputs and outputs are available"],
+      "prefer": ["architecture_diagram", "layered_model"],
+      "avoid": ["Inferring hidden internals from public behavior"],
+      "check": ["Check block order, data representations and any parallel or repeated paths against the source"]
     },
     {
       "info": "research claims",
-      "conditions": [
-        "Finding and supporting evidence can be paired"
-      ],
-      "prefer": [
-        "assertion_evidence",
-        "editorial_layout",
-        "data_storytelling"
-      ],
-      "avoid": [
-        "Reproducing report sections without a narrative"
-      ],
-      "check": [
-        "Distinguish literature from internal observations"
-      ]
+      "conditions": ["Finding and supporting evidence can be paired"],
+      "prefer": ["assertion_evidence", "editorial_layout", "data_storytelling"],
+      "avoid": ["Reproducing report sections without a narrative"],
+      "check": ["Distinguish literature from internal observations"]
     },
     {
-      "info": "product demonstration",
-      "conditions": [
-        "Actual UI asset supports the claim",
-        "Otherwise label the material as conceptual"
-      ],
-      "prefer": [
-        "product_showcase",
-        "annotated_screenshot"
-      ],
-      "avoid": [
-        "Fake or unlabeled screenshot"
-      ],
-      "check": [
-        "Evidence status and readable target region"
-      ]
+      "info": "planned milestones",
+      "conditions": ["Future phases or commitments have been documented"],
+      "prefer": ["roadmap"],
+      "avoid": ["Presenting proposed dates as confirmed"],
+      "check": ["Distinguish planned milestones, commitments and completed work"]
+    },
+    {
+      "info": "lifecycle states and transition triggers",
+      "conditions": ["The source documents distinct states and the events that change them"],
+      "prefer": ["state_transition"],
+      "avoid": ["Using dates to imply unverified state changes"],
+      "check": ["Label triggers and preserve loops, failure paths and end states"]
     },
     {
       "info": "status and grouping",
-      "conditions": [
-        "Items have distinct roles or comparable statuses"
-      ],
-      "prefer": [
-        "status_matrix",
-        "bento_grid",
-        "layered_model"
-      ],
-      "avoid": [
-        "Equal card weight despite different relevance",
-        "Color-only status"
-      ],
-      "check": [
-        "Lead with the important status or item"
-      ]
+      "conditions": ["Items have distinct roles or comparable statuses"],
+      "prefer": ["status_matrix", "bento_grid", "layered_model"],
+      "avoid": ["Equal card weight despite different relevance", "Color-only status"],
+      "check": ["Lead with the important status or item"]
     },
     {
       "info": "conclusion",
-      "conditions": [
-        "Audience needs to retain one finding or decision"
-      ],
-      "prefer": [
-        "big_statement",
-        "big_number"
-      ],
-      "avoid": [
-        "Decoration that competes with the conclusion"
-      ],
-      "check": [
-        "Keep scope and important caveats visible"
-      ]
+      "conditions": ["Audience needs to retain one finding or decision"],
+      "prefer": ["big_statement", "big_number"],
+      "avoid": ["Decoration that competes with the conclusion"],
+      "check": ["Keep scope and important caveats visible"]
     }
   ],
   "patterns": {

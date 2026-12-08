@@ -9,16 +9,17 @@ Use severity to triage. A blocker changes facts, obscures mandatory information,
 | Document-to-slide conversion | Slide titles reproduce headings with no decision or narrative | Major | Organize around the audience's questions | Detect title similarity; review the sequence |
 | Repetitive card grids | Most slides share the same slots despite different information | Major | Match each slide to evidence and relationship | Count patterns; assess purpose visually |
 | Excessive rounded rectangles | Walls of repeated capsules add edges without meaning | Minor | Use shared alignment and simple rules | Sample shape tokens; inspect |
-| Decorative icon overload | Icons create a competing layer of attention | Minor | Retain functional signals and remove duplicates | Count shapes; judge contribution |
+| Decorative icons and imagery | Icons, filler images or backgrounds compete with the evidence | Minor | Retain assets that identify a role, illustrate the claim or support navigation | Inspect the contribution of each asset |
 | Unsupported statistics | A number lacks a source, unit or calculation | Blocker | Supply a traceable source or use an explicit limitation | Check presence; compare to source |
 | Fake screenshots | A concept is presented as proof that a product exists or works | Blocker | Substitute authentic evidence or label the concept | Check label/locator; confirm provenance |
 | Excessive density | Crowding impedes reading and hides scope or caveats | Major | Prioritize, split or move supporting material | Measure elements and overlap; inspect |
 | Tiny typography | Projected labels or essential conditions are unreadable | Major | Remove duplication, redistribute space or separate the slide | Measure size; inspect at scale |
 | Excessive colors | Unrelated accents flatten visual hierarchy | Major | Use neutral surfaces, one project accent and meaningful semantic colors | Compare computed colors; review roles |
-| Excessive borders and shadows | Every block competes for attention | Minor | Reserve boundaries for structure and meaning | Count decorative styles; inspect |
+| Excessive borders, gradients, shadows or 3D effects | Decoration competes for attention or distorts quantitative marks | Major when it distorts data or hides hierarchy | Reserve visible boundaries for structure and render data on a flat scale | Inspect effects and compare plotted proportions |
 | Inconsistent alignment | Related elements have different reference lines | Major | Use common grid guides and equal spacing where appropriate | Compare geometry; inspect intentional offsets |
 | Unnecessary diagrams | A simple statement is broken into meaningless shapes | Major | Use a concise statement or visual evidence | Requires judgment |
 | Overly complex diagrams | Crossings, density or tiny labels hide core relationships | Major | Show the relevant subgraph; keep the rest in the appendix | Detect crossings where possible; trace relations |
+| Architecture as an inventory | Technology names appear without roles, data flow or dependencies | Major | Trace verified paths and label component responsibilities and handoffs | Compare topology, boundaries and edges with the source |
 | Decorative charts | Shape implies data without a measurable distinction | Major | Use actual plotted data or substitute an appropriate visual | Check series; inspect claim relevance |
 | Repeated information | Title, chart description or adjacent slides restate the same point | Minor | Give each repetition a distinct purpose or remove it | Flag text similarity; assess narrative role |
 | Weak contrast | Labels blend into the background | Major | Adjust foreground/background and avoid status by color alone | Measure known solid pairs; inspect images and complex backgrounds |

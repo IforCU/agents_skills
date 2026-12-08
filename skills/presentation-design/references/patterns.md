@@ -1,6 +1,6 @@
 # Visual pattern library
 
-Select the pattern after defining the message and the information relationship. Use the measured example at the matching row of the [visual reference index](reference-index.md). Content budgets in the [rules](../rules/visual-selection-rules.json) are review cues.
+Start with the information type in the [selection rules](../rules/visual-selection-rules.json). A named treatment such as Zoom-in Callout or Data Pipeline Diagram describes how to use an existing pattern. Use its `prefer` values as manifest pattern IDs. Use the rendered example at the matching row of the [visual reference index](reference-index.md). Treat content budgets as prompts to review density.
 
 ## Big Statement
 
@@ -63,7 +63,7 @@ Select the pattern after defining the message and the information relationship. 
 
 - **Use** for before/after or two alternatives. Select it when both sides can be compared on a common basis.
 - **Avoid** when the objects use incompatible units or conditions.
-- **Compose** Place corresponding measures or descriptions on aligned left/right fields. Keep the criteria and visual scale equal. Put the comparison conclusion above.
+- **Compose** Place corresponding measures or descriptions on aligned left/right fields. Keep the criteria and visual scale equal. For a structural before–after, align matching components and mark what changed. Put the comparison conclusion above.
 - **Example** “고정 수량에서 판매 기록을 반영한 발주로”.
 - **Anti-pattern** Large, colorful improved side and a shrunken old side hide equivalent information.
 - **Validate** Check the same criteria, conditions and visual scale.
@@ -89,6 +89,12 @@ Select the pattern after defining the message and the information relationship. 
 - **Example** “판매 기록과 재고 기록을 발주 도구에서 합칩니다”.
 - **Anti-pattern** Every service has an arrow to every other service with no link labels.
 - **Validate** Verify node roles, boundaries, directions and proposed versus implemented status.
+
+### Data pipelines, combined inputs and model internals
+
+- Trace input → processing → transformation → output wherever those stages exist. Use distinct shapes or labels for processing modules and data objects. Label the data type, format or state at important handoffs and keep role colors and symbols consistent.
+- Show the conditions or relationships behind branches, merges, loops and dependencies. For combined inputs, label what each source contributes and how the inputs merge. For model internals, show the documented blocks and intermediate representations at the level supported by the source.
+- Emphasize the modules responsible for the slide's conclusion. Group or move secondary detail to a linked slide or appendix. Label the scope and retain any dependency, transformation or exception needed to explain the result. Trace normal and exception paths from the rendered diagram back to the source.
 
 ## Relationship Graph
 
@@ -116,7 +122,7 @@ Select the pattern after defining the message and the information relationship. 
 
 `timeline`
 
-- **Use** for observed chronology. Select it when dates or an ordinal sequence are supported by the source.
+- **Use** for observed chronology or dated state changes. Select it when dates or an ordinal sequence are supported by the source.
 - **Avoid** when the audience needs to decide future ownership or commitments instead.
 - **Compose** Place events on a dated sequence. State whether spacing represents duration. One date and action per milestone. Retain material gaps.
 - **Example** “가상 판매 기록은 2주간 수집했습니다”.
@@ -138,7 +144,7 @@ Select the pattern after defining the message and the information relationship. 
 
 `product_showcase`
 
-- **Use** for a product behavior shown through its interface. Select it when an authentic capture or explicitly labeled concept conveys the feature.
+- **Use** for product behavior shown through its interface. Use the authentic capture for a working feature. Use a labeled concept for work that the brief identifies as conceptual.
 - **Avoid** when an illustrative image is the only basis for claiming a release.
 - **Compose** Give the screenshot primary space and add a short feature observation. Keep the relevant screen legible. Crop with context and preserve source provenance.
 - **Example** “버튼이나 방향키로 장표를 넘깁니다” with a capture of the working slide viewer.
@@ -151,7 +157,7 @@ Select the pattern after defining the message and the information relationship. 
 
 - **Use** for a specific location or behavior in an interface. Select it when short callouts can be pointed to unambiguous regions.
 - **Avoid** when the full screenshot is unreadable at presentation size.
-- **Compose** Use numbered anchors and a nearby caption for each relevant region. Use a small number of brief callouts with visible anchors. Use a legible source image.
+- **Compose** Use short callouts with thin connectors or numbered anchors. For a Zoom-in Callout, enlarge only the relevant region and keep a locator on the wider view. Muting unrelated regions is optional. Keep labels and overlays clear of the feature and its state.
 - **Example** “발주량 제안이 표시되는 위치를 짚습니다”.
 - **Anti-pattern** Arrows and balloons cover the control they describe.
 - **Validate** Check anchor positions, crop context and reading order at normal size.
@@ -162,7 +168,7 @@ Select the pattern after defining the message and the information relationship. 
 
 - **Use** for one evidence-backed quantitative finding. Select it when pattern, change or difference is the claim.
 - **Avoid** when the series is incomplete or comparisons cannot be interpreted with the available conditions.
-- **Compose** Use the chart as the focus and emphasize the relevant observation with one accent. Keep axis and units visible. Use bars for magnitude, lines for ordered observations, and gaps for missing data.
+- **Compose** Use the chart as the focus and highlight the relevant observation. For a time series, use elapsed-time spacing. For incident analysis, anchor the annotation to the affected interval or point and show the reference or threshold when supported. Follow the [data rules](evidence-and-data.md#data) for scales, series and missing values.
 - **Example** “에세이 A는 토·일요일에 더 많이 팔렸습니다”.
 - **Anti-pattern** Qualitative opinions are converted to precise percentages for a chart.
 - **Validate** Check every plotted value, aggregation, scale, missing value and visible qualifier.

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" width="1040" height="320" role="img" aria-labelledby="title">
+  <title id="title">화면 검수 전후 문자 수</title>
+  <g font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif" font-size="18" fill="#43575b">
+    <text x="218" y="33">화면 문자 수 (자)</text>
+    <path d="M218.00 49V260" stroke="#43575b"/>
+    <text x="218.00" y="293" text-anchor="middle">0</text>
+    <path d="M369.50 49V260" stroke="#dce4e0"/>
+    <text x="369.50" y="293" text-anchor="middle">200</text>
+    <path d="M521.00 49V260" stroke="#dce4e0"/>
+    <text x="521.00" y="293" text-anchor="middle">400</text>
+    <path d="M672.50 49V260" stroke="#dce4e0"/>
+    <text x="672.50" y="293" text-anchor="middle">600</text>
+    <path d="M824.00 49V260" stroke="#dce4e0"/>
+    <text x="824.00" y="293" text-anchor="middle">800</text>
+    <text x="24" y="110" font-size="22">화면 검수 전</text>
+    <rect x="218" y="77" width="602.21" height="48" fill="#cbd8d3"/>
+    <text x="805.21" y="109" text-anchor="end" font-size="22" font-weight="700" fill="#17262a">795</text>
+    <text x="24" y="207" font-size="22">수정 후</text>
+    <rect x="218" y="174" width="560.55" height="48" fill="#146555"/>
+    <text x="763.55" y="206" text-anchor="end" font-size="22" font-weight="700" fill="#fff">740</text>
+    <path d="M778.55 198H850" stroke="#146555" stroke-width="2"/>
+    <text x="866" y="206" fill="#146555" font-size="23" font-weight="700">55자 감소</text>
+  </g>
+</svg>
