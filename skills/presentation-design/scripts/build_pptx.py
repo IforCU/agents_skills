@@ -12,7 +12,7 @@ try:
     from pptx import Presentation
     from pptx.chart.data import CategoryChartData
     from pptx.dml.color import RGBColor
-    from pptx.enum.chart import XL_CHART_TYPE
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
     from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
     from pptx.oxml.xmlchemy import OxmlElement
@@ -35,7 +35,13 @@ def paint(fill, hex_value):
     fill.fore_color.rgb = color(hex_value)
 
 
-def text_frame(frame, value, pt, tone, font, *, bold=False, center=False, pad=0):
+def blend(foreground, background, opacity):
+    """Return the flat color of foreground drawn over background at the given opacity."""
+    front, back = color(foreground), color(background)
+    return "".join(f"{round(b + (f - b) * opacity):02X}" for f, b in zip(front, back))
+
+
+def text_frame(frame, value, pt, tone, font, *, bold=False, center=False, pad=0, lang=None):
     frame.clear()
     frame.word_wrap = True
     frame.margin_left = frame.margin_right = unit(pad)
@@ -44,19 +50,24 @@ def text_frame(frame, value, pt, tone, font, *, bold=False, center=False, pad=0)
     paragraph = frame.paragraphs[0]
     if center:
         paragraph.alignment = PP_ALIGN.CENTER
-    add_run(paragraph, value, pt, tone, font, bold)
+    add_run(paragraph, value, pt, tone, font, bold, lang)
 
 
-def add_run(paragraph, value, pt, tone, font, bold=False):
+def add_run(paragraph, value, pt, tone, font, bold=False, lang=None):
     run = paragraph.add_run()
     run.text = value
     run.font.name = font
     run.font.size = Pt(pt)
     run.font.bold = bold
     run.font.color.rgb = color(tone)
+    properties = run._r.get_or_add_rPr()
+    if lang:
+        # PowerPoint applies the language's line breaking: ko-KR text wraps between
+        # words, as CSS word-break: keep-all does, instead of between syllables.
+        properties.set("lang", lang)
     east_asian = OxmlElement("a:ea")
     east_asian.set("typeface", font)
-    run._r.get_or_add_rPr().append(east_asian)
+    properties.append(east_asian)
 
 
 class DeckSlide:
@@ -72,7 +83,8 @@ class DeckSlide:
 
     def text(self, value, x, y, w, h, size, role="text", bold=False, center=False):
         shape = self.slide.shapes.add_textbox(unit(x), unit(y), unit(w), unit(h))
-        text_frame(shape.text_frame, value, size, self.palette[role], self.font, bold=bold, center=center)
+        text_frame(shape.text_frame, value, size, self.palette[role], self.font, bold=bold, center=center,
+                   lang=self.language)
         return shape
 
     def rectangle(self, x, y, w, h, role):
@@ -107,14 +119,15 @@ class DeckSlide:
                 cell = shape.table.cell(row_index, col_index)
                 paint(cell.fill, self.palette["surface"] if row_index == 0 else self.palette["background"])
                 text_frame(cell.text_frame, value, 15, self.palette["text"], self.font,
-                           bold=row_index == 0 or col_index == 0, pad=7)
+                           bold=row_index == 0 or col_index == 0, pad=7, lang=self.language)
 
     def metric(self, metric, x, y, w, h):
         value, unit_text = metric_parts(metric, self.language)
         self.rectangle(x, y + 16, w, 3, "accent")
         measure = self.text(value, x, y + 30, w, min(160, h / 2), 77, "accent", bold=True)
         measure.text_frame.word_wrap = False
-        add_run(measure.text_frame.paragraphs[0], unit_text, 34, self.palette["accent"], self.font, bold=True)
+        add_run(measure.text_frame.paragraphs[0], unit_text, 34, self.palette["accent"], self.font, bold=True,
+                lang=self.language)
         self.text(metric["context"], x, y + min(195, h * .60), w, 53, 16, "muted")
 
     def chart(self, chart, x, y, w, h):
@@ -125,18 +138,47 @@ class DeckSlide:
         kind = XL_CHART_TYPE.BAR_CLUSTERED if chart["type"] == "bar" else XL_CHART_TYPE.LINE_MARKERS
         native = self.slide.shapes.add_chart(kind, unit(x), unit(y), unit(w), unit(h - 52), chart_data).chart
         native.has_legend = False
+        # The unit is already in the context line below, as in the HTML deck.
+        native.has_title = False
         for axis in (native.category_axis, native.value_axis):
             axis.tick_labels.font.name = self.font
             axis.tick_labels.font.size = Pt(13)
             axis.tick_labels.font.color.rgb = color(self.palette["text"])
         values = [point["value"] for point in points if point["value"] is not None]
         lower, upper = min(0, *values), max(0, *values)
+        if upper == lower:
+            upper = lower + 1
         native.value_axis.minimum_scale = lower
-        native.value_axis.maximum_scale = upper if upper != lower else upper + 1
+        native.value_axis.maximum_scale = upper
         series = native.series[0]
         if chart["type"] == "bar":
+            # Bar charts list categories from the bottom; keep the manifest's top-to-bottom order.
+            native.category_axis.reverse_order = True
+            native.category_axis.major_tick_mark = XL_TICK_MARK.NONE
+            native.category_axis.format.line.color.rgb = color(self.palette["border"])
+            # Each bar carries its value, so the value axis would only repeat it. Hide it and
+            # leave room past the longest bar so its label does not run into the bar.
+            native.value_axis.visible = False
+            native.value_axis.has_major_gridlines = False
+            room = (upper - lower) * .14
+            native.value_axis.maximum_scale = upper + room if upper > 0 else upper
+            native.value_axis.minimum_scale = lower - room if lower < 0 else lower
+            plot = native.plots[0]
+            plot.gap_width = 150
+            plot.has_data_labels = True
+            plot.data_labels.show_value = True
+            plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+            # As in the HTML deck: highlighted bars use the accent, the others a lighter accent.
+            muted_bar = blend(self.palette["accent"], self.palette["surface"], .57)
             for index, point in enumerate(series.points):
-                paint(point.format.fill, self.palette["accent"] if points[index].get("highlight") else self.palette["muted"])
+                highlight = points[index].get("highlight")
+                paint(point.format.fill, self.palette["accent"] if highlight else muted_bar)
+                label_font = point.data_label.font
+                label_font.name = self.font
+                label_font.size = Pt(13)
+                label_font.bold = True
+                label_font.color.rgb = color(self.palette["accent"] if highlight else self.palette["text"])
+                point.data_label.position = XL_LABEL_POSITION.OUTSIDE_END
         else:
             series.format.line.color.rgb = color(self.palette["accent"])
             series.marker.format.fill.solid()
@@ -167,7 +209,7 @@ class DeckSlide:
             paint(marker.fill, self.palette["text"])
             marker.line.fill.background()
             text_frame(marker.text_frame, str(index), 12, self.palette["background"], self.font,
-                       center=True, bold=True)
+                       center=True, bold=True, lang=self.language)
             descriptions.append(f'{index}. {annotation["text"]}')
         self.text(" · ".join(descriptions), x, y + height + 8, w, 55, 14, "muted")
 

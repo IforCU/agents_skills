@@ -46,10 +46,11 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
 .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .grid .item { min-height: 94px; padding: 16px 20px; background: var(--surface); border-radius: var(--radius); }
 .grid .item:first-child { grid-column: span 2; border-block-start: 3px solid var(--accent); }
+.grid .item:first-child:nth-last-child(3) { grid-row: span 2; }
 .grid .item:only-child { grid-column: 1 / -1; }
 .split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .split .item { padding: 18px 0; border-block: 1px solid var(--border); }
-.split .item:last-child { border-block-start: 3px solid var(--accent); }
+.split .item:last-child { border-block-start-color: var(--accent); box-shadow: inset 0 2px var(--accent); }
 .layers { gap: 0; }
 .layers .item { border-block-start: 1px solid var(--border); }
 .layers .item:last-child { border-block-end: 1px solid var(--border); }
@@ -61,6 +62,13 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
 .matrix tbody td { color: var(--muted); }
 .flow-nodes { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; }
 .flow-node { padding: 14px 10px; border-block-start: 2px solid var(--accent); }
+.linear { gap: 52px; }
+.linear .flow-node { position: relative; background: var(--surface); padding-inline: 16px; }
+.linear .flow-node:not(:last-child)::after {
+  content: ""; position: absolute; left: calc(100% + 15px); top: 50%;
+  width: 21px; height: 10px; transform: translateY(-50%);
+  background: var(--accent); clip-path: polygon(0 40%, 68% 40%, 68% 0, 100% 50%, 68% 100%, 68% 60%, 0 60%);
+}
 .relationships .context, .layout-flow .context { font-size: var(--small); }
 .edge-list { display: flex; flex-wrap: wrap; list-style: none; gap: 6px 20px; padding: 9px 0 0; }
 .edge-list li { color: var(--muted); font-size: var(--small); }
@@ -115,7 +123,7 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
 </style></head><body><nav class="deck-nav" aria-label="지역 서점의 발주량 조정"><button type="button" data-step="-1">이전 장표</button><span>지역 서점의 발주량 조정</span><button type="button" data-step="1">다음 장표</button></nav><main class="slides"><section class="slide layout-statement" data-slide-id="S-01" aria-labelledby="title-S-01"><header><h1 id="title-S-01" data-qa-text>판매 기록을 보고 다음 발주량을 정한다</h1><p class="lead" data-qa-text>품목 세 개를 대상으로 소량 재발주 시범을 제안합니다.</p></header><div class="stage"></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">01</span></footer></section>
 <section class="slide layout-chart" data-slide-id="S-02" aria-labelledby="title-S-02"><header><h1 id="title-S-02" data-qa-text>세 품목의 판매 속도가 달랐습니다</h1><p class="lead" data-qa-text>가상 점포의 2주 판매 기록입니다. 기간 밖 수요, 공급 조건, 품절로 놓친 판매량은 확인하지 않았습니다.</p></header><div class="stage"><figure class="chart"><div class="bars"><div class="bar-row highlight"><span data-qa-text>에세이 A</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:100.0000%"></i></div><strong data-qa-text>24</strong></div><div class="bar-row"><span data-qa-text>소설 B</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:66.6667%"></i></div><strong data-qa-text>16</strong></div><div class="bar-row"><span data-qa-text>여행서 C</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:33.3333%"></i></div><strong data-qa-text>8</strong></div><div class="scale"><span></span><div><span data-qa-text>0</span><span data-qa-text>24</span></div></div></div><figcaption data-qa-text>권 · 가상 점포 한 곳 · 2주 · 판매 완료 건</figcaption></figure></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">02</span></footer></section>
 <section class="slide layout-split" data-slide-id="S-03" aria-labelledby="title-S-03"><header><h1 id="title-S-03" data-qa-text>일괄 주문에서 품목별 소량 재발주로</h1><p class="lead" data-qa-text>최근 2주 판매량과 남은 재고를 기준으로 발주량을 제안합니다.</p></header><div class="stage"><ul class="item-list split" data-qa-group><li class="item" data-qa-box><strong data-qa-text>현재 방식</strong><p data-qa-text>품목마다 같은 주기로 고정 수량 주문</p></li><li class="item" data-qa-box><strong data-qa-text>시범 방식</strong><p data-qa-text>판매 속도와 남은 재고로 발주량 제안</p></li></ul></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">03</span></footer></section>
-<section class="slide layout-flow" data-slide-id="S-04" aria-labelledby="title-S-04"><header><h1 id="title-S-04" data-qa-text>담당자가 권장 발주량을 확인한 뒤 주문</h1><p class="lead" data-qa-text>매주 월요일에 확인하고, 다음 달까지 품절과 잔여 재고를 검토합니다.</p></header><div class="stage"><div class="flow"><ol class="flow-nodes" data-qa-group style="--columns:3"><li class="flow-node" data-qa-box><strong data-qa-text>재고 확인</strong><p data-qa-text>남은 권수 기록</p></li><li class="flow-node" data-qa-box><strong data-qa-text>발주량 제안</strong><p data-qa-text>최근 2주 판매 비교</p></li><li class="flow-node" data-qa-box><strong data-qa-text>담당자 승인</strong><p data-qa-text>공급 가능 수량 확인</p></li></ol><ul class="edge-list"><li data-qa-text>재고 확인 → 발주량 제안</li><li data-qa-text>발주량 제안 → 담당자 승인</li></ul></div></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">04</span></footer></section></main><details class="source-register"><summary>출처</summary><ul><li>SRC-01 · 가상 서점 재고 기록 · source.md#재고-기록</li></ul></details><script>globalThis.presentationQA={"padding": 64, "min_font_px": 17, "layout_tolerance_px": 2, "min_overlap_px": 6, "contrast_small_text": 4.5, "contrast_large_text": 3, "large_text_px": 24, "large_bold_text_px": 18.67, "large_bold_weight": 700, "canvas": [1280, 720], "fonts": ["Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo"]};
+<section class="slide layout-flow" data-slide-id="S-04" aria-labelledby="title-S-04"><header><h1 id="title-S-04" data-qa-text>담당자가 권장 발주량을 확인한 뒤 주문</h1><p class="lead" data-qa-text>매주 월요일에 확인하고, 다음 달까지 품절과 잔여 재고를 검토합니다.</p></header><div class="stage"><div class="flow"><ol class="flow-nodes linear" data-qa-group style="--columns:3"><li class="flow-node" data-qa-box><strong data-qa-text>재고 확인</strong><p data-qa-text>남은 권수 기록</p></li><li class="flow-node" data-qa-box><strong data-qa-text>발주량 제안</strong><p data-qa-text>최근 2주 판매 비교</p></li><li class="flow-node" data-qa-box><strong data-qa-text>담당자 승인</strong><p data-qa-text>공급 가능 수량 확인</p></li></ol></div></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">04</span></footer></section></main><details class="source-register"><summary>출처</summary><ul><li>SRC-01 · 가상 서점 재고 기록 · source.md#재고-기록</li></ul></details><script>globalThis.presentationQA={"padding": 64, "min_font_px": 17, "layout_tolerance_px": 2, "min_overlap_px": 6, "contrast_small_text": 4.5, "contrast_large_text": 3, "large_text_px": 24, "large_bold_text_px": 18.67, "large_bold_weight": 700, "canvas": [1280, 720], "fonts": ["Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo"]};
 (() => {
   const prefs = globalThis.presentationQA;
   const slides = [...document.querySelectorAll(".slide")];
@@ -235,8 +243,10 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
     };
   };
   const collect = async () => {
+    if (document.readyState !== "complete") {
+      await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
+    }
     await document.fonts.ready;
-    await Promise.allSettled([...document.images].map((image) => image.decode()));
     const ctx = document.createElement("canvas").getContext("2d");
     const sample = "한글 조판 가독성 Typography 95 ms";
     const measureFont = (family) => {
