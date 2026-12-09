@@ -121,6 +121,16 @@ def metric_parts(metric, language):
     return value, "\u00a0" + unit
 
 
+def is_title_cover(slide, index):
+    return (
+        index == 1
+        and slide["layout_pattern"] == "statement"
+        and slide["visual"]["kind"] == "none"
+        and not slide["content"].get("lead")
+        and not slide["evidence"]
+    )
+
+
 def validate_deck(deck, root):
     schema = read_json(SKILL / "schemas" / "presentation.schema.json")
     findings = list(schema_errors(deck, schema))
@@ -149,7 +159,7 @@ def validate_deck(deck, root):
             add("duplicate_id", source["id"], "Source ID must be unique.")
         source_ids.add(source["id"])
 
-    for slide in deck["slides"]:
+    for index, slide in enumerate(deck["slides"], 1):
         at = slide["id"]
         if at in slide_ids:
             add("duplicate_id", at, "Slide ID must be unique.")
@@ -165,7 +175,7 @@ def validate_deck(deck, root):
             add("repeated_headline", at, "Check that the repeated headline serves a distinct purpose.",
                 content_rules["duplicate_headline"])
         headlines.add(headline)
-        if not slide["evidence"]:
+        if not slide["evidence"] and not is_title_cover(slide, index):
             add("review_claim", at, "Check whether the message needs an evidence entry.", "warning")
         for evidence in slide["evidence"]:
             references(evidence["source_ids"], at, evidence["status"] in content_rules["traceable_statuses"])

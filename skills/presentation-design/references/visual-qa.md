@@ -12,7 +12,11 @@ At contact-sheet scale read slide order and narrative emphasis. At normal viewin
 
 ## Review the rendered slide
 
-- Can the reader identify the conclusion and primary evidence on first glance?
+- Does the cover show the title and only essential identification?
+- Can the reader identify the conclusion and primary evidence at a glance? Does each visible bullet contribute one point?
+- Does each small gray subtitle add context needed before reading the body? Are the nearby notes readable and the decision-critical limitations prominent?
+- Read the headlines in order, then compare each headline with its subtitle, body, captions and chart labels. Remove repeated meaning in the same slide or across slides unless it serves a separate decision or recap.
+- Can a first-time reader understand the wording and visual labels? Verify that essential unfamiliar terms are briefly explained at first use.
 - Does the visual fit the information type and make the message easier to understand? Would a short statement or table communicate it more clearly?
 - Can the reader trace order, relationships, comparison criteria and exception paths from labels and visual cues without narration?
 - Do plotted values, scales, units, comparisons, diagram paths and screenshot callouts agree with the sources? Are assumptions and material limits visible?

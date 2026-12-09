@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from build_html import source_ids, words
-from presentation import SKILL, asset_path, graph_positions, metric_parts, read_json, validate_deck
+from presentation import SKILL, asset_path, graph_positions, is_title_cover, metric_parts, read_json, validate_deck
 
 try:
     from pptx import Presentation
@@ -298,8 +298,10 @@ def make_pptx(deck, root, font):
             slide.flow(value, x, y, w, h, layout)
         cited = [sources[key] for key in source_ids(spec)]
         footer = " · ".join(f'{source["id"]} {source["title"]}' for source in cited)
-        slide.text(footer, margin, height - 54, content_width - 44, 32, 10, "muted")
-        slide.text(f"{index:02}", width - margin - 24, height - 54, 24, 32, 10, "muted")
+        if footer:
+            slide.text(footer, margin, height - 54, content_width - 44, 32, 10, "muted")
+        if not is_title_cover(spec, index):
+            slide.text(f"{index:02}", width - margin - 24, height - 54, 24, 32, 10, "muted")
         bibliography = "\n".join(f'{source["id"]} · {source["locator"]}' for source in cited)
         raw_slide.notes_slide.notes_text_frame.text = "\n\n".join(
             value for value in (spec["speaker_notes"], bibliography) if value

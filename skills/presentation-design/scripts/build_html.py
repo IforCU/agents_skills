@@ -7,7 +7,7 @@ import json
 import mimetypes
 from pathlib import Path
 
-from presentation import SKILL, asset_path, graph_positions, metric_parts, read_json, validate_deck
+from presentation import SKILL, asset_path, graph_positions, is_title_cover, metric_parts, read_json, validate_deck
 
 TEMPLATES = SKILL / "assets" / "layout-templates"
 
@@ -230,11 +230,13 @@ def render_slide(slide, root, labels, sources, index, language):
     visual = render_visual(slide, root, labels, language)
     refs = " · ".join(f'{key} {sources[key]["title"]}' for key in source_ids(slide))
     footer = f'<small class="source-refs" data-qa-text>{esc(refs)}</small>' if refs else ""
+    if not is_title_cover(slide, index):
+        footer += f'<span class="page-index">{index:02}</span>'
     return (
         f'<section class="slide layout-{slide["layout_pattern"]}" data-slide-id="{slide["id"]}" aria-labelledby="title-{slide["id"]}">'
         f'<header><h1 id="title-{slide["id"]}" data-qa-text>{esc(slide["content"]["headline"])}</h1>'
         f'{context}</header><div class="stage">{visual}</div>'
-        f'<footer>{footer}<span class="page-index">{index:02}</span></footer></section>'
+        f'<footer>{footer}</footer></section>'
     )
 
 
