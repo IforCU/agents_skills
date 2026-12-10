@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""Install user-level Codex and Claude Code delegation guidance."""
+
+import argparse
+from codecs import BOM_UTF8
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import stat
+import sys
+import tempfile
+
+
+SOURCE = Path(__file__).resolve().parent / "agent-routing"
+STATE = Path("agent-routing/installed.json")
+OVERRIDES = Path("agent-routing/models.local.json")
+LOCK = Path("agent-routing/install.lock")
+MARKERS = re.compile(rb"(?m)^<!-- agent-routing:(begin|end) -->(?=\r?$)")
+ROLES = ("main", "standard", "light")
+WORKERS = {
+    "standard": "범위와 완료 기준이 정해진 구현, 기술 조사, 화면·브라우저 검증을 수행한다.",
+    "light": "정해진 추출·변환, 반복 작업, 지정된 테스트와 명세가 분명한 소규모 변경을 수행한다.",
+}
+EFFORTS = {
+    "codex": {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
+    "claude": {"low", "medium", "high", "xhigh", "max"},
+}
+
+
+class RoutingError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class File:
+    data: bytes
+    mode: int
+
+
+@dataclass(frozen=True)
+class Change:
+    path: Path
+    before: File | None
+    after: bytes
+
+
+@dataclass(frozen=True)
+class Plan:
+    runtime: str
+    root: Path
+    instruction: Path
+    models: dict[str, dict[str, str]]
+    changes: list[Change]
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def json_bytes(value: object) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def read_json(data: bytes, path: Path) -> dict:
+    try:
+        value = json.loads(data.decode("utf-8-sig"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise RoutingError(f"유효한 UTF-8 JSON이 필요합니다. {path}") from error
+    if not isinstance(value, dict):
+        raise RoutingError(f"JSON 객체가 필요합니다. {path}")
+    return value
+
+
+def profile_root(runtime: str) -> Path:
+    variable, default = ("CODEX_HOME", ".codex") if runtime == "codex" else (
+        "CLAUDE_CONFIG_DIR", ".claude"
+    )
+    configured = os.environ.get(variable)
+    root = Path(configured).expanduser() if configured else Path.home() / default
+    return Path(os.path.abspath(root))
+
+
+def check_path(root: Path, relative: Path, *, directory: bool) -> os.stat_result | None:
+    current = root
+    parts = relative.parts
+    for index in range(len(parts) + 1):
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            return None
+        reparse_point = getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        valid_type = stat.S_ISDIR if index < len(parts) or directory else stat.S_ISREG
+        if reparse_point or not valid_type(info.st_mode):
+            raise RoutingError(f"일반 파일 또는 폴더가 필요합니다. 링크는 지원하지 않습니다. {current}")
+        if index < len(parts):
+            current /= parts[index]
+    return info
+
+
+def read_file(root: Path, relative: Path) -> File | None:
+    info = check_path(root, relative, directory=False)
+    if info is None:
+        return None
+    return File((root / relative).read_bytes(), stat.S_IMODE(info.st_mode))
+
+
+def ensure_directory(root: Path, relative: Path) -> Path:
+    path = root / relative
+    if check_path(root, relative, directory=True) is None:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        check_path(root, relative, directory=True)
+    return path
+
+
+def load_models(runtime: str, root: Path, defaults: dict) -> dict[str, dict[str, str]]:
+    local = read_file(root, OVERRIDES)
+    overrides = read_json(local.data, root / OVERRIDES) if local else {}
+    if overrides.keys() - set(ROLES):
+        raise RoutingError(f"역할은 main, standard, light 중에서 지정하세요. {root / OVERRIDES}")
+
+    models = {}
+    for role in ROLES:
+        changes = overrides.get(role, {})
+        if not isinstance(changes, dict) or changes.keys() - {"model", "effort"}:
+            raise RoutingError(f"{role}에는 model, effort를 지정할 수 있습니다. {root / OVERRIDES}")
+        config = defaults[runtime][role] | changes
+        model, effort = config["model"], config["effort"]
+        if (not isinstance(model, str) or not model or model.startswith("-")
+                or any(character.isspace() or not character.isprintable() for character in model)):
+            raise RoutingError(f"{runtime}/{role}의 model에 모델 ID 또는 별칭을 지정하세요.")
+        if not isinstance(effort, str) or effort not in EFFORTS[runtime]:
+            accepted = ", ".join(sorted(EFFORTS[runtime]))
+            raise RoutingError(f"{runtime}/{role}의 effort 허용값은 {accepted}입니다.")
+        models[role] = config
+    return models
+
+
+def worker_name(runtime: str, role: str) -> str:
+    return f"{role}_worker" if runtime == "codex" else f"{role}-worker"
+
+
+def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:
+    template = (SOURCE / "worker.md").read_text(encoding="utf-8").strip()
+    workers = {}
+    for role, description in WORKERS.items():
+        name = worker_name(runtime, role)
+        model, effort = models[role]["model"], models[role]["effort"]
+        prompt = template.replace("{{ROLE_INSTRUCTIONS}}", description)
+        if runtime == "codex":
+            fields = {
+                "name": name, "description": description, "model": model,
+                "model_reasoning_effort": effort, "developer_instructions": prompt,
+            }
+            body = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
+                           for key, value in fields.items())
+            path = Path(f"agents/{name}.toml")
+        else:
+            fields = {"name": name, "description": description, "model": model, "effort": effort}
+            header = "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n"
+                             for key, value in fields.items())
+            body = f"---\n{header}disallowedTools: Agent\n---\n\n{prompt}\n"
+            path = Path(f"agents/{name}.md")
+        workers[path] = body.encode("utf-8")
+    return workers
+
+
+def render_policy(runtime: str) -> bytes:
+    policy = (SOURCE / "policy.md").read_text(encoding="utf-8").strip()
+    for role in WORKERS:
+        policy = policy.replace(f"{{{{{role.upper()}_WORKER}}}}", worker_name(runtime, role))
+    native = {
+        "codex": "Codex의 커스텀 에이전트를 이름으로 호출하고, 지원되는 경우 전체 이력 전달을 끈다.",
+        "claude": "Claude Code의 Agent 도구로 커스텀 워커를 지정해 일반 서브에이전트로 호출한다.",
+    }
+    return (f"<!-- agent-routing:begin -->\n{policy}\n\n{native[runtime]}\n"
+            "<!-- agent-routing:end -->").encode("utf-8")
+
+
+def split_policy(data: bytes, path: Path) -> tuple[bytes, bytes | None, bytes]:
+    try:
+        data.decode("utf-8-sig")
+    except UnicodeError as error:
+        raise RoutingError(f"기존 지침 파일에 UTF-8 인코딩이 필요합니다. {path}") from error
+    without_bom = data.removeprefix(BOM_UTF8)
+    markers = list(MARKERS.finditer(without_bom))
+    if not markers:
+        return data, None, b""
+    if [marker[1] for marker in markers] != [b"begin", b"end"]:
+        raise RoutingError(f"위임 정책 표시가 손상되었거나 중복되었습니다. {path}")
+    offset = len(data) - len(without_bom)
+    start, end = markers[0].start() + offset, markers[1].end() + offset
+    return data[:start], data[start:end], data[end:]
+
+
+def merge_policy(data: bytes, parts: tuple, policy: bytes) -> bytes:
+    before, old, after = parts
+    if old is not None and old.replace(b"\r\n", b"\n") == policy:
+        return data
+    newline = b"\r\n" if b"\r\n" in data else b"\n"
+    policy = policy.replace(b"\n", newline)
+    if old is not None:
+        return before + policy + after
+    if before.removeprefix(BOM_UTF8) and not before.endswith(newline * 2):
+        before += newline if before.endswith(newline) else newline * 2
+    return before + policy + newline
+
+
+def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], workers: dict) -> dict:
+    state = read_json(data, path)
+    expected = {"policy", *(worker.as_posix() for worker in workers)}
+    hashes = state.get("hashes")
+    if (state.get("version") != 1 or state.get("instruction") not in [p.name for p in instructions]
+            or not isinstance(hashes, dict) or hashes.keys() != expected
+            or not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
+                       for value in hashes.values())):
+        raise RoutingError(f"설치 기록이 손상되었거나 지원하지 않는 형식입니다. {path}")
+    return state
+
+
+def plan_target(runtime: str, root: Path, defaults: dict) -> Plan:
+    models = load_models(runtime, root, defaults)
+    workers = render_workers(runtime, models)
+    policy = render_policy(runtime)
+    instructions = ((Path("AGENTS.override.md"), Path("AGENTS.md")) if runtime == "codex"
+                    else (Path("CLAUDE.md"),))
+    current = {path: read_file(root, path) for path in (*instructions, *workers, STATE)}
+    active = next((path for path in instructions[:-1]
+                   if current[path] and current[path].data.removeprefix(BOM_UTF8).strip()),
+                  instructions[-1])
+    state = validate_state(current[STATE].data, root / STATE, instructions, workers) if current[STATE] else None
+    previous = Path(state["instruction"]) if state else None
+    hashes = state["hashes"] if state else {}
+    desired = dict(workers)
+
+    for path in instructions:
+        data = current[path].data if current[path] else b""
+        parts = split_policy(data, root / path)
+        prefix, block, suffix = parts
+        if path == previous:
+            if block is None or digest(block.replace(b"\r\n", b"\n")) != hashes["policy"]:
+                raise RoutingError(f"설치된 정책이 수동으로 변경되었거나 누락되었습니다. {root / path}")
+            if path != active:
+                desired[path] = prefix + suffix
+        elif block is not None:
+            raise RoutingError(f"설치 기록과 일치하지 않는 위임 정책이 있습니다. {root / path}")
+        if path == active:
+            desired[path] = merge_policy(data, parts, policy)
+
+    for path in workers:
+        installed = current[path]
+        if state:
+            if installed is None or digest(installed.data) != hashes[path.as_posix()]:
+                raise RoutingError(f"설치된 워커가 수동으로 변경되었거나 누락되었습니다. {root / path}")
+        elif installed is not None:
+            raise RoutingError(f"기존 워커 파일과 충돌합니다. {root / path}")
+
+    desired[STATE] = json_bytes({
+        "version": 1,
+        "instruction": active.name,
+        "hashes": {"policy": digest(policy), **{path.as_posix(): digest(data) for path, data in workers.items()}},
+    })
+    changes = [Change(path, current[path], data) for path, data in desired.items()
+               if current[path] is None or current[path].data != data]
+    return Plan(runtime, root, active, models, changes)
+
+
+def replace_file(root: Path, path: Path, data: bytes, mode: int) -> None:
+    directory = ensure_directory(root, path.parent)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".agent-routing-", dir=directory)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+        temporary.chmod(mode)
+        os.replace(temporary, root / path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def install_lock(root: Path):
+    ensure_directory(root, LOCK.parent)
+    lock = root / LOCK
+    try:
+        stream = lock.open("x", encoding="utf-8")
+    except FileExistsError as error:
+        raise RoutingError(f"다른 설치가 실행 중이거나 잠금 파일이 남아 있습니다. {lock}") from error
+    try:
+        with stream:
+            stream.write(f"{os.getpid()}\n")
+        yield
+    finally:
+        lock.unlink()
+
+
+def backup(plan: Plan) -> Path:
+    destination = ensure_directory(plan.root, Path("agent-routing/backups"))
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ-")
+    directory = Path(tempfile.mkdtemp(prefix=timestamp, dir=destination))
+    entries = []
+    for change in plan.changes:
+        if read_file(plan.root, change.path) != change.before:
+            raise RoutingError(f"설치 검토 중 파일이 변경되었습니다. {plan.root / change.path}")
+        before_hash = None
+        if change.before is not None:
+            replace_file(directory, change.path, change.before.data, 0o600)
+            before_hash = digest(change.before.data)
+        entries.append({"path": change.path.as_posix(), "before": before_hash, "after": digest(change.after)})
+    replace_file(directory, Path("manifest.json"), json_bytes(entries), 0o600)
+    return directory
+
+
+def apply_plans(plans: list[Plan]) -> None:
+    applied = []
+    for plan in plans:
+        if plan.changes:
+            print(f"[{plan.runtime}] 복구용 백업 {backup(plan)}")
+    try:
+        for plan in plans:
+            for change in plan.changes:
+                if read_file(plan.root, change.path) != change.before:
+                    raise RoutingError(f"설치 검토 중 파일이 변경되었습니다. {plan.root / change.path}")
+                mode = change.before.mode if change.before else 0o600
+                replace_file(plan.root, change.path, change.after, mode)
+                applied.append((plan.root, change))
+    except BaseException:
+        for root, change in reversed(applied):
+            try:
+                current = read_file(root, change.path)
+                if current is None or current.data != change.after:
+                    raise RoutingError("설치 후 다른 변경이 감지되었습니다.")
+                if change.before is None:
+                    (root / change.path).unlink()
+                else:
+                    replace_file(root, change.path, change.before.data, change.before.mode)
+            except (OSError, RoutingError) as error:
+                print(f"자동 복구 실패 {root / change.path} ({error})", file=sys.stderr)
+        raise
+
+
+def launch_command(plan: Plan) -> str:
+    main = plan.models["main"]
+    model, effort = main["model"], main["effort"]
+    quoted = ("'" + model.replace("'", "''") + "'") if os.name == "nt" else shlex.quote(model)
+    if plan.runtime == "codex":
+        return f"codex --model {quoted} -c model_reasoning_effort={effort}"
+    return f"claude --model {quoted} --effort {effort}"
+
+
+def report(plan: Plan, *, preview: bool) -> None:
+    print(f"[{plan.runtime}] 지침 {plan.root / plan.instruction}")
+    for role, config in plan.models.items():
+        label = "메인" if role == "main" else worker_name(plan.runtime, role)
+        print(f"  {label}  {config['model']} / {config['effort']}")
+    for change in plan.changes:
+        action = "생성" if change.before is None else "갱신"
+        print(f"  {action}{' 예정' if preview else ' 완료'}  {plan.root / change.path}")
+    if not plan.changes:
+        print("  설치 파일이 현재 설정과 일치합니다.")
+    print(f"  새 세션 명령  {launch_command(plan)}")
+
+
+def verify_update_permission(plans: list[Plan], update: bool) -> None:
+    if not update:
+        for plan in plans:
+            if any(change.path == STATE and change.before is not None for change in plan.changes):
+                raise RoutingError(f"설치된 정책 또는 워커가 달라졌습니다. --update로 적용하세요. {plan.root}")
+
+
+def run(args: argparse.Namespace) -> int:
+    targets = ("codex", "claude") if args.target == "both" else (args.target,)
+    roots = {runtime: profile_root(runtime) for runtime in targets}
+    if len({root.resolve() for root in roots.values()}) != len(roots):
+        raise RoutingError("Codex와 Claude Code의 사용자 설정 폴더를 각각 지정하세요.")
+    defaults_path = SOURCE / "models.json"
+    defaults = read_json(defaults_path.read_bytes(), defaults_path)
+    plans = [plan_target(runtime, roots[runtime], defaults) for runtime in targets]
+
+    pending = any(plan.changes for plan in plans)
+    if args.check or args.dry_run or not pending:
+        for plan in plans:
+            report(plan, preview=True)
+        if args.dry_run:
+            verify_update_permission(plans, args.update)
+        return int(args.check and pending)
+
+    verify_update_permission(plans, args.update)
+    with ExitStack() as locks:
+        for root in sorted(roots.values()):
+            locks.enter_context(install_lock(root))
+        plans = [plan_target(runtime, roots[runtime], defaults) for runtime in targets]
+        verify_update_permission(plans, args.update)
+        apply_plans(plans)
+    for plan in plans:
+        report(plan, preview=False)
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Codex·Claude Code 사용자 전역 위임 정책 설치")
+    parser.add_argument("--target", choices=("codex", "claude", "both"), default="both", help="설치 대상")
+    parser.add_argument("--dry-run", action="store_true", help="설치 예정 작업 확인")
+    parser.add_argument("--update", action="store_true", help="기존 관리 항목의 새 버전 적용")
+    parser.add_argument("--check", action="store_true", help="설치 파일과 현재 설정의 일치 여부 확인")
+    args = parser.parse_args()
+    if args.check and (args.update or args.dry_run):
+        parser.error("--check는 --update 또는 --dry-run과 함께 사용할 수 없습니다.")
+    try:
+        return run(args)
+    except (OSError, RoutingError, RuntimeError) as error:
+        print(f"설치 확인 실패  {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("설치가 중단되었습니다.", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    sys.exit(main())

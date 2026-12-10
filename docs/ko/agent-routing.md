@@ -1,0 +1,75 @@
+# Codex·Claude Code 하위 에이전트 전역 설정
+
+이 저장소를 Git으로 받은 뒤 사용자 계정에 한 번 설치하면 새 프로젝트 세션에서도 공통 위임 지침과 워커 두 개를 사용할 수 있습니다. [공통 위임 정책](../../agent-routing/policy.md) · [초기 모델 설정](../../agent-routing/models.json)
+
+| 역할 | Codex | Claude Code |
+| --- | --- | --- |
+| 메인 | GPT-6.2 Sol · `high` | Opus · `xhigh` |
+| 표준 | `standard_worker` · GPT-6.1 Terra · `medium` | `standard-worker` · Sonnet · `medium` |
+| 경량 | `light_worker` · GPT-6 Luna · `high` | `light-worker` · Haiku · `high` |
+
+## 설치와 갱신
+
+저장소를 내려받은 폴더에서 다음 명령을 실행합니다. Python 3.11 이상이 필요합니다. macOS·Linux에서 `python` 명령을 제공하지 않으면 `python3`를 사용합니다.
+
+```sh
+python install-agent-routing.py --dry-run
+python install-agent-routing.py
+python install-agent-routing.py --check
+```
+
+| 옵션 | 동작 |
+| --- | --- |
+| `--target codex` 또는 `--target claude` | 지정한 도구에만 적용합니다. 기본값 `both`는 두 도구에 적용합니다. |
+| `--dry-run` | 변경 예정 파일과 메인 실행 명령을 표시합니다. |
+| `--check` | 로컬 설치 파일이 선택한 모델 설정과 일치하면 종료 코드 `0`을 반환합니다. 누락·갱신 필요·충돌은 `1`로 표시합니다. |
+| `--update` | 저장소 정책이나 워커 모델이 바뀌면 기존 관리 항목을 갱신합니다. `--dry-run`과 함께 쓸 수 있습니다. |
+
+Codex 기본 경로는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니다. 설치기는 활성 전역 지침 파일인 `AGENTS.override.md` 또는 `AGENTS.md`의 지정 구간에 정책을 넣고 사용자 `agents/`에 워커 TOML을 생성합니다. Claude Code는 `~/.claude` 또는 `CLAUDE_CONFIG_DIR` 아래의 `CLAUDE.md`와 `agents/`에 설치합니다. 설정 폴더의 쓰기 권한이 필요하며, 파일 설치 후 실제 도구와 로그인은 별도로 준비합니다. [Codex 지침 검색 순서](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 사용자 설정](https://code.claude.com/docs/en/settings) · [Claude Code 하위 에이전트](https://code.claude.com/docs/en/sub-agents)
+
+저장소를 `git pull`로 갱신한 뒤 `python install-agent-routing.py --update --dry-run`으로 변경을 확인하고 `python install-agent-routing.py --update`를 실행합니다. 메인 모델과 추론 강도는 출력된 명령으로 새 세션에 적용됩니다. 설치기는 Codex `config.toml`과 Claude Code `settings.json`을 읽거나 편집하지 않습니다.
+
+## 모델과 추론 강도 바꾸기
+
+해당 도구의 사용자 설정 폴더 아래 `agent-routing/models.local.json`을 UTF-8로 만듭니다. 역할은 `main`, `standard`, `light`이며 각각 `model`, `effort` 중 필요한 값만 지정하면 됩니다. 생략한 값은 초기값을 따릅니다. 이 파일은 Git 갱신 후에도 적용됩니다.
+
+모델과 추론 강도는 독립적으로 선택합니다. 워커는 추가 추론을 맡은 작업의 정확도를 높이는 데 쓰고, 검증은 완료 기준을 확인하는 데 필요한 만큼 수행합니다. 경량 워커는 아키텍처 결정을 부모 에이전트에게 맡기고, 모든 워커는 해결하지 못한 문제를 부모에게 전달합니다. [Worker Reasoning Policy](../../agent-routing/worker.md#worker-reasoning-policy)
+
+예를 들어 Codex의 메인만 Astra와 `xhigh`로 지정합니다.
+
+```json
+{
+  "main": { "model": "gpt-6.2-astra", "effort": "xhigh" }
+}
+```
+
+Claude Code에서 메인을 Fable과 `max`로 지정하는 예입니다.
+
+```json
+{
+  "main": { "model": "fable", "effort": "max" }
+}
+```
+
+메인만 변경했다면 `--check`가 출력하는 새 명령으로 시작합니다. 워커를 변경했다면 `--update`로 에이전트 파일을 갱신하고 새 세션을 시작합니다. 운영 기준에 사용할 특정 모델 버전이 있으면 별칭 대신 해당 공급자의 모델 ID를 지정합니다.
+
+한 세션에서만 모델과 강도를 선택할 수도 있습니다.
+
+```sh
+codex --model gpt-6.2-astra -c model_reasoning_effort=xhigh
+claude --model fable --effort max
+```
+
+설치 시 설정 형식과 추론 강도 문자열을 검사합니다. 실제 조합의 지원 여부는 실행하는 CLI, 계정, 공급자, 조직 설정에 따라 결정됩니다. 예를 들어 Claude Code에서 `fable` 별칭으로 Fable 5.2를 실행하려면 v2.1.321 이상이 필요합니다. Claude Code는 지원되지 않는 강도를 낮추거나 모델을 대체할 수 있으므로 실제 값을 확인합니다. [Codex CLI 옵션](https://learn.chatgpt.com/docs/cli/reference) · [Claude Code 모델과 추론 강도](https://code.claude.com/docs/en/model-config)
+
+## 동작 확인
+
+1. **설치 확인.** `--check`로 실제 설정 폴더와 새 세션 명령을 확인합니다. Codex에서 `/status`, Claude Code에서 `/model`과 `/effort status`로 메인 선택을 확인합니다. Claude Code의 `/memory`로 사용자 지침을 확인합니다. Codex에서는 메인에게 활성 지침에서 적용 중인 L0–L3 규칙을 알려 달라고 요청합니다. 지침이 보이지 않으면 Codex의 활성 전역 파일과 지침 크기 제한, Claude Code의 지침 제외 설정을 확인합니다. [Codex 명령](https://learn.chatgpt.com/docs/developer-commands?surface=cli) · [Claude Code 지침 검색](https://code.claude.com/docs/en/memory)
+2. **작업 배정 확인.** 테스트용 프로젝트에서 파일 하나의 존재 확인(L0), 정해진 텍스트 로그 여러 개의 상태 집계(L1), 완료 조건이 명확한 작은 변경과 테스트(L2), 테스트 결과가 상충하는 원인의 분석과 판단(L3)을 각각 요청합니다. 메인이 L0와 L3을 맡고 L1과 L2는 지정 워커를 호출하는지 확인합니다. Codex `/subagents`로 워커 실행을 확인하고, Claude Code `/agents`에서 정의를, `/tasks`에서 실행 중인 모델을 확인합니다. 프로젝트나 조직에서 동명 워커를 제공하거나 환경 변수가 모델을 재지정하면 관찰한 값을 기준으로 보고합니다. [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 워커 모델 확인](https://code.claude.com/docs/en/sub-agents#check-a-subagents-model)
+3. **비용·정확도 확인.** L1과 L2 예제를 동일한 입력·완료 기준으로 직접 실행하는 경우와 위임하는 경우를 비교합니다. 성공 여부, 소요 시간, 메인과 워커에서 확인 가능한 입력·캐시 입력·출력 토큰을 기록합니다. 비교할 수 없는 값은 `미제공`으로 적습니다. 워커의 모델·강도가 대체된 경우 요청값과 실제값을 기록하고 해당 결과의 채택 여부를 확인합니다.
+
+## 충돌과 복구
+
+설치기는 첫 적용 전에 전체 대상을 검사합니다. 동명 워커 파일, 손상된 관리 구간이나 설치 기록, 설치 후 해당 관리 항목이 수동 변경된 경우 충돌 경로를 표시합니다. 일반 지침에 덧붙인 사용자 문구는 보존합니다. 워커 모델 변경은 로컬 JSON에 기록합니다.
+
+파일을 바꾸기 전에 각 도구의 `agent-routing/backups/` 아래에 백업과 `manifest.json`을 둡니다. 복구가 필요하면 출력된 백업 폴더에서 해당 실행의 기록을 찾습니다. 현재 파일이 기록의 `after` 해시와 일치하는지 확인한 뒤 `before`가 있는 항목은 백업 사본으로 복원하고 `before`가 `null`인 항목은 제거합니다. 변경 범위를 확인할 때는 설치 기록도 함께 봅니다. 설치기가 중단된 후 `agent-routing/install.lock`이 남으면 해당 PID의 설치 프로세스가 종료되었는지 확인한 뒤 잠금 파일을 제거합니다.

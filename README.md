@@ -6,7 +6,7 @@
 
 [프로젝트 관리](#프로젝트-관리) · [보고서 작성](#보고서-작성) · [웹 자동화](#웹-자동화) · [이미지·영상·음성](#이미지-영상-음성) · [문서 변환과 OCR](#문서-변환과-ocr) · [코드 탐색](#코드-탐색) · [데이터 처리](#데이터-처리) · [QA 테스트](#qa-테스트) · [보안 검사](#보안-검사) · [네트워크와 성능 측정](#네트워크와-성능-측정) · [다이어그램·영상·발표자료](#다이어그램-영상-발표자료)
 
-[자연어로 요청하기](#사용-방법) · [스킬 한 번에 등록하기](#도구-스킬-복사) · [라이선스 및 의존성](docs/tool-catalog.md)
+[자연어로 요청하기](#사용-방법) · [스킬 한 번에 등록하기](#도구-스킬-복사) · [하위 에이전트 전역 설정](docs/ko/agent-routing.md) · [라이선스 및 의존성](docs/tool-catalog.md)
 
 ## 프로젝트 관리
 
@@ -160,6 +160,10 @@ bash /path/to/agent-skills/install-skills.sh
 복사 대상을 먼저 보려면 PowerShell의 `-DryRun`이나 Bash의 `--dry-run`을 붙입니다. 일부만 등록하려는 경우에만 `-Skill manim,marp` 또는 `--skill manim --skill marp`를 사용합니다. 다른 탐색 경로는 `-Destination` 또는 `--destination`으로 지정합니다. 예를 들어 VS Code에는 `.github/skills`, Claude Code에는 `.claude/skills`를 지정할 수 있습니다. [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills)
 
 같은 내용은 건너뛰고, 동명 폴더의 내용이 다르면 아무것도 복사하지 않고 충돌한 폴더를 모두 알립니다. 저장소를 갱신한 뒤 이미 등록한 스킬을 새 버전으로 바꾸려면 PowerShell의 `-Update`나 Bash의 `--update`를 붙입니다. 이때 내용이 다른 스킬 폴더는 저장소 버전으로 통째로 교체되므로 설치 폴더에서 직접 고친 내용도 사라집니다. `-Update -DryRun`으로 교체 대상을 먼저 확인하세요. 링크나 파일처럼 일반 폴더가 아닌 대상은 교체하지 않습니다. 스크립트는 스킬 폴더와 실행에 필요한 참조 문서를 복사합니다. 한국어 안내 문서는 GitHub에서 읽을 수 있습니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
+
+### 하위 에이전트 전역 설정
+
+여러 프로젝트에서 Codex와 Claude Code에 공통 작업 분류·위임 정책을 적용하려면 저장소에서 `python install-agent-routing.py --dry-run`으로 변경 예정 파일을 확인하고 `python install-agent-routing.py`를 실행합니다. macOS·Linux에서는 `python3`를 사용할 수 있습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
 
 ## 스킬 추가 및 관리
 

@@ -1,0 +1,182 @@
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+from unittest.mock import patch
+
+
+INSTALLER = Path(__file__).resolve().parents[1] / "install-agent-routing.py"
+DEFAULTS = json.loads((INSTALLER.parent / "agent-routing/models.json").read_text(encoding="utf-8"))
+
+
+class AgentRoutingTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="agent-routing-test-")
+        self.addCleanup(directory.cleanup)
+        self.codex = Path(directory.name) / "Codex 사용자"
+        self.claude = Path(directory.name) / "Claude 사용자"
+        self.env = {**os.environ, "CODEX_HOME": str(self.codex), "CLAUDE_CONFIG_DIR": str(self.claude)}
+
+    def command(self, *args, expected=0):
+        result = subprocess.run(
+            [sys.executable, "-B", str(INSTALLER), *args], env=self.env, check=False,
+            capture_output=True, encoding="utf-8", timeout=15,
+        )
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        return result.stdout + result.stderr
+
+    def write_overrides(self, root, value):
+        path = root / "agent-routing/models.local.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+    def test_fresh_install_preview_verification_and_repeat(self):
+        self.command("--dry-run")
+        self.command("--check", expected=1)
+        self.assertFalse(self.codex.exists())
+        self.assertFalse(self.claude.exists())
+        output = self.command()
+        self.assertIn(f"--effort {DEFAULTS['claude']['main']['effort']}", output)
+        self.assertIn(f"model_reasoning_effort={DEFAULTS['codex']['main']['effort']}", output)
+        standard = tomllib.loads((self.codex / "agents/standard_worker.toml").read_text(encoding="utf-8"))
+        standard_defaults = DEFAULTS["codex"]["standard"]
+        self.assertEqual(standard["name"], "standard_worker")
+        self.assertEqual(standard["model"], standard_defaults["model"])
+        self.assertEqual(standard["model_reasoning_effort"], standard_defaults["effort"])
+        light = (self.claude / "agents/light-worker.md").read_text(encoding="utf-8")
+        light_defaults = DEFAULTS["claude"]["light"]
+        self.assertIn(f'model: "{light_defaults["model"]}"\neffort: "{light_defaults["effort"]}"', light)
+        self.assertIn("disallowedTools: Agent", light)
+        for role in ("light", "standard"):
+            codex_worker = (self.codex / f"agents/{role}_worker.toml").read_text(encoding="utf-8")
+            claude_worker = (self.claude / f"agents/{role}-worker.md").read_text(encoding="utf-8")
+            for prompt in (tomllib.loads(codex_worker)["developer_instructions"], claude_worker):
+                self.assertIn("## Worker Reasoning Policy", prompt)
+                self.assertIn("High reasoning effort does not authorize broader task scope.", prompt)
+                self.assertIn("Light workers must not make architectural decisions.", prompt)
+                self.assertIn("Escalate unresolved issues to the parent agent.", prompt)
+        before = {path: path.stat().st_mtime_ns for path in self.codex.rglob("*") if path.is_file()}
+        self.command("--check")
+        self.command()
+        self.assertEqual(before, {path: path.stat().st_mtime_ns for path in self.codex.rglob("*") if path.is_file()})
+
+    def test_preserves_instructions_and_uses_active_override(self):
+        self.codex.mkdir()
+        guidance = self.codex / "AGENTS.md"
+        override = self.codex / "AGENTS.override.md"
+        guidance.write_bytes(b"# Personal rules\r\n")
+        self.command("--target", "codex")
+        override.write_bytes(b"\xef\xbb\xbf# Override\r\nKeep this line.")
+        self.command("--check", "--target", "codex", expected=1)
+        self.command("--update", "--target", "codex")
+        self.assertNotIn(b"agent-routing:begin", guidance.read_bytes())
+        self.assertTrue(guidance.read_bytes().startswith(b"# Personal rules\r\n"))
+        self.assertTrue(override.read_bytes().startswith(b"\xef\xbb\xbf# Override\r\nKeep this line.\r\n\r\n"))
+        backups = list(self.codex.glob("agent-routing/backups/*/AGENTS.override.md"))
+        self.assertEqual([backup.read_bytes() for backup in backups], [b"\xef\xbb\xbf# Override\r\nKeep this line."])
+        override.write_bytes(override.read_bytes() + b"\n# Subsequent user edit\n")
+        self.command("--target", "codex", "--check")
+        self.assertFalse(self.claude.exists())
+
+    def test_custom_main_selections_leave_workers_and_global_settings_intact(self):
+        self.codex.mkdir()
+        self.claude.mkdir()
+        (self.codex / "config.toml").write_bytes(b'model = "another-model"\n')
+        (self.claude / "settings.json").write_bytes(b'{"model":"sonnet"}\n')
+        self.command()
+        codex_worker = self.codex / "agents/standard_worker.toml"
+        claude_worker = self.claude / "agents/standard-worker.md"
+        before = [path.read_bytes() for path in (codex_worker, claude_worker)]
+        self.write_overrides(self.codex, {"main": {"model": "gpt-6.2-astra", "effort": "xhigh"}})
+        self.write_overrides(self.claude, {"main": {"model": "fable", "effort": "max"}})
+        output = self.command("--check")
+        self.assertIn("gpt-6.2-astra", output)
+        self.assertIn("model_reasoning_effort=xhigh", output)
+        self.assertIn("fable", output)
+        self.assertIn("--effort max", output)
+        self.assertEqual(before, [path.read_bytes() for path in (codex_worker, claude_worker)])
+        self.assertEqual((self.codex / "config.toml").read_bytes(), b'model = "another-model"\n')
+        self.assertEqual((self.claude / "settings.json").read_bytes(), b'{"model":"sonnet"}\n')
+
+    def test_worker_override_requires_update_and_keeps_other_role_defaults(self):
+        self.command()
+        worker = self.claude / "agents/light-worker.md"
+        before = worker.read_bytes()
+        self.write_overrides(self.claude, {"light": {"model": "vendor/custom-model-2027", "effort": "xhigh"}})
+        self.command("--check", expected=1)
+        self.command(expected=1)
+        self.command("--update", "--dry-run")
+        self.assertEqual(worker.read_bytes(), before)
+        self.command("--update")
+        self.command("--check")
+        self.assertIn('model: "vendor/custom-model-2027"\neffort: "xhigh"', worker.read_text(encoding="utf-8"))
+        standard = (self.claude / "agents/standard-worker.md").read_text(encoding="utf-8")
+        self.assertIn(f'model: "{DEFAULTS["claude"]["standard"]["model"]}"', standard)
+
+    def test_unmanaged_collision_prevents_writing_either_target(self):
+        worker = self.claude / "agents/light-worker.md"
+        worker.parent.mkdir(parents=True)
+        worker.write_bytes(b"custom worker")
+        self.assertIn("light-worker.md", self.command(expected=1))
+        self.assertFalse(self.codex.exists())
+        self.assertEqual(worker.read_bytes(), b"custom worker")
+        self.assertFalse((self.claude / "CLAUDE.md").exists())
+
+    def test_locally_edited_worker_and_invalid_config_fail_safely(self):
+        self.command()
+        worker = self.codex / "agents/standard_worker.toml"
+        original = worker.read_bytes()
+        worker.write_bytes(original + b"\n# edited\n")
+        self.assertIn(worker.name, self.command("--update", expected=1))
+        self.assertEqual(worker.read_bytes(), original + b"\n# edited\n")
+        worker.write_bytes(original)
+        self.write_overrides(self.claude, {"main": {"effort": "extra high"}})
+        self.assertIn("effort", self.command("--check", expected=1))
+
+    def test_existing_install_lock_prevents_any_config_writes(self):
+        lock = self.codex / "agent-routing/install.lock"
+        lock.parent.mkdir(parents=True)
+        lock.write_bytes(b"12345\n")
+        self.assertIn(lock.name, self.command(expected=1))
+        self.assertEqual(lock.read_bytes(), b"12345\n")
+        self.assertFalse((self.claude / "agent-routing/install.lock").exists())
+        self.assertFalse((self.claude / "CLAUDE.md").exists())
+        self.assertFalse((self.codex / "AGENTS.md").exists())
+
+    def test_partial_write_rolls_back_both_targets(self):
+        installer = runpy.run_path(str(INSTALLER))
+        apply_plans = installer["apply_plans"]
+        replace_file = installer["replace_file"]
+        known_file = self.codex / "AGENTS.md"
+        known_file.parent.mkdir()
+        known_file.write_bytes(b"Existing personal instructions\n")
+
+        def fail_on_claude_worker(root, path, data, mode):
+            if root == self.claude and path.name == "standard-worker.md":
+                raise OSError("simulated failed replacement")
+            replace_file(root, path, data, mode)
+
+        with patch.dict(os.environ, self.env):
+            plans = [installer["plan_target"](name, root, DEFAULTS)
+                     for name, root in (("codex", self.codex), ("claude", self.claude))]
+            with (patch.dict(apply_plans.__globals__, {"replace_file": fail_on_claude_worker}),
+                  redirect_stdout(StringIO())):
+                with self.assertRaisesRegex(OSError, "simulated failed replacement"):
+                    apply_plans(plans)
+
+        self.assertEqual(known_file.read_bytes(), b"Existing personal instructions\n")
+        self.assertEqual(list((self.codex / "agents").iterdir()), [])
+        self.assertFalse((self.codex / "agent-routing/installed.json").exists())
+        self.assertFalse((self.claude / "CLAUDE.md").exists())
+        self.assertTrue(list(self.codex.glob("agent-routing/backups/*/manifest.json")))
+
+
+if __name__ == "__main__":
+    unittest.main()

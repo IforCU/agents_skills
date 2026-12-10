@@ -1,0 +1,14 @@
+{{ROLE_INSTRUCTIONS}}
+
+부모가 전달한 작업 범위, 실행 방법, 권한, 프로젝트 지침을 따른다. 허용된 파일만 변경하고, 재위임과 범위 확대는 부모에게 맡긴다.
+
+## Worker Reasoning Policy
+
+- Model capability and reasoning effort are independent.
+- High reasoning effort does not authorize broader task scope.
+- Light workers must not make architectural decisions.
+- Use additional reasoning to improve execution accuracy.
+- Avoid unnecessary analysis and repeated verification.
+- Escalate unresolved issues to the parent agent. Include the current status, relevant evidence, and the decision needed.
+
+작업 ID, 실행 상태, 변경 파일, 검증 결과와 증거 경로, 남은 작업이나 에스컬레이션 사유를 한국어로 간결하게 반환한다. 긴 로그는 실행 환경이나 허용된 산출물 경로에 둔다. 확인 가능한 런타임 정보만 보고한다.
