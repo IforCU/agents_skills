@@ -14,11 +14,11 @@
 
 [![가상 점포의 에세이 A 2주 판매량 24권을 강조한 장표](previews/big-number.png)](previews/big-number.png)
 
-## Bento Grid
+## Grouped List
 
-최근 2주 판매를 가장 큰 칸에 두고, 남은 재고와 공급 가능 수량을 작은 칸 두 개에 담습니다.
+최근 2주 판매, 남은 재고, 공급 가능 수량을 세 행에 놓고 항목명과 설명을 각각 맞춰 정렬합니다.
 
-[![왼쪽 큰 칸에는 최근 2주 판매, 오른쪽 두 칸에는 남은 재고와 공급 가능 수량을 배치한 장표](previews/bento-grid.png)](previews/bento-grid.png)
+[![판매·재고·공급의 세 항목과 설명을 두 열에 맞춰 정렬한 장표](previews/grouped-list.png)](previews/grouped-list.png)
 
 ## Split Comparison
 
@@ -58,7 +58,7 @@
 | --- | --- | --- |
 | Big Statement | P-01의 판매 기록 활용과 세 품목 시범 제안이 원문에 있습니다. [발주 시범 제안](../business-presentation/source.md#발주-시범-제안) | 크기 차이로 핵심 문장에 우선순위를 주었습니다. [NN/g 시각적 위계](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) |
 | Big Number | P-02의 `24권`은 가상 점포 한 곳에서 2주간 판매가 완료된 에세이 A 수량입니다. [2주 판매 기록](../business-presentation/source.md#재고-기록) | 수치에 가장 큰 크기를 부여하고 한국어 숫자와 단위 명사를 한 줄에 붙였습니다. [NN/g 시각적 위계](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) · [국립국어원 한글 맞춤법 제43항](https://www.korean.go.kr/kornorms/m/m_regltn.do) |
-| Bento Grid | P-05의 판매·재고·공급 수량은 모두 시범안의 검토 항목입니다. 판매 자료에 가장 큰 칸을 배정했습니다. [발주 시범 제안](../business-presentation/source.md#발주-시범-제안) | 상대적 크기와 정보 그룹화에 관한 지침을 가변 크기의 칸에 적용했습니다. [NN/g 시각적 위계](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) |
+| Grouped List | P-05의 판매·재고·공급 수량은 모두 시범안의 검토 항목입니다. [발주 시범 제안](../business-presentation/source.md#발주-시범-제안) | 항목명은 굵게, 설명은 낮은 대비로 표시하고 같은 열에 맞춰 읽는 순서를 정했습니다. [NN/g 시각적 위계](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) |
 | Split Comparison | P-06은 기존 방식과 시범안에서 수량을 정하는 기준을 비교합니다. [발주 시범 제안](../business-presentation/source.md#발주-시범-제안) | 비교 가능한 표현의 척도를 맞춘다는 지침을 좌우 영역과 항목 정렬에 적용했습니다. [ONS 공통 축 척도](https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines#consistent-axis-scales) |
 | Process Flow | P-07은 기록 확인, 발주량 제안, 공급 확인 및 주문 순서를 보존합니다. [발주 시범 제안](../business-presentation/source.md#발주-시범-제안) | 순서가 확인된 활동을 노드로 두고 화살표로 연결했습니다. [ASQ 순서도 작성 절차](https://asq.org/quality-resources/flowchart) |
 | Editorial Layout | P-04의 월요일, 최근 2주 판매와 남은 재고, 주문 전 공급 수량 확인이 모두 시범안에 있습니다. [발주 시범 제안](../business-presentation/source.md#발주-시범-제안) | 타이포그래피 그리드와 정렬에 관한 전시 자료를 비대칭 열과 여백에 적용했습니다. [스위스 국립도서관 국제 타이포그래피 양식](https://www.nb.admin.ch/en/the-international-style-1950-1970) |

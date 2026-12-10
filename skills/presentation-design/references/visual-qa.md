@@ -12,20 +12,21 @@ At contact-sheet scale read slide order and narrative emphasis. At normal viewin
 
 ## Review the rendered slide
 
-- Does the cover show the title and only essential identification?
-- Can the reader identify the conclusion and primary evidence at a glance? Does each visible bullet contribute one point?
-- Does each small gray subtitle add context needed before reading the body? Are the nearby notes readable and the decision-critical limitations prominent?
-- Read the headlines in order, then compare each headline with its subtitle, body, captions and chart labels. Remove repeated meaning in the same slide or across slides unless it serves a separate decision or recap.
+- Does the cover contain only the title, an optional topic subtitle and essential identification? Check for stray footers, legends, status or explanations.
+- Does each slide communicate one primary message? Can the reader identify the main claim or visual first and connect each supporting element to it?
+- Do the text and visuals sit directly on the canvas? Check for cards, dashboard tiles, filled panels, shadows, decorative badges and item accent rules. Check that each line or shape serves the information.
+- Does a content slide's lead add context the audience needs before reading the body? Are the nearby notes readable and the decision-critical limitations prominent?
+- Read the headlines in order, then compare each headline with its subtitle, body, captions and chart labels. Remove redundant text, repeated values, boxed recaps and anything added to fill space.
 - Can a first-time reader understand the wording and visual labels? Verify that essential unfamiliar terms are briefly explained at first use.
 - Does the visual fit the information type and make the message easier to understand? Would a short statement or table communicate it more clearly?
 - Can the reader trace order, relationships, comparison criteria and exception paths from labels and visual cues without narration?
 - Do plotted values, scales, units, comparisons, diagram paths and screenshot callouts agree with the sources? Are assumptions and material limits visible?
-- Do recurring colors convey the same roles, and do labels or symbols carry those meanings where needed?
-- Do whitespace, alignment and typography keep the reading order clear? Check Korean line breaks, letter spacing and line height in the rendered format.
+- Does every color follow the planned palette and serve a purpose? Do recurring colors convey the same roles, and do labels or symbols carry those meanings where needed?
+- Do whitespace, alignment and typography give the most important information clear priority? Check natural Korean phrasing, line breaks, letter spacing and line height in the rendered format.
 - Are essential labels and assets legible and free of clipping, unintended overlap and misalignment?
 
 ## Revise and record
 
-Classify a finding as content, narrative, layout, typography, visualization, evidence or rendering. Record slide ID, symptom, evidence, severity and change. Use the [anti-patterns](anti-patterns.md) to diagnose causes. Prioritize unsupported claims, data distortion, false evidence, clipping or unreadable content. Revise the information structure or layout when the slide obscures the message. Resolve information load and alignment before reducing type size. Recheck the modified slides and adjacent narrative after each export. Use the [configured iteration budget](../rules/validation-rules.json).
+Record the slide ID, observed issue, evidence, severity and change. Use the [anti-patterns](anti-patterns.md) to diagnose causes. Prioritize unsupported claims, data distortion, false evidence, clipping and unreadable content. Fix composition issues by removing unnecessary elements and restructuring content or layout first. Resolve information load and alignment before reducing type size. Recheck the modified slides and adjacent narrative after each export. Use the [configured iteration budget](../rules/validation-rules.json).
 
 Record pass, fail, not applicable or unverified per stage and format. A failed or unresolved blocker prevents claiming the relevant output passed. A blocked render may still permit content and structural validation. Report the concrete difference to the user. Keep exact scores optional. A source-only review cannot establish visual quality.

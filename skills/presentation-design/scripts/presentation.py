@@ -110,6 +110,28 @@ def graph_positions(flow):
     }
 
 
+def graph_node_width(flow):
+    return 1000 / max(4, (len(flow["nodes"]) + 1) // 2 + 1)
+
+
+def graph_links(flow, coords):
+    """Inset arrows from the label area in the shared 1000-by-252 coordinate space."""
+    half_width = graph_node_width(flow) / 2 + 5
+    for edge in flow["edges"]:
+        x1, y1 = coords[edge["from"]]
+        x2, y2 = coords[edge["to"]]
+        dx, dy = x2 - x1, y2 - y1
+        if dx or dy:
+            inset = min(.42, 1 / max(abs(dx) / half_width, abs(dy) / 27))
+            yield x1 + dx * inset, y1 + dy * inset, x2 - dx * inset, y2 - dy * inset
+
+
+def is_linear_flow(flow, layout):
+    ids = [node["id"] for node in flow["nodes"]]
+    pairs = [(edge["from"], edge["to"]) for edge in flow["edges"]]
+    return layout == "flow" and 2 <= len(ids) <= 4 and pairs == list(zip(ids, ids[1:]))
+
+
 def metric_parts(metric, language):
     """Keep the number and unit on the same line while respecting local spacing."""
     value, unit = metric["value"].strip(), metric["unit"].strip()
@@ -122,6 +144,8 @@ def metric_parts(metric, language):
 
 
 def is_title_cover(slide, index):
+    if "role" in slide:
+        return slide["role"] == "cover"
     return (
         index == 1
         and slide["layout_pattern"] == "statement"
@@ -129,6 +153,12 @@ def is_title_cover(slide, index):
         and not slide["content"].get("lead")
         and not slide["evidence"]
     )
+
+
+def slide_layout(slide):
+    """Render legacy grids as the same open rows used for new grouped lists."""
+    layout = slide["layout_pattern"]
+    return "rows" if layout == "grid" else layout
 
 
 def validate_deck(deck, root):
@@ -169,13 +199,30 @@ def validate_deck(deck, root):
             add("pattern_information", at, "Review the pattern against the information type.")
         if slide["layout_pattern"] not in pattern["layout_patterns"]:
             add("pattern_layout", at, "Select the layout defined for this pattern.")
+        if pattern.get("deprecated"):
+            add("legacy_card_pattern", at, "Use grouped_list with rows for new slides. Legacy grids render as open rows.",
+                "warning")
 
-        headline = " ".join(slide["content"]["headline"].casefold().split())
+        content = slide["content"]
+        cover = is_title_cover(slide, index)
+        if slide.get("role") == "cover":
+            if (
+                index != 1 or slide["section"] != "main"
+                or slide["visual_pattern"] != "big_statement" or slide["layout_pattern"] != "statement"
+                or slide["visual"]["kind"] != "none" or slide["evidence"] or "lead" in content
+            ):
+                add("cover_content", at, "Use the first main slide for a title, optional subtitle and essential identification.")
+        if not cover and ("subtitle" in content or "identification" in content):
+            add("cover_fields", at, "Use subtitle and identification on the cover; use lead for essential slide context.")
+
+        headline = " ".join(content["headline"].casefold().split())
         if headline in headlines:
             add("repeated_headline", at, "Check that the repeated headline serves a distinct purpose.",
                 content_rules["duplicate_headline"])
         headlines.add(headline)
-        if not slide["evidence"] and not is_title_cover(slide, index):
+        if any(headline == " ".join(content.get(key, "").casefold().split()) for key in ("lead", "subtitle")):
+            add("repeated_title_text", at, "Remove the line that repeats the headline.", "warning")
+        if not slide["evidence"] and not cover:
             add("review_claim", at, "Check whether the message needs an evidence entry.", "warning")
         for evidence in slide["evidence"]:
             references(evidence["source_ids"], at, evidence["status"] in content_rules["traceable_statuses"])

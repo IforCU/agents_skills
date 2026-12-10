@@ -6,7 +6,10 @@ import os
 from pathlib import Path
 
 from build_html import source_ids, words
-from presentation import SKILL, asset_path, graph_positions, is_title_cover, metric_parts, read_json, validate_deck
+from presentation import (
+    SKILL, asset_path, graph_links, graph_node_width, graph_positions, is_linear_flow, is_title_cover,
+    metric_parts, read_json, slide_layout, validate_deck,
+)
 
 try:
     from pptx import Presentation
@@ -87,43 +90,73 @@ class DeckSlide:
                    lang=self.language)
         return shape
 
-    def rectangle(self, x, y, w, h, role):
-        rect = self.slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, unit(x), unit(y), unit(w), unit(h))
-        paint(rect.fill, self.palette[role])
-        rect.line.fill.background()
-        return rect
+    def connector(self, x1, y1, x2, y2, *, arrow=False):
+        line = self.slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, unit(x1), unit(y1), unit(x2), unit(y2))
+        line.line.color.rgb = color(self.palette["accent" if arrow else "border"])
+        line.line.width = Pt(1.6 if arrow else 1)
+        if arrow:
+            tail = OxmlElement("a:tailEnd")
+            tail.set("type", "triangle")
+            line._element.spPr.get_or_add_ln().append(tail)
 
     def items(self, items, x, y, w, h, layout):
-        columns = 2 if layout in {"grid", "split"} and len(items) >= 2 else 1
-        gap = 20
+        columns = 2 if layout == "split" else 1
+        gap = 32
         rows = (len(items) + columns - 1) // columns
         cell_w = (w - (columns - 1) * gap) / columns
-        row_h = min(114, h / rows)
+        row_h = min(94, h / rows)
+        top = y + (h - row_h * rows) / 2
         for index, item in enumerate(items):
             left = x + index % columns * (cell_w + gap)
-            top = y + index // columns * row_h
-            self.rectangle(left, top, cell_w, 2, "accent" if index == 0 else "border")
-            label = item["label"] + (f' · {item["status"]}' if item.get("status") else "")
-            self.text(label, left, top + 4, cell_w, min(37, row_h * .45), 18, bold=True)
+            item_top = top + index // columns * row_h
+            if layout == "rows":
+                row_width = min(cell_w, 864)
+                label_w = (row_width - 24) * .4
+                label_h = detail_h = row_h
+                detail_x, detail_y = left + label_w + 24, item_top
+                detail_w = row_width - label_w - 24
+            else:
+                label_w = detail_w = cell_w
+                label_h = row_h * .48
+                detail_x, detail_y = left, item_top + label_h
+                detail_h = row_h - label_h
+            self.item_label(item, left, item_top, label_w, label_h)
             if item.get("detail"):
-                self.text(item["detail"], left, top + min(42, row_h * .49), cell_w,
-                          min(65, row_h * .48), 14, "muted")
+                self.text(item["detail"], detail_x, detail_y, detail_w, detail_h, 14, "muted")
+
+    def item_label(self, item, x, y, w, h):
+        label = self.text(item["label"], x, y, w, h, 18, bold=True)
+        if item.get("status"):
+            add_run(label.text_frame.paragraphs[0], f' · {item["status"]}', 14, self.palette["muted"],
+                    self.font, lang=self.language)
 
     def matrix(self, table, x, y, w, h):
         rows = [table["headers"], *table["rows"]]
         cols = len(rows[0])
         shape = self.slide.shapes.add_table(len(rows), cols, unit(x), unit(y),
                                             unit(w), unit(min(h, len(rows) * 58)))
+        shape.table.first_row = shape.table.horz_banding = False
         for row_index, row in enumerate(rows):
             for col_index, value in enumerate(row):
                 cell = shape.table.cell(row_index, col_index)
-                paint(cell.fill, self.palette["surface"] if row_index == 0 else self.palette["background"])
+                for side in ("L", "R", "T", "B"):
+                    line = OxmlElement(f"a:ln{side}")
+                    if side == "B":
+                        line.set("w", str(Pt(1)))
+                        solid_fill = OxmlElement("a:solidFill")
+                        rgb = OxmlElement("a:srgbClr")
+                        rgb.set("val", str(color(self.palette["muted" if row_index == 0 else "border"])))
+                        solid_fill.append(rgb)
+                        line.append(solid_fill)
+                    else:
+                        line.append(OxmlElement("a:noFill"))
+                    cell._tc.get_or_add_tcPr().append(line)
+                cell.fill.background()
                 text_frame(cell.text_frame, value, 15, self.palette["text"], self.font,
                            bold=row_index == 0 or col_index == 0, pad=7, lang=self.language)
 
     def metric(self, metric, x, y, w, h):
         value, unit_text = metric_parts(metric, self.language)
-        self.rectangle(x, y + 16, w, 3, "accent")
         measure = self.text(value, x, y + 30, w, min(160, h / 2), 77, "accent", bold=True)
         measure.text_frame.word_wrap = False
         add_run(measure.text_frame.paragraphs[0], unit_text, 34, self.palette["accent"], self.font, bold=True,
@@ -169,7 +202,7 @@ class DeckSlide:
             plot.data_labels.show_value = True
             plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
             # As in the HTML deck: highlighted bars use the accent, the others a lighter accent.
-            muted_bar = blend(self.palette["accent"], self.palette["surface"], .57)
+            muted_bar = blend(self.palette["accent"], self.palette["background"], .57)
             for index, point in enumerate(series.points):
                 highlight = points[index].get("highlight")
                 paint(point.format.fill, self.palette["accent"] if highlight else muted_bar)
@@ -200,7 +233,9 @@ class DeckSlide:
         shape = self.slide.shapes.add_picture(str(path), unit(left), unit(y), unit(width), unit(height))
         properties = shape._element.xpath(".//p:cNvPr")[0]
         properties.set("descr", image["alt"])
-        descriptions = [self.labels[image["status"]]]
+        descriptions = []
+        if image["status"] != "actual":
+            descriptions.append(self.labels[image["status"]])
         for index, annotation in enumerate(image.get("annotations", []), 1):
             center_x = left + width * annotation["x"] / 100
             center_y = y + height * annotation["y"] / 100
@@ -211,39 +246,47 @@ class DeckSlide:
             text_frame(marker.text_frame, str(index), 12, self.palette["background"], self.font,
                        center=True, bold=True, lang=self.language)
             descriptions.append(f'{index}. {annotation["text"]}')
-        self.text(" · ".join(descriptions), x, y + height + 8, w, 55, 14, "muted")
+        if descriptions:
+            self.text(" · ".join(descriptions), x, y + height + 8, w, 55, 14, "muted")
 
     def flow(self, flow, x, y, w, h, layout):
         nodes = flow["nodes"]
         labels = {node["id"]: node["label"] for node in nodes}
+        linear = is_linear_flow(flow, layout)
+        edges = [edge for edge in flow["edges"] if not linear or "label" in edge]
+        stage_h = h - 90 if edges else h
         if layout in {"architecture", "relationships"}:
-            coords = {key: (x + w * px / 1000, y + (h - 125) * py / 252)
-                      for key, (px, py) in graph_positions(flow).items()}
-            box_w = w / max(4, (len(nodes) + 1) // 2 + 1)
-            for edge in flow["edges"]:
-                left, top = coords[edge["from"]]
-                right, bottom = coords[edge["to"]]
-                dx, dy = right - left, bottom - top
-                if dx or dy:
-                    fraction = min(.42, 1 / max(abs(dx) / (box_w / 2 + 3), abs(dy) / 27))
-                    line = self.slide.shapes.add_connector(
-                        MSO_CONNECTOR.STRAIGHT, unit(left + dx * fraction), unit(top + dy * fraction),
-                        unit(right - dx * fraction), unit(bottom - dy * fraction)
-                    )
-                    line.line.color.rgb = color(self.palette["accent"])
-                    line.line.width = Pt(1.6)
-                    arrow = OxmlElement("a:tailEnd")
-                    arrow.set("type", "triangle")
-                    line._element.spPr.get_or_add_ln().append(arrow)
+            coords = graph_positions(flow)
+            graph_top = y + (stage_h - 252) / 2
+            box_w = w * graph_node_width(flow) / 1000
+            for x1, y1, x2, y2 in graph_links(flow, coords):
+                self.connector(x + w * x1 / 1000, graph_top + y1, x + w * x2 / 1000, graph_top + y2, arrow=True)
             for node in nodes:
-                left, top = coords[node["id"]]
-                self.rectangle(left - box_w / 2, top - 24, box_w, 48, "surface")
-                self.text(node["label"], left - box_w / 2, top - 24, box_w, 48, 15, bold=True, center=True)
+                px, py = coords[node["id"]]
+                self.text(node["label"], x + w * px / 1000 - box_w / 2, graph_top + py - 24, box_w, 48,
+                          15, bold=True, center=True)
+        elif len(nodes) <= 4:
+            gap = 52 if linear else 24
+            cell_w = (w - (len(nodes) - 1) * gap) / len(nodes)
+            top = y + (stage_h - 100) / 2
+            if layout == "timeline":
+                self.connector(x, top - 10, x + w, top - 10)
+            for index, node in enumerate(nodes):
+                left = x + index * (cell_w + gap)
+                self.item_label(node, left, top, cell_w, 42)
+                if "detail" in node:
+                    self.text(node["detail"], left, top + 42, cell_w, 58, 14, "muted")
+                if linear and index < len(nodes) - 1:
+                    self.connector(left + cell_w + 12, top + 21, left + cell_w + gap - 12, top + 21, arrow=True)
+                if layout == "timeline":
+                    marker = self.slide.shapes.add_shape(MSO_SHAPE.OVAL, unit(left), unit(top - 13), unit(7), unit(7))
+                    paint(marker.fill, self.palette["accent"])
+                    marker.line.fill.background()
         else:
-            self.items(nodes, x, y, w, h - 98, "grid")
-        if flow["edges"]:
+            self.items(nodes, x, y, w, stage_h, "rows")
+        if edges:
             pairs = []
-            for edge in flow["edges"]:
+            for edge in edges:
                 label = f'{labels[edge["from"]]} → {labels[edge["to"]]}'
                 pairs.append(f'{label} ({edge["label"]})' if "label" in edge else label)
             self.text(" · ".join(pairs), x, y + h - 90, w, 80, 13, "muted")
@@ -265,24 +308,43 @@ def make_pptx(deck, root, font):
     for index, spec in enumerate(deck["slides"], 1):
         raw_slide = result.slides.add_slide(result.slide_layouts[6])
         slide = DeckSlide(raw_slide, width, height, palette, font, labels, deck["language"])
-        layout = spec["layout_pattern"]
+        layout = slide_layout(spec)
         data = spec["visual"]
         kind = data["kind"]
         value = data.get(kind)
+        content = spec["content"]
+        cover = is_title_cover(spec, index)
         editorial = layout == "editorial"
-        statement = layout == "statement"
+        statement = layout == "statement" and not cover
+        if cover:
+            line_sizes = {"subtitle": (64, 20), "identification": (44, 14)}
+            lines = [(content[key], *size) for key, size in line_sizes.items() if key in content]
+            top = (height - 208 - sum(line[1] for line in lines)) / 2
+            if lines:
+                top -= 48
+            heading = slide.text(content["headline"], margin, top, content_width * .94, 208,
+                                 palette["headline"] * 1.125, bold=True)
+            if lines:
+                heading.text_frame.vertical_anchor = MSO_ANCHOR.BOTTOM
+            top += 208
+            for text, line_height, size in lines:
+                shape = slide.text(text, margin, top + 12, content_width * .94, line_height, size, "muted")
+                shape.text_frame.vertical_anchor = MSO_ANCHOR.TOP
+                top += line_height
+            raw_slide.notes_slide.notes_text_frame.text = spec["speaker_notes"]
+            continue
         headline_width = content_width * .44 if editorial else content_width
         head_y = 172 if statement or editorial else 48
         font_size = palette["headline"] * .75
         if statement:
             font_size *= 1.37
-        slide.text(spec["content"]["headline"], margin, head_y, headline_width,
+        slide.text(content["headline"], margin, head_y, headline_width,
                    158 if editorial or statement else 106, font_size, bold=True)
-        if spec["content"].get("lead"):
-            slide.text(spec["content"]["lead"], margin, head_y + (158 if editorial or statement else 106),
+        if content.get("lead"):
+            slide.text(content["lead"], margin, head_y + (158 if editorial or statement else 106),
                        headline_width, 62, 17, "muted")
         x = width * .49 if editorial else margin
-        y = 110 if editorial else 368 if statement else (216 if spec["content"].get("lead") else 165)
+        y = 110 if editorial else 368 if statement else (216 if content.get("lead") else 165)
         w, h = width - margin - x, height - 80 - y
         if kind == "items":
             slide.items(value, x, y, w, h, layout)
@@ -299,9 +361,7 @@ def make_pptx(deck, root, font):
         cited = [sources[key] for key in source_ids(spec)]
         footer = " · ".join(f'{source["id"]} {source["title"]}' for source in cited)
         if footer:
-            slide.text(footer, margin, height - 54, content_width - 44, 32, 10, "muted")
-        if not is_title_cover(spec, index):
-            slide.text(f"{index:02}", width - margin - 24, height - 54, 24, 32, 10, "muted")
+            slide.text(footer, margin, height - 54, content_width, 32, 10, "muted")
         bibliography = "\n".join(f'{source["id"]} · {source["locator"]}' for source in cited)
         raw_slide.notes_slide.notes_text_frame.text = "\n\n".join(
             value for value in (spec["speaker_notes"], bibliography) if value

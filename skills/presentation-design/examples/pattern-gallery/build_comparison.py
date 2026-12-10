@@ -12,14 +12,13 @@ from presentation import read_json
 
 EXAMPLE_IDS = ("P-01", "P-02", "P-05", "P-14")
 BEFORE_CSS = """
-[data-slide-id="P-01"] header { margin-block-start: 0; }
 [data-slide-id="P-01"] .lead { max-width: 500px; font-size: 21px; }
 [data-slide-id="P-02"] .metric-unit, [data-slide-id="P-02"] .metric .context { display: none; }
-[data-slide-id="P-05"] .grid .item { grid-column: auto; border: 4px solid #4133ba;
+[data-slide-id="P-05"] .rows { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: none; }
+[data-slide-id="P-05"] .rows .item { display: block; padding: 16px; border: 4px solid #4133ba;
   border-radius: 27px; box-shadow: 6px 8px 0 #cabbe6; background: #f5ac41; }
-[data-slide-id="P-05"] .grid .item:first-child:nth-last-child(3) { grid-row: auto; }
-[data-slide-id="P-05"] .grid .item:nth-child(2) { background: #fb91cb; border-color: #bb265d; }
-[data-slide-id="P-05"] .grid .item:nth-child(3) { background: #a5f7f3; border-color: #2675b2; }
+[data-slide-id="P-05"] .rows .item:nth-child(2) { background: #fb91cb; border-color: #bb265d; }
+[data-slide-id="P-05"] .rows .item:nth-child(3) { background: #a5f7f3; border-color: #2675b2; }
 [data-slide-id="P-14"] .image-frame { max-width: 45%; }
 [data-slide-id="P-14"] .pin { left: 48%; top: 41%; }
 """

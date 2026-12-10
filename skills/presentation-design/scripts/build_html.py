@@ -7,7 +7,10 @@ import json
 import mimetypes
 from pathlib import Path
 
-from presentation import SKILL, asset_path, graph_positions, is_title_cover, metric_parts, read_json, validate_deck
+from presentation import (
+    SKILL, asset_path, graph_links, graph_node_width, graph_positions, is_linear_flow, is_title_cover,
+    metric_parts, read_json, slide_layout, validate_deck,
+)
 
 TEMPLATES = SKILL / "assets" / "layout-templates"
 
@@ -20,12 +23,12 @@ def words(language):
     if language.split("-")[0].lower() == "ko":
         return {
             "source": "출처", "missing": "미측정", "mockup": "화면 시안",
-            "illustration": "개념 예시", "actual": "실제 화면",
+            "illustration": "개념 예시",
             "previous": "이전 장표", "next": "다음 장표",
         }
     return {
         "source": "Sources", "missing": "Not measured", "mockup": "Mockup",
-        "illustration": "Concept illustration", "actual": "Actual screenshot",
+        "illustration": "Concept illustration",
         "previous": "Previous slide", "next": "Next slide",
     }
 
@@ -42,8 +45,9 @@ def render_items(items, layout):
     rows = []
     for item in items:
         detail = f'<p data-qa-text>{esc(item["detail"])}</p>' if item.get("detail") else ""
-        status = f' <span class="status" data-qa-text>{esc(item["status"])}</span>' if item.get("status") else ""
-        rows.append(f'<li class="item" data-qa-box><strong data-qa-text>{esc(item["label"])}</strong>{status}{detail}</li>')
+        status = f' <span class="item-status">· {esc(item["status"])}</span>' if item.get("status") else ""
+        label = f'<div class="item-label" data-qa-text><strong>{esc(item["label"])}</strong>{status}</div>'
+        rows.append(f'<li class="item" data-qa-box>{label}{detail}</li>')
     return f'<ul class="item-list {layout}" data-qa-group>{"".join(rows)}</ul>'
 
 
@@ -61,15 +65,17 @@ def render_image(image, root, labels):
     mime = mimetypes.guess_type(path.name)[0]
     data = base64.b64encode(path.read_bytes()).decode("ascii")
     pins, descriptions = [], []
+    if image["status"] != "actual":
+        descriptions.append(f'<strong data-qa-text>{labels[image["status"]]}</strong>')
     for index, annotation in enumerate(image.get("annotations", []), 1):
         position = f'--x:{annotation["x"]}%;--y:{annotation["y"]}%'
         pins.append(f'<span class="pin" style="{position}" aria-hidden="true">{index}</span>')
         descriptions.append(f'<span data-qa-text>{index}. {esc(annotation["text"])}</span>')
+    caption = f'<figcaption>{"".join(descriptions)}</figcaption>' if descriptions else ""
     return (
         '<figure class="showcase"><div class="image-frame">'
         f'<img data-qa-box alt="{esc(image["alt"])}" src="data:{mime};base64,{data}">{"".join(pins)}'
-        f'</div><figcaption><strong data-qa-text>{labels[image["status"]]}</strong>'
-        f'{"".join(descriptions)}</figcaption></figure>'
+        f'</div>{caption}</figure>'
     )
 
 
@@ -155,28 +161,19 @@ def render_chart(chart, labels):
 
 def render_graph(flow, slide_id):
     coords = graph_positions(flow)
-    arrows = []
     marker = f"arrow-{slide_id}"
-    for edge in flow["edges"]:
-        start = coords[edge["from"]]
-        end = coords[edge["to"]]
-        if start == end:
-            continue
-        # Stop the arrow near the node boundary. The adjacent edge list carries
-        # the complete relation, including self loops and labels.
-        dx, dy = end[0] - start[0], end[1] - start[1]
-        direction = (dx ** 2 + dy ** 2) ** .5
-        inset = min(direction / 3, 72 if abs(dx) >= abs(dy) else 26)
-        x1, y1 = start[0] + dx * inset / direction, start[1] + dy * inset / direction
-        x2, y2 = end[0] - dx * inset / direction, end[1] - dy * inset / direction
-        arrows.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" marker-end="url(#{marker})" stroke-width="2"/>')
+    arrows = [
+        f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" marker-end="url(#{marker})" stroke-width="2"/>'
+        for x1, y1, x2, y2 in graph_links(flow, coords)
+    ]
     nodes = []
     for node in flow["nodes"]:
         x, y = coords[node["id"]]
         name = esc(node["label"])
         nodes.append(f'<div class="graph-node" data-qa-box style="--x:{x/10}%;--y:{100*y/252}%"><strong data-qa-text>{name}</strong></div>')
     return (
-        '<div class="graph" data-qa-group><svg viewBox="0 0 1000 252" preserveAspectRatio="none" aria-hidden="true">'
+        f'<div class="graph" data-qa-group style="--node-width:{graph_node_width(flow)/10}%">'
+        '<svg viewBox="0 0 1000 252" preserveAspectRatio="none" aria-hidden="true">'
         f'<defs><marker id="{marker}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z"/></marker></defs>'
         f'{"".join(arrows)}</svg>{"".join(nodes)}</div>'
     )
@@ -184,9 +181,7 @@ def render_graph(flow, slide_id):
 
 def render_flow(flow, layout, slide_id):
     labels = {node["id"]: node["label"] for node in flow["nodes"]}
-    pairs = [(edge["from"], edge["to"]) for edge in flow["edges"]]
-    node_ids = list(labels)
-    linear = layout == "flow" and 2 <= len(node_ids) <= 4 and pairs == list(zip(node_ids, node_ids[1:]))
+    linear = is_linear_flow(flow, layout)
     edges = []
     for edge in flow["edges"]:
         if linear and "label" not in edge:
@@ -201,8 +196,11 @@ def render_flow(flow, layout, slide_id):
             detail = f'<p data-qa-text>{esc(node["detail"])}</p>' if "detail" in node else ""
             items.append(f'<li class="flow-node" data-qa-box><strong data-qa-text>{esc(node["label"])}</strong>{detail}</li>')
         count = len(items)
-        columns = count if count <= 4 else 3
-        flow_class = "flow-nodes linear" if linear else "flow-nodes"
+        columns = count if count <= 4 else 1 if layout == "timeline" else 3
+        treatment = "linear" if linear else layout
+        if layout == "timeline" and count > 4:
+            treatment += " timeline-vertical"
+        flow_class = f"flow-nodes {treatment}"
         nodes = f'<ol class="{flow_class}" data-qa-group style="--columns:{columns}">{"".join(items)}</ol>'
     edge_list = f'<ul class="edge-list">{"".join(edges)}</ul>' if edges else ""
     return f'<div class="flow">{nodes}{edge_list}</div>'
@@ -212,7 +210,7 @@ def render_visual(slide, root, labels, language):
     visual = slide["visual"]
     kind = visual["kind"]
     value = visual.get(kind)
-    layout = slide["layout_pattern"]
+    layout = slide_layout(slide)
     return {
         "none": lambda: "",
         "items": lambda: render_items(value, layout),
@@ -225,18 +223,21 @@ def render_visual(slide, root, labels, language):
 
 
 def render_slide(slide, root, labels, sources, index, language):
-    lead = slide["content"].get("lead")
-    context = f'<p class="lead" data-qa-text>{esc(lead)}</p>' if lead else ""
-    visual = render_visual(slide, root, labels, language)
-    refs = " · ".join(f'{key} {sources[key]["title"]}' for key in source_ids(slide))
-    footer = f'<small class="source-refs" data-qa-text>{esc(refs)}</small>' if refs else ""
-    if not is_title_cover(slide, index):
-        footer += f'<span class="page-index">{index:02}</span>'
+    content = slide["content"]
+    cover = is_title_cover(slide, index)
+    layout = "cover" if cover else slide_layout(slide)
+    lines = ("subtitle", "identification") if cover else ("lead",)
+    context = "".join(f'<p class="{key}" data-qa-text>{esc(content[key])}</p>' for key in lines if key in content)
+    stage = footer = ""
+    if not cover:
+        visual = render_visual(slide, root, labels, language)
+        stage = f'<div class="stage">{visual}</div>' if visual else ""
+        refs = " · ".join(f'{key} {sources[key]["title"]}' for key in source_ids(slide))
+        footer = f'<footer><small class="source-refs" data-qa-text>{esc(refs)}</small></footer>' if refs else ""
     return (
-        f'<section class="slide layout-{slide["layout_pattern"]}" data-slide-id="{slide["id"]}" aria-labelledby="title-{slide["id"]}">'
-        f'<header><h1 id="title-{slide["id"]}" data-qa-text>{esc(slide["content"]["headline"])}</h1>'
-        f'{context}</header><div class="stage">{visual}</div>'
-        f'<footer>{footer}</footer></section>'
+        f'<section class="slide layout-{layout}" data-slide-id="{slide["id"]}" aria-labelledby="title-{slide["id"]}">'
+        f'<header><h1 id="title-{slide["id"]}" data-qa-text>{esc(content["headline"])}</h1>'
+        f'{context}</header>{stage}{footer}</section>'
     )
 
 

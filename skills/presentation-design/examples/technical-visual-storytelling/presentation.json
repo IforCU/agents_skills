@@ -31,19 +31,19 @@
         }
       },
       "evidence": [{"statement": "HTML 장표는 명세의 내용 검사 뒤에 생성하며, 브라우저에서 DOM 배치와 실제 화면을 확인한다.", "status": "direct_observation", "source_ids": ["SRC-01"]}],
-      "speaker_notes": "Data Pipeline Diagram을 SVG로 표현했습니다. 캡슐은 데이터 객체, 직사각형은 처리 단계입니다. 내용 검사가 실패하면 명세를 수정한 뒤 다시 검사합니다.",
+      "speaker_notes": "데이터 객체인 장표 명세와 HTML 파일 곁에 처리 단계를 굵게 표시했습니다. 내용 검사가 실패하면 명세를 수정한 뒤 다시 검사합니다.",
       "validation": ["source_alignment", "technical_accuracy", "visual_review"]
     },
     {
       "id": "S-02",
       "purpose": "기록된 한 차례의 화면 검수가 발표 문구에 미친 변화를 보여 준다.",
-      "primary_message": "화면 검수 후 장표 문구가 55자 줄었습니다",
+      "primary_message": "화면 검수 후 장표 문구가 줄었습니다",
       "information_type": "claim",
       "visual_pattern": "assertion_evidence",
       "layout_pattern": "evidence",
       "section": "main",
       "content": {
-        "headline": "화면 검수 후 장표 문구가 55자 줄었습니다",
+        "headline": "화면 검수 후 장표 문구가 줄었습니다",
         "lead": "비교 실험 E 조건 · 발표 두 편 8장의 본문과 출처 표기 · 공백 제외"
       },
       "visual": {

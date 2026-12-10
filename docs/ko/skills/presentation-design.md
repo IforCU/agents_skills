@@ -25,7 +25,7 @@ bash /path/to/agent-skills/install-skills.sh --skill presentation-design
 
 에이전트에 원자료, 청중, 발표 목적과 형식을 전달하세요. 지정할 브랜드 팔레트나 글꼴, 실제 화면 증적이 있으면 함께 제공할 수 있습니다. 장표마다 결론 하나를 중심으로 자료를 구성합니다. 조건과 예외는 의사결정 흐름도, 시간별 측정 결과는 시계열 차트, 제품 기능은 실제 화면과 필요한 부분의 확대 주석으로 표현합니다. 데이터나 동작이 확인된 범위에서 차트와 도식을 구성합니다. [정보 유형별 시각화 선택 규칙](../../../skills/presentation-design/rules/visual-selection-rules.json)
 
-밝은 테마를 기본으로 사용합니다. 기술 아키텍처나 데이터 흐름의 대비와 가독성이 좋아지는 경우 어두운 테마를 선택할 수 있습니다. 장표마다 정상, 경고, 오류, 주요 처리 흐름에 쓰는 색의 의미를 일관되게 유지합니다. 실제 출력 화면에서 결론과 근거가 분명한지, 차트와 도식이 원자료와 일치하는지, 한글 줄바꿈과 정렬이 자연스러운지 확인합니다. [디자인과 타이포그래피](../../../skills/presentation-design/references/design-and-typography.md) · [화면 검수 기준](../../../skills/presentation-design/references/visual-qa.md)
+표지는 제목과 필요한 부제·식별 정보로 구성합니다. 본문은 중립 배경에 한 가지 강조색을 정하고, 글자 크기와 정렬, 여백으로 텍스트와 근거를 직접 배치합니다. 상태는 말로 표기하고 차트의 추가 색상은 계열을 구분해야 할 때 사용합니다. 실제 출력에서 결론과 근거가 분명한지, 차트와 도식이 원자료와 일치하는지, 한글 줄바꿈이 자연스러운지 확인합니다. [디자인과 타이포그래피](../../../skills/presentation-design/references/design-and-typography.md) · [화면 검수 기준](../../../skills/presentation-design/references/visual-qa.md)
 
 Big Number에서 `110명`이나 `24권`은 숫자만 크게 강조해도 한 줄에 이어서 표시합니다. `한 명`과 `260 ms`는 띄어쓰기를 유지하면서 같은 줄에 둡니다. [국립국어원 한글 맞춤법 제43항](https://www.korean.go.kr/kornorms/m/m_regltn.do)
 

@@ -24,6 +24,11 @@ def build(example):
 
 @unittest.skipUnless(HAS_PPTX, "python-pptx is not installed")
 class NativePptxTest(unittest.TestCase):
+    def test_cover_uses_only_visible_manifest_cover_text(self):
+        deck, result = build("research-presentation")
+        cover = result.slides[0]
+        self.assertEqual([shape.text for shape in cover.shapes], list(deck["slides"][0]["content"].values()))
+
     def test_every_run_carries_the_deck_language(self):
         # PowerPoint wraps ko-KR text between words; untagged Hangul breaks between syllables.
         deck, result = build("research-presentation")

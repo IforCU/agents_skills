@@ -142,11 +142,18 @@
       "check": ["Label triggers and preserve loops, failure paths and end states"]
     },
     {
-      "info": "status and grouping",
-      "conditions": ["Items have distinct roles or comparable statuses"],
-      "prefer": ["status_matrix", "bento_grid", "layered_model"],
-      "avoid": ["Equal card weight despite different relevance", "Color-only status"],
-      "check": ["Lead with the important status or item"]
+      "info": "related evidence grouped under one message",
+      "conditions": ["Each item supports the same conclusion and has a short label"],
+      "prefer": ["grouped_list"],
+      "avoid": ["Separate cards, decorative badges and unrelated topics"],
+      "check": ["Align labels and details in open rows; order them by relevance"]
+    },
+    {
+      "info": "comparable statuses",
+      "conditions": ["Items share status criteria that matter to the audience"],
+      "prefer": ["status_matrix"],
+      "avoid": ["Color-only status and dashboard tiles"],
+      "check": ["State each status in words and highlight only the central finding"]
     },
     {
       "info": "conclusion",
@@ -206,7 +213,14 @@
       ],
       "visible_elements_guide": 5
     },
+    "grouped_list": {
+      "information_type": "grouping",
+      "layout_patterns": ["rows"],
+      "visual_kinds": ["items"],
+      "visible_elements_guide": 5
+    },
     "bento_grid": {
+      "deprecated": true,
       "information_type": "grouping",
       "layout_patterns": [
         "grid"

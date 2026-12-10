@@ -46,16 +46,16 @@ Start with the information type in the [selection rules](../rules/visual-selecti
 - **Anti-pattern** Two uneven columns with no alignment or reading direction.
 - **Validate** Check reading order and both columns independently at normal size.
 
-## Bento Grid
+## Grouped List
 
-`bento_grid`
+`grouped_list`
 
-- **Use** for independent items with unequal importance. Select it when one item deserves more space and the others still stand alone.
-- **Avoid** when items are steps in a sequence or need common criteria.
-- **Compose** Use a larger primary tile and smaller related tiles on shared guides. Keep one topic per tile and use restrained surfaces. Assets must support their own tiles.
+- **Use** for related facts that support one message and each need a label and brief explanation.
+- **Avoid** when the items express distinct conclusions, form a procedure or need side-by-side comparison.
+- **Compose** Align labels and details in open rows. Order them by relevance and use typography to distinguish the labels from their explanations.
 - **Example** “발주 전에 확인하는 세 가지 정보”.
-- **Anti-pattern** Six equally decorated tiles for one step-by-step process.
-- **Validate** Tile size follows importance and repeats no message.
+- **Anti-pattern** Filled tiles or status badges for each row.
+- **Validate** Each row contributes a distinct supporting fact to the same message.
 
 ## Split Comparison
 
@@ -212,7 +212,7 @@ Start with the information type in the [selection rules](../rules/visual-selecti
 
 - **Use** for progress, limitations and next action. Select it when items have comparable status categories.
 - **Avoid** when statuses use different criteria or unknown outcomes are omitted.
-- **Compose** Place item, explicit state and next step in aligned columns. Use words as well as any status color. Keep blockers and missing verification visible.
+- **Compose** Place item, explicit state and next step in aligned columns. State statuses in words and keep blockers and missing verification visible.
 - **Example** “재고 기록은 준비됐고 발주 시범은 예정입니다”.
 - **Anti-pattern** Green dots stand for both implemented and validated work.
 - **Validate** Confirm category definitions, source status, and legibility without color.

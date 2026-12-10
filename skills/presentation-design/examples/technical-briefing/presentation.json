@@ -122,7 +122,7 @@
       "layout_pattern": "chart",
       "section": "main",
       "content": {
-        "headline": "응답 시간의 p95가 420 ms에서 260 ms로",
+        "headline": "시범의 응답 시간 p95가 낮아졌습니다",
         "lead": "동일 문서와 질의로 비교한 가상 사내 시험입니다."
       },
       "visual": {

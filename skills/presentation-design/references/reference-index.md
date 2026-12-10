@@ -7,7 +7,7 @@
 | 장표 | 패턴 | 렌더링 예시 |
 | --- | --- | --- |
 | P-01–P-04 | Big Statement, Big Number, Assertion–Evidence, Editorial Layout | [장표 01–08](../examples/pattern-gallery/preview-01.jpg) |
-| P-05–P-08 | Bento Grid, Split Comparison, Process Flow, Architecture Diagram | [장표 01–08](../examples/pattern-gallery/preview-01.jpg) |
+| P-05–P-08 | Grouped List, Split Comparison, Process Flow, Architecture Diagram | [장표 01–08](../examples/pattern-gallery/preview-01.jpg) |
 | P-09–P-12 | Relationship Graph, Comparison Matrix, Timeline, Roadmap | [장표 09–16](../examples/pattern-gallery/preview-02.jpg) |
 | P-13–P-16 | Product Showcase, Annotated Screenshot, Data Storytelling, State Transition | [장표 09–16](../examples/pattern-gallery/preview-02.jpg) |
 | P-17–P-19 | Decision Tree, Layered Model, Status Matrix | [장표 17–19](../examples/pattern-gallery/preview-03.jpg) |
@@ -22,7 +22,7 @@
 | --- | --- |
 | P-01 | 반복하는 긴 설명을 발표 결론과 한 줄의 보충 설명으로 압축했다. |
 | P-02 | 큰 수치 가까이에 단위, 품목, 기간과 집계 범위를 추가했다. |
-| P-05 | 같은 크기의 다색 카드 대신 핵심 정보에 공간과 강조색을 배정했다. |
+| P-05 | 판매·재고·공급 항목을 열린 행에 놓고 항목명과 설명의 시작 위치를 맞췄다. |
 | P-14 | 화면을 확대하고 주석 앵커를 실제 항목에 연결했다. |
 
 [수정 전후 렌더링 비교](../examples/pattern-gallery/before-after.jpg) · [교정 전 장표 제작 스크립트](../examples/pattern-gallery/build_comparison.py)

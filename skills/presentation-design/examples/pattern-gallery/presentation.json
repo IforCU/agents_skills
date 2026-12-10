@@ -203,8 +203,8 @@
       "purpose": "배치와 시각적 위계를 확인한다.",
       "primary_message": "발주 전에 확인하는 세 가지 정보",
       "information_type": "grouping",
-      "visual_pattern": "bento_grid",
-      "layout_pattern": "grid",
+      "visual_pattern": "grouped_list",
+      "layout_pattern": "rows",
       "section": "main",
       "content": {
         "headline": "발주 전에 확인하는 세 가지 정보"
@@ -218,7 +218,7 @@
           },
           {
             "label": "남은 재고",
-            "detail": "점포에 남은 권수"
+            "detail": "점포에 남은 권수를 기록"
           },
           {
             "label": "공급 가능 수량",

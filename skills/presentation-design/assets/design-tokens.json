@@ -27,11 +27,6 @@
       "sans-serif"
     ]
   },
-  "semantic": {
-    "positive": "#166749",
-    "caution": "#77560b",
-    "negative": "#9d303a"
-  },
   "spacing": [
     8,
     16,
@@ -56,52 +51,42 @@
   "presets": {
     "minimal_corporate": {
       "background": "#f6f7f5",
-      "surface": "#ffffff",
       "text": "#17262a",
       "muted": "#43575b",
       "accent": "#146555",
       "border": "#cbd8d3",
-      "radius": 8,
       "headline": 52
     },
     "editorial_technical": {
       "background": "#f5f2eb",
-      "surface": "#faf8f2",
       "text": "#222322",
       "muted": "#575650",
       "accent": "#9b412b",
       "border": "#d9cfc2",
-      "radius": 0,
       "headline": 56
     },
     "product_keynote": {
       "background": "#13181b",
-      "surface": "#20282d",
       "text": "#f4f7f7",
       "muted": "#bbc8cb",
       "accent": "#75c7b6",
       "border": "#3a4c53",
-      "radius": 8,
       "headline": 60
     },
     "research_presentation": {
       "background": "#f8f8fc",
-      "surface": "#ffffff",
       "text": "#222541",
       "muted": "#505574",
       "accent": "#474b9a",
       "border": "#d9dbea",
-      "radius": 8,
       "headline": 52
     },
     "data_driven_executive": {
       "background": "#f1f5f8",
-      "surface": "#ffffff",
       "text": "#142c3d",
       "muted": "#405a6a",
       "accent": "#146884",
       "border": "#c8d7dd",
-      "radius": 8,
       "headline": 52
     }
   }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko-KR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지역 서점의 발주량 조정</title><style>:root{--width:1280px;--height:720px;--margin:64px;--fonts:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Arial","Helvetica",sans-serif;--headline:52px;--lead:24px;--body:25px;--small:18px;--source:14px;--background:#f1f5f8;--surface:#ffffff;--text:#142c3d;--muted:#405a6a;--accent:#146884;--border:#c8d7dd;--radius:8px}@page{size:1280px 720px;margin:0}
+<html lang="ko-KR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지역 서점의 발주량 조정</title><style>:root{--width:1280px;--height:720px;--margin:64px;--fonts:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Arial","Helvetica",sans-serif;--headline:52px;--lead:24px;--body:25px;--small:18px;--source:14px;--background:#f1f5f8;--text:#142c3d;--muted:#405a6a;--accent:#146884;--border:#c8d7dd}@page{size:1280px 720px;margin:0}
 * { box-sizing: border-box; }
 html { background: #dce2e1; }
 body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
@@ -17,23 +17,20 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
   max-width: 100%; text-wrap: balance;
 }
 [lang|="ko"] .slide { word-break: keep-all; overflow-wrap: anywhere; }
-.lead { font-size: var(--lead); color: var(--muted); max-width: 50em; margin-top: 12px !important; }
+.lead, .subtitle { font-size: var(--lead); color: var(--muted); max-width: 50em; margin-top: 14px !important; }
+.identification { color: var(--muted); font-size: var(--small); margin-top: 22px !important; }
 .stage { min-width: 0; flex: 1; display: flex; align-items: center; }
 .stage > * { width: 100%; }
-.slide footer { display: flex; align-items: end; gap: 12px; justify-content: space-between; }
-.source-refs, .page-index { color: var(--muted); font-size: var(--source); }
-.source-refs { max-width: 94%; }
-.page-index { white-space: nowrap; margin-inline-start: auto; }
-.layout-statement { justify-content: center; }
-.layout-statement header { max-width: 96%; margin-block-start: auto; }
-.layout-statement h1 { font-size: calc(var(--headline) * 1.45); }
+.source-refs { color: var(--muted); font-size: var(--source); }
+.layout-statement, .layout-cover { justify-content: center; }
+.layout-statement header, .layout-cover header { max-width: 94%; }
+.layout-statement h1 { font-size: calc(var(--headline) * 1.4); }
+.layout-cover h1 { font-size: calc(var(--headline) * 1.5); }
 .layout-statement .stage { flex: 0 1 auto; }
-.layout-statement footer { margin-block-start: auto; }
 .layout-editorial { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: 1fr auto; }
 .layout-editorial header { align-self: center; }
 .layout-editorial footer { grid-column: 1 / -1; }
-.editorial .item { padding-inline-start: 22px; border-inline-start: 3px solid var(--accent); }
-.metric { padding: 18px 0; border-block-start: 3px solid var(--accent); }
+.layout-editorial:not(:has(.stage)) header { grid-column: 1 / -1; max-width: 76%; }
 .metric-reading { white-space: nowrap; line-height: 1.04; color: var(--accent); }
 .metric-value { font-size: calc(var(--headline) * 2.2); }
 .metric-unit { font-size: var(--headline); font-weight: 660; }
@@ -42,33 +39,33 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
 .item { min-width: 0; padding: 12px 0; }
 .item strong, .flow-node strong, .graph-node strong { font-size: var(--body); }
 .item p, .flow-node p { margin-top: 6px; color: var(--muted); font-size: var(--small); }
-.item .status { color: var(--accent); font-size: var(--small); font-weight: 650; }
-.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.grid .item { min-height: 94px; padding: 16px 20px; background: var(--surface); border-radius: var(--radius); }
-.grid .item:first-child { grid-column: span 2; border-block-start: 3px solid var(--accent); }
-.grid .item:first-child:nth-last-child(3) { grid-row: span 2; }
-.grid .item:only-child { grid-column: 1 / -1; }
+.item-status { color: var(--muted); font-size: var(--small); }
+.rows { max-width: 54rem; gap: 0; }
+.rows .item { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: baseline; }
+.rows .item p { margin: 0; font-size: var(--lead); }
 .split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.split .item { padding: 18px 0; border-block: 1px solid var(--border); }
-.split .item:last-child { border-block-start-color: var(--accent); box-shadow: inset 0 2px var(--accent); }
-.layers { gap: 0; }
-.layers .item { border-block-start: 1px solid var(--border); }
-.layers .item:last-child { border-block-end: 1px solid var(--border); }
-.layers .item strong { display: inline-block; min-width: 28%; }
 .matrix { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .matrix th, .matrix td { text-align: start; padding: 10px 13px; border-block-end: 1px solid var(--border); font-size: var(--small); }
-.matrix thead th { border-block-end: 2px solid var(--accent); }
+.matrix thead th { border-block-end: 1px solid var(--muted); }
 .matrix tbody th { color: var(--text); }
 .matrix tbody td { color: var(--muted); }
 .flow-nodes { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; }
-.flow-node { padding: 14px 10px; border-block-start: 2px solid var(--accent); }
+.flow-node { padding: 12px 0; }
 .linear { gap: 52px; }
-.linear .flow-node { position: relative; background: var(--surface); padding-inline: 16px; }
+.linear .flow-node { position: relative; }
 .linear .flow-node:not(:last-child)::after {
   content: ""; position: absolute; left: calc(100% + 15px); top: 50%;
   width: 21px; height: 10px; transform: translateY(-50%);
   background: var(--accent); clip-path: polygon(0 40%, 68% 40%, 68% 0, 100% 50%, 68% 100%, 68% 60%, 0 60%);
 }
+.flow-nodes.timeline { gap: 24px; border-block-start: 1px solid var(--border); }
+.timeline .flow-node { position: relative; }
+.timeline .flow-node::before {
+  content: ""; position: absolute; inset-block-start: -4px; inset-inline-start: 0;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+}
+.timeline.timeline-vertical { gap: 4px; border-block-start: 0; }
+.timeline-vertical .flow-node::before { content: none; }
 .relationships .context, .layout-flow .context { font-size: var(--small); }
 .edge-list { display: flex; flex-wrap: wrap; list-style: none; gap: 6px 20px; padding: 9px 0 0; }
 .edge-list li { color: var(--muted); font-size: var(--small); }
@@ -76,8 +73,7 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
 .graph svg { position: absolute; width: 100%; height: 100%; stroke: var(--accent); fill: var(--accent); }
 .graph-node {
   position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
-  max-width: 27%; min-width: 11%; padding: 6px 10px; text-align: center;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  width: var(--node-width); text-align: center;
 }
 .graph-node strong { font-size: var(--small); }
 .showcase { display: grid; gap: 8px; justify-items: start; }
@@ -96,7 +92,7 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
 .bar-row, .scale { display: grid; grid-template-columns: 1.2fr 4fr 1fr; align-items: center; gap: 10px; }
 .bar-row { min-height: 31px; font-size: var(--small); }
 .bar-row strong { text-align: end; }
-.bar-track { height: 21px; position: relative; background: var(--surface); }
+.bar-track { height: 21px; position: relative; }
 .bar-track::after { content: ""; position: absolute; left: var(--baseline); top: 0; bottom: 0; border-inline-start: 1px solid var(--muted); }
 .bar-track i { position: absolute; inset-block: 4px; left: var(--start); width: var(--span); background: var(--accent); opacity: .57; }
 .bar-row.highlight i { opacity: 1; }
@@ -120,10 +116,10 @@ body { margin: 0; color: var(--text); font: var(--body) / 1.32 var(--fonts); }
   .slide { margin: 0; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .slide:last-child { break-after: auto; }
 }
-</style></head><body><nav class="deck-nav" aria-label="지역 서점의 발주량 조정"><button type="button" data-step="-1">이전 장표</button><span>지역 서점의 발주량 조정</span><button type="button" data-step="1">다음 장표</button></nav><main class="slides"><section class="slide layout-statement" data-slide-id="S-01" aria-labelledby="title-S-01"><header><h1 id="title-S-01" data-qa-text>판매 기록을 보고 다음 발주량을 정한다</h1><p class="lead" data-qa-text>품목 세 개를 대상으로 소량 재발주 시범을 제안합니다.</p></header><div class="stage"></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">01</span></footer></section>
-<section class="slide layout-chart" data-slide-id="S-02" aria-labelledby="title-S-02"><header><h1 id="title-S-02" data-qa-text>세 품목의 판매 속도가 달랐습니다</h1><p class="lead" data-qa-text>가상 점포의 2주 판매 기록입니다. 기간 밖 수요, 공급 조건, 품절로 놓친 판매량은 확인하지 않았습니다.</p></header><div class="stage"><figure class="chart"><div class="bars"><div class="bar-row highlight"><span data-qa-text>에세이 A</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:100.0000%"></i></div><strong data-qa-text>24</strong></div><div class="bar-row"><span data-qa-text>소설 B</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:66.6667%"></i></div><strong data-qa-text>16</strong></div><div class="bar-row"><span data-qa-text>여행서 C</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:33.3333%"></i></div><strong data-qa-text>8</strong></div><div class="scale"><span></span><div><span data-qa-text>0</span><span data-qa-text>24</span></div></div></div><figcaption data-qa-text>권 · 가상 점포 한 곳 · 2주 · 판매 완료 건</figcaption></figure></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">02</span></footer></section>
-<section class="slide layout-split" data-slide-id="S-03" aria-labelledby="title-S-03"><header><h1 id="title-S-03" data-qa-text>일괄 주문에서 품목별 소량 재발주로</h1><p class="lead" data-qa-text>최근 2주 판매량과 남은 재고를 기준으로 발주량을 제안합니다.</p></header><div class="stage"><ul class="item-list split" data-qa-group><li class="item" data-qa-box><strong data-qa-text>현재 방식</strong><p data-qa-text>품목마다 같은 주기로 고정 수량 주문</p></li><li class="item" data-qa-box><strong data-qa-text>시범 방식</strong><p data-qa-text>판매 속도와 남은 재고로 발주량 제안</p></li></ul></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">03</span></footer></section>
-<section class="slide layout-flow" data-slide-id="S-04" aria-labelledby="title-S-04"><header><h1 id="title-S-04" data-qa-text>담당자가 권장 발주량을 확인한 뒤 주문</h1><p class="lead" data-qa-text>매주 월요일에 확인하고, 다음 달까지 품절과 잔여 재고를 검토합니다.</p></header><div class="stage"><div class="flow"><ol class="flow-nodes linear" data-qa-group style="--columns:3"><li class="flow-node" data-qa-box><strong data-qa-text>재고 확인</strong><p data-qa-text>남은 권수 기록</p></li><li class="flow-node" data-qa-box><strong data-qa-text>발주량 제안</strong><p data-qa-text>최근 2주 판매 비교</p></li><li class="flow-node" data-qa-box><strong data-qa-text>담당자 승인</strong><p data-qa-text>공급 가능 수량 확인</p></li></ol></div></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small><span class="page-index">04</span></footer></section></main><details class="source-register"><summary>출처</summary><ul><li>SRC-01 · 가상 서점 재고 기록 · source.md#재고-기록</li></ul></details><script>globalThis.presentationQA={"padding": 64, "min_font_px": 17, "layout_tolerance_px": 2, "min_overlap_px": 6, "contrast_small_text": 4.5, "contrast_large_text": 3, "large_text_px": 24, "large_bold_text_px": 18.67, "large_bold_weight": 700, "canvas": [1280, 720], "fonts": ["Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo"]};
+</style></head><body><nav class="deck-nav" aria-label="지역 서점의 발주량 조정"><button type="button" data-step="-1">이전 장표</button><span>지역 서점의 발주량 조정</span><button type="button" data-step="1">다음 장표</button></nav><main class="slides"><section class="slide layout-statement" data-slide-id="S-01" aria-labelledby="title-S-01"><header><h1 id="title-S-01" data-qa-text>판매 기록을 보고 다음 발주량을 정한다</h1><p class="lead" data-qa-text>품목 세 개를 대상으로 소량 재발주 시범을 제안합니다.</p></header><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small></footer></section>
+<section class="slide layout-chart" data-slide-id="S-02" aria-labelledby="title-S-02"><header><h1 id="title-S-02" data-qa-text>세 품목의 판매 속도가 달랐습니다</h1><p class="lead" data-qa-text>가상 점포의 2주 판매 기록입니다. 기간 밖 수요, 공급 조건, 품절로 놓친 판매량은 확인하지 않았습니다.</p></header><div class="stage"><figure class="chart"><div class="bars"><div class="bar-row highlight"><span data-qa-text>에세이 A</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:100.0000%"></i></div><strong data-qa-text>24</strong></div><div class="bar-row"><span data-qa-text>소설 B</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:66.6667%"></i></div><strong data-qa-text>16</strong></div><div class="bar-row"><span data-qa-text>여행서 C</span><div class="bar-track" style="--baseline:0.0000%" aria-hidden="true"><i style="--start:0.0000%;--span:33.3333%"></i></div><strong data-qa-text>8</strong></div><div class="scale"><span></span><div><span data-qa-text>0</span><span data-qa-text>24</span></div></div></div><figcaption data-qa-text>권 · 가상 점포 한 곳 · 2주 · 판매 완료 건</figcaption></figure></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small></footer></section>
+<section class="slide layout-split" data-slide-id="S-03" aria-labelledby="title-S-03"><header><h1 id="title-S-03" data-qa-text>일괄 주문에서 품목별 소량 재발주로</h1><p class="lead" data-qa-text>최근 2주 판매량과 남은 재고를 기준으로 발주량을 제안합니다.</p></header><div class="stage"><ul class="item-list split" data-qa-group><li class="item" data-qa-box><div class="item-label" data-qa-text><strong>현재 방식</strong></div><p data-qa-text>품목마다 같은 주기로 고정 수량 주문</p></li><li class="item" data-qa-box><div class="item-label" data-qa-text><strong>시범 방식</strong></div><p data-qa-text>판매 속도와 남은 재고로 발주량 제안</p></li></ul></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small></footer></section>
+<section class="slide layout-flow" data-slide-id="S-04" aria-labelledby="title-S-04"><header><h1 id="title-S-04" data-qa-text>담당자가 권장 발주량을 확인한 뒤 주문</h1><p class="lead" data-qa-text>매주 월요일에 확인하고, 다음 달까지 품절과 잔여 재고를 검토합니다.</p></header><div class="stage"><div class="flow"><ol class="flow-nodes linear" data-qa-group style="--columns:3"><li class="flow-node" data-qa-box><strong data-qa-text>재고 확인</strong><p data-qa-text>남은 권수 기록</p></li><li class="flow-node" data-qa-box><strong data-qa-text>발주량 제안</strong><p data-qa-text>최근 2주 판매 비교</p></li><li class="flow-node" data-qa-box><strong data-qa-text>담당자 승인</strong><p data-qa-text>공급 가능 수량 확인</p></li></ol></div></div><footer><small class="source-refs" data-qa-text>SRC-01 가상 서점 재고 기록</small></footer></section></main><details class="source-register"><summary>출처</summary><ul><li>SRC-01 · 가상 서점 재고 기록 · source.md#재고-기록</li></ul></details><script>globalThis.presentationQA={"padding": 64, "min_font_px": 17, "layout_tolerance_px": 2, "min_overlap_px": 6, "contrast_small_text": 4.5, "contrast_large_text": 3, "large_text_px": 24, "large_bold_text_px": 18.67, "large_bold_weight": 700, "canvas": [1280, 720], "fonts": ["Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo"]};
 (() => {
   const prefs = globalThis.presentationQA;
   const slides = [...document.querySelectorAll(".slide")];

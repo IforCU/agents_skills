@@ -19,6 +19,10 @@
     "validation"
   ],
   "properties": {
+    "role": {
+      "type": "string",
+      "enum": ["cover", "content"]
+    },
     "id": {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9-]*$"
@@ -61,6 +65,7 @@
         "big_number",
         "assertion_evidence",
         "editorial_layout",
+        "grouped_list",
         "bento_grid",
         "split_comparison",
         "process_flow",
@@ -85,6 +90,7 @@
         "metric",
         "evidence",
         "editorial",
+        "rows",
         "grid",
         "split",
         "flow",
@@ -118,6 +124,16 @@
           "pattern": "\\S"
         },
         "lead": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "identification": {
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"

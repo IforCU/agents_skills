@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "title": "주장과 근거를 연결한 발표자료",
+  "title": "주장과 근거를 연결한 장표",
   "objective": "발표 설계 연구의 관찰과 적용 범위를 전달",
   "audience": "과학·기술 발표를 준비하는 팀",
   "language": "ko-KR",
@@ -19,6 +19,29 @@
     }
   ],
   "slides": [
+    {
+      "id": "S-00",
+      "role": "cover",
+      "purpose": "발표 주제를 소개한다.",
+      "primary_message": "주장과 근거를 연결한 장표",
+      "information_type": "conclusion",
+      "visual_pattern": "big_statement",
+      "layout_pattern": "statement",
+      "section": "main",
+      "content": {
+        "headline": "주장과 근거를 연결한 장표",
+        "subtitle": "공학 수업의 슬라이드 설계 연구"
+      },
+      "visual": {
+        "kind": "none"
+      },
+      "evidence": [],
+      "speaker_notes": "",
+      "validation": [
+        "typography",
+        "visual_review"
+      ]
+    },
     {
       "id": "S-01",
       "purpose": "연구의 실험 맥락을 먼저 설명한다.",
@@ -59,15 +82,14 @@
       "layout_pattern": "metric",
       "section": "main",
       "content": {
-        "headline": "비교 실험에는 공학 전공 학생 110명이 참여",
-        "lead": "발표 내용에 서로 다른 장표 설계를 적용한 교육 실험입니다."
+        "headline": "같은 발표에 두 가지 장표 설계를 적용했습니다"
       },
       "visual": {
         "kind": "metric",
         "metric": {
           "value": "110",
           "unit": "명",
-          "context": "두 설계 조건을 비교한 전체 참여자",
+          "context": "공학 전공 학생 전체 참여 인원",
           "source_ids": [
             "SRC-01"
           ]

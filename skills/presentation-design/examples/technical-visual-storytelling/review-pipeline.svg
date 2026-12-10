@@ -3,32 +3,23 @@
   <desc id="description">장표 명세를 검사한 뒤 HTML로 변환하고, 같은 HTML의 배치와 실제 화면을 검수한다.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-      <path d="M0 0L8 4L0 8Z" fill="#43575b"/>
+      <path d="M0 0L8 4L0 8Z" fill="context-stroke"/>
     </marker>
   </defs>
-  <g fill="none" stroke="#43575b" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M174 164H217"/>
-    <path d="M368 164H433"/>
-    <path d="M596 164H642"/>
-    <path d="M784 164H805V95H840"/>
-    <path d="M784 164H805V233H840"/>
-    <path d="M293 205V237" stroke="#9d303a" stroke-dasharray="4 4"/>
+  <g fill="none" stroke="#146555" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M161 164H226"/>
+    <path d="M356 164H444"/>
+    <path d="M587 164H650"/>
+    <path d="M780 164H806V95H850"/>
+    <path d="M780 164H806V233H850"/>
+    <path d="M293 198V251" stroke="#43575b" stroke-dasharray="4 4"/>
   </g>
-  <g stroke="#cbd8d3" stroke-width="2">
-    <rect x="18" y="123" width="156" height="82" rx="41" fill="#edf3f0"/>
-    <rect x="218" y="123" width="150" height="82" rx="8" fill="#fff"/>
-    <rect x="644" y="123" width="140" height="82" rx="41" fill="#edf3f0"/>
-    <rect x="841" y="54" width="181" height="82" rx="8" fill="#fff"/>
-    <rect x="841" y="192" width="181" height="82" rx="8" fill="#fff"/>
-  </g>
-  <rect x="434" y="123" width="162" height="82" rx="8" fill="#146555"/>
-  <rect x="206" y="238" width="174" height="42" rx="8" fill="#fff" stroke="#9d303a"/>
   <g text-anchor="middle" font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif" fill="#17262a">
     <g font-size="22" font-weight="700">
-      <text x="96" y="171">장표 명세</text>
+      <text x="96" y="171" font-weight="400">장표 명세</text>
       <text x="293" y="159">내용 검사</text>
-      <text x="515" y="171" fill="#fff">HTML 생성</text>
-      <text x="714" y="171">HTML 파일</text>
+      <text x="515" y="171" fill="#146555">HTML 생성</text>
+      <text x="714" y="171" font-weight="400">HTML 파일</text>
       <text x="931.5" y="90">DOM 검사</text>
       <text x="931.5" y="228">화면 검수</text>
     </g>
@@ -37,14 +28,8 @@
       <text x="401" y="152">통과</text>
       <text x="931.5" y="114">경계·텍스트 겹침</text>
       <text x="931.5" y="252">가독성·근거 일치</text>
-      <text x="318" y="226" fill="#9d303a">실패</text>
-      <text x="293" y="265" fill="#9d303a">명세 수정 후 재검사</text>
+      <text x="320" y="225">실패</text>
+      <text x="293" y="277">명세 수정 후 재검사</text>
     </g>
-  </g>
-  <g font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif" font-size="17" fill="#43575b">
-    <rect x="19" y="291" width="28" height="16" rx="8" fill="#edf3f0" stroke="#cbd8d3"/>
-    <text x="55" y="305">데이터 객체</text>
-    <rect x="167" y="291" width="28" height="16" rx="2" fill="#fff" stroke="#cbd8d3"/>
-    <text x="203" y="305">처리·검수 단계</text>
   </g>
 </svg>

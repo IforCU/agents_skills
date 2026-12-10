@@ -1,29 +1,29 @@
 # Design system and Korean typography
 
-Honor user-provided grids, branding, masters, aspect ratio and available fonts. Choose one [design preset](../assets/design-tokens.json) for the deck. Default to a light preset such as `minimal_corporate`. Use a dark treatment selectively when it improves contrast and legibility for technical architecture or data flows. Keep type roles, spacing and color meanings consistent and check their contrast on each surface.
+Define the palette, type hierarchy and alignment before building slides. Honor user-provided branding, masters, aspect ratio and fonts. Choose a [design preset](../assets/design-tokens.json) suited to the topic and viewing conditions, or set the manifest's `accent` to the project's emphasis color. A light canvas is a practical starting point. A dark canvas can suit a talk with predominantly dark visual evidence. Check the text and accent against the chosen background.
 
 | Preset | Composition |
 | --- | --- |
-| Minimal Corporate | Aligned grid, direct headings, neutral surfaces, restrained dividers |
+| Minimal Corporate | Aligned content, clear headlines, light neutral canvas |
 | Editorial Technical | Asymmetric columns, larger margins, emphasis through space and type |
 | Product Keynote | Spacious focal composition, few labels, strong foreground contrast |
 | Research Presentation | Related findings and evidence placed together with descriptive captions |
-| Data-Driven Executive | Clear metric or comparison first, compact charts and decisions |
+| Data-Driven Executive | Prominent metric or comparison, space for units and context |
 
 The starter uses a 12-column grid, a spacing scale, five palettes, and 16:9, 16:10 and 4:3 canvases. Use the token file for background, roles, colors, regular typography, line height and margins. Use restrained rules and chart accents. Preserve type and spacing relationships when applying a different palette. Choose layouts based on the content, even when a theme favors a certain composition.
 
 ## Hierarchy and composition
 
-- Keep a first-page cover simple. Use the deck title with generous space and include only required identification such as the date or team. Begin the findings, evidence and method notes on the content slides. For a title-only cover in the bundled starter, use the `big_statement` pattern with the `statement` layout and `visual.kind` set to `none`. Set the first slide's `content.headline` to the title, leave `evidence` empty, and omit `content.lead`.
+- Give the cover title space to establish the topic. Use `role: "cover"` on the first main slide with `big_statement`, `statement`, `visual.kind: "none"` and empty `evidence`. Set `content.headline` to the title. Add `content.subtitle` for an optional topic subtitle and `content.identification` for essential date, presenter or organization details. Put scope, results, methods and sources on content slides or in notes.
 - Set a reading order from the conclusion headline to the primary visual and its evidence. Add a subtitle just below the headline only when it contributes context the reader needs before reaching the body. Use `content.lead` for that optional line in the starter. Set it in smaller, legible gray and omit it when the headline stands on its own.
 - Place short source or method notes near the related text, chart or image in smaller, legible gray. Keep evidence, units and caveats that affect how the audience interprets the result in the main graphic or body. Check gray text against the actual background.
-- Give the primary visual enough space for labels and meaningful differences. Align related elements on a common grid and use whitespace to separate groups. Use symmetry for comparisons on shared criteria and asymmetry when the evidence needs more room than the accompanying text.
-- Use neutral surfaces and one project accent as a starting point. Reserve boundaries for groups with meaningful separation and markers for meaningful distinctions. Use cards for independent items when the grouping helps readers scan.
+- Compose directly on the canvas. Align related elements on shared guides and use deliberate gaps to separate groups. Give the primary evidence enough space for labels. Use symmetry for comparisons and asymmetric placement when the evidence needs more room. Preserve open areas where empty space sharpens the focus.
+- Use unboxed headings, body text and evidence. Exclude repeated filled panels, borders around text groups, rounded cards, shadows, top accent rules and status badges. Reserve visible lines and shapes for data, boundaries, transitions and other relationships the audience needs to see.
 
 ## Semantic color
 
-- Give each recurring role a stable color across charts, diagrams and slides. Use the `positive`, `caution` and `negative` tokens as a starting point for normal, warning and error. Assign the project accent to the primary path or key series when it carries that meaning. Give distinct exception paths and data types consistent labels and markers.
-- Pair status and data roles with text, line styles, shapes or patterns. Use neutrals or low-saturation tones for context. Check that the same role stays recognizable with adequate contrast on both light and dark surfaces.
+- Keep background, primary text and supporting text neutral. Use the project accent for the key observation, metric or path. Keep the same meaning for each role throughout the deck. Express statuses in words. Use line style, direct labels or marker shape for distinctions such as an exception path.
+- Use more than one hue in a chart only when the data requires distinct categories or series. Define the mapping before plotting, use it consistently, and verify that labels or symbols preserve meaning without color. Check contrast on the actual output.
 
 ## Korean text
 
