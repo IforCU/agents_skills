@@ -1,6 +1,6 @@
 ---
 name: presentation-design
-description: Design and build presentations or review rendered slides from reports, documents, data, or existing decks. Turn technical systems, analytical findings, and product features into evidence-led visuals and validate the actual HTML, PDF, or PPTX output. Presentation language defaults to Korean.
+description: "Design presentations from reports, documents, or data, or review and validate rendered HTML, PDF, or PPTX slides. Explain technical systems, findings, and product features with evidence-based visuals. Slides default to Korean. 기술 문서나 분석 결과로 발표 흐름과 슬라이드를 설계하거나 완성된 발표 화면을 검수할 때 사용한다."
 ---
 
 # Presentation Design

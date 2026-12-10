@@ -1,6 +1,6 @@
 ---
 name: tree-sitter
-description: "Inspect a parser's syntax tree, node types, syntax errors, and query captures for source code."
+description: "Inspect source code syntax trees, node types, syntax errors, and query captures, including partly invalid source. 코드의 구문 트리와 노드, 문법 오류를 확인하거나 특정 구문을 찾아볼 때 사용한다."
 ---
 
 # Tree-sitter

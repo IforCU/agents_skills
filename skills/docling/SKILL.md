@@ -1,6 +1,6 @@
 ---
 name: docling
-description: "Extract PDF text and tables as Markdown or structured data while preserving reading order and table structure."
+description: "Extract PDF text and tables as Markdown or structured data while preserving reading order and table structure. PDF의 읽기 순서와 표 구조를 유지해 텍스트와 표를 마크다운이나 구조화된 데이터로 추출할 때 사용한다."
 ---
 
 # Docling

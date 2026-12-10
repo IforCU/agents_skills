@@ -1,6 +1,6 @@
 ---
 name: context-init
-description: 신규 또는 기존 프로젝트에 공통 에이전트 지침, PLAN/LOG, YAML 환경·색인·복구 상태와 공통 및 기능별 지식 문서를 초기화한다. 프로젝트 관리 환경 구축 또는 명시적 규격 전환 요청에 사용한다.
+description: "Initialize shared agent instructions, PLAN/LOG, YAML environment, index and recovery state, and shared and feature-specific knowledge documents for a new or existing project. Use to establish project management context or explicitly migrate its conventions. 새 프로젝트나 기존 프로젝트의 관리 환경과 기술 지식 문서를 초기화하거나 관리 규격을 명시적으로 전환할 때 사용한다."
 ---
 
 # Context Init

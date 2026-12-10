@@ -1,6 +1,6 @@
 ---
 name: marp
-description: "Author Markdown technical slides and export them as HTML, PDF, or PPTX using Marp CLI."
+description: "Author Markdown technical slides and export them as HTML, PDF, or PPTX using Marp CLI. 마크다운으로 기술 발표 슬라이드를 만들거나 기존 원고를 HTML, PDF 또는 PPTX로 내보낼 때 사용한다."
 ---
 
 # Marp CLI

@@ -167,6 +167,6 @@ bash /path/to/agent-skills/install-skills.sh
 
 ## 스킬 추가 및 관리
 
-1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 사용자가 도구 이름을 몰라도 요청할 법한 작업이나 결과물로 시작합니다. [Agent Skills 표준](https://agentskills.io/specification)
-2. 도구 스킬은 영어로 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 간결하게 작성합니다. 실행에 필요한 긴 예시는 스킬의 `references/`에 둡니다.
+1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 작업이나 결과물로 시작해 기능과 사용 조건을 영어로 설명하고, 사용자가 도구 이름을 몰라도 요청할 법한 한국어 표현을 덧붙입니다. [Agent Skills 표준](https://agentskills.io/specification)
+2. 도구 스킬 본문에는 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 영어로 간결하게 작성합니다. 실행에 필요한 긴 예시는 스킬의 `references/`에 둡니다.
 3. 한국어 사용 안내는 `docs/ko/skills/<스킬명>.md`에 작성하고, 설치 승인이나 실행 범위 같은 규칙을 바꿀 때는 영어 지침과 함께 갱신합니다. README의 해당 분야 표에 작업·스킬·결과를 한 줄 추가하고 한국어 문서를 연결합니다. [도구 카탈로그](docs/tool-catalog.md)에는 라이선스, 의존성 및 공식 근거를 기록합니다.

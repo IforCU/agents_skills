@@ -1,6 +1,6 @@
 ---
 name: whisper
-description: "Transcribe speech from audio or video or create a timestamped draft SRT using Whisper."
+description: "Transcribe speech from local audio or video or create a timestamped draft SRT using Whisper. 녹음이나 영상의 음성을 글로 옮기거나 시간 정보가 있는 자막 초안을 만들 때 사용한다."
 ---
 
 # Whisper

@@ -1,6 +1,6 @@
 ---
 name: opencv
-description: "Process images or video frames at the pixel level. Use for color conversion, feature detection, and geometric measurements."
+description: "Process images or video frames at the pixel level for color conversion, feature detection, and geometric measurements. 이미지 색상을 변환하거나 특징과 크기를 측정하고 영상 프레임을 분석할 때 사용한다."
 ---
 
 # OpenCV

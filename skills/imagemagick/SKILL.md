@@ -1,6 +1,6 @@
 ---
 name: imagemagick
-description: "Resize or convert batches of still images, make thumbnails, and check dimensions and formats such as PNG and JPEG."
+description: "Resize or convert batches of still images, make thumbnails, and check dimensions and formats such as PNG and JPEG. 정지 이미지 여러 장의 크기나 형식을 바꾸고 썸네일을 만들거나 이미지 규격을 확인할 때 사용한다."
 ---
 
 # ImageMagick

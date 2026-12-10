@@ -1,6 +1,6 @@
 ---
 name: jq
-description: "Extract or filter fields, reshape data, and check values and types in JSON or JSON Lines."
+description: "Extract or filter fields, reshape data, and check values and types in JSON or JSON Lines. JSON이나 JSON Lines에서 필요한 필드를 골라내고 데이터 구조를 바꾸거나 값과 자료형을 확인할 때 사용한다."
 ---
 
 # jq

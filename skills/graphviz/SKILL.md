@@ -1,6 +1,6 @@
 ---
 name: graphviz
-description: "Render module dependencies, directed graphs, and hierarchies from DOT to SVG or another format. Use when node layout needs precise control."
+description: "Render module dependencies, directed graphs, and hierarchies from DOT to SVG or another format. Use when node layout needs precise control. 노드 배치를 세밀하게 제어하며 모듈 의존성, 방향 그래프 또는 계층 구조를 이미지로 만들 때 사용한다."
 ---
 
 # Graphviz

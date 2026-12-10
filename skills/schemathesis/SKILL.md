@@ -1,6 +1,6 @@
 ---
 name: schemathesis
-description: "Check fixed example responses from a read-only local API against its OpenAPI status codes and response schemas."
+description: "Check fixed example responses from a read-only local development API against its OpenAPI status codes and response schemas. 로컬 개발 API의 정해진 읽기 요청 결과가 명세의 상태 코드와 응답 구조에 맞는지 확인할 때 사용한다."
 ---
 
 # Schemathesis

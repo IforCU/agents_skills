@@ -1,6 +1,6 @@
 ---
 name: scrapy
-description: "Collect titles, lists, or records from multiple authorized static web pages and save them as JSON Lines or another structured format."
+description: "Collect titles, lists, or records from multiple authorized static web pages and save structured output such as JSON Lines. 접근이 허용된 여러 정적 웹 페이지에서 목록이나 항목을 수집해 구조화된 파일로 저장할 때 사용한다."
 ---
 
 # Scrapy

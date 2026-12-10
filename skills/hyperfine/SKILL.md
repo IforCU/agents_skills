@@ -1,6 +1,6 @@
 ---
 name: hyperfine
-description: "Repeatedly time local CLI commands or scripts on the same input and compare their timing variability."
+description: "Repeatedly time local CLI commands or scripts on the same input and compare their timing variability. 같은 입력에서 로컬 명령이나 스크립트를 반복 실행해 소요 시간과 편차를 비교할 때 사용한다."
 ---
 
 # Hyperfine

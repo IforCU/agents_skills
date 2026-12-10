@@ -1,6 +1,6 @@
 ---
 name: curl
-description: "Inspect local HTTP status codes, headers, and bodies. Use for API connectivity diagnostics and explicitly authorized file transfers."
+description: "Inspect local HTTP status codes, headers, and bodies. Use for API connectivity diagnostics and explicitly authorized file transfers. 로컬 API 연결 상태와 응답을 확인하거나 명시적으로 승인된 파일을 전송할 때 사용한다."
 ---
 
 # cURL

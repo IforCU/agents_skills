@@ -1,6 +1,6 @@
 ---
 name: jmeter
-description: "Run existing JMX load tests in an approved environment and check per-request success and response time in the JTL."
+description: "Run existing JMX load tests in an approved environment and check per-request success and response time in the JTL. 승인된 환경에서 기존 부하 시험을 실행하고 요청별 성공 여부와 응답 시간을 결과 파일에서 확인할 때 사용한다."
 ---
 
 # JMeter

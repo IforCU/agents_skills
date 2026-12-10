@@ -1,6 +1,6 @@
 ---
 name: selenium
-description: "Run existing Selenium or WebDriver tests, or verify the same UI interactions across a specified browser matrix."
+description: "Run existing Selenium or WebDriver tests, or verify UI interactions across a specified browser matrix. 기존 브라우저 자동화 테스트를 실행하거나 지정된 여러 브라우저에서 같은 화면 동작을 확인할 때 사용한다."
 ---
 
 # Selenium

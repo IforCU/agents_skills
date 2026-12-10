@@ -1,6 +1,6 @@
 ---
 name: playwright
-description: "Verify browser login flows, clicks, form input, and navigation, or capture traces for UI regression failures."
+description: "Verify local browser UI login flows, clicks, form input, and navigation, or capture traces for UI regression failures. 웹 화면의 로그인과 입력, 이동 흐름을 확인하거나 실패 과정을 추적할 때 사용한다."
 ---
 
 # Playwright

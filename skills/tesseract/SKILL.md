@@ -1,6 +1,6 @@
 ---
 name: tesseract
-description: "Extract text, word positions, and confidence scores from scanned images using OCR, including Korean and English text."
+description: "Extract OCR text, word positions, and confidence scores from scanned images, including Korean and English text. 스캔한 이미지에서 한글이나 영문 글자와 단어 위치, 인식 신뢰도를 추출할 때 사용한다."
 ---
 
 # Tesseract

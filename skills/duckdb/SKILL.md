@@ -1,6 +1,6 @@
 ---
 name: duckdb
-description: "Join or aggregate local CSV and Parquet files with SQL. Use to check row counts, column types, and missing values."
+description: "Join or aggregate local CSV and Parquet files with SQL. Use to check row counts, column types, and missing values. 로컬 데이터 파일을 SQL로 결합하거나 집계하고 행 수, 열 자료형, 결측값을 확인할 때 사용한다."
 ---
 
 # DuckDB

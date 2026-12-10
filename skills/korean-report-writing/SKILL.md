@@ -1,6 +1,6 @@
 ---
 name: korean-report-writing
-description: 기술 검토·PoC·개발 결과·QA·성능 시험·장애 대응을 한국어 보고서나 기술 발표 원고 초안으로 정리하거나 교정할 때 사용한다. 독자의 판단에 필요한 정보만 선별해 결론부터 짧은 개조식으로 전달한다.
+description: "Draft or edit Korean reports and technical presentation scripts for technical reviews, PoCs, development results, QA, performance tests, and incident response. Select decision-relevant information and present conclusions first in concise bullet points. 기술 검토나 개발·시험·장애 대응 결과를 한국어 보고서 또는 발표 원고로 정리하거나 교정할 때 사용한다."
 ---
 
 # 한국어 기술 보고·발표자료 작성

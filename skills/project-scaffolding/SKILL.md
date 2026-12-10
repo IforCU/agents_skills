@@ -1,6 +1,6 @@
 ---
 name: project-scaffolding
-description: 새 프로젝트나 개발 환경을 구성하거나 기존 프로젝트에 컴포넌트, API 클라이언트, ORM 모델, 테스트 뼈대를 추가할 때 사용한다. 프로젝트 표준과 공식 생성기부터 확인한다.
+description: "Set up a new project or development environment, or add components, API clients, ORM models, and test scaffolds to an existing project, checking project standards and official generators first. 새 개발 프로젝트의 뼈대를 만들거나 기존 프로젝트에 구성 요소와 테스트 틀을 추가할 때 사용한다."
 ---
 
 # Project Scaffolding

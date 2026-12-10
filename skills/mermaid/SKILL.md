@@ -1,6 +1,6 @@
 ---
 name: mermaid
-description: "Write Markdown-friendly flowcharts, request flows, and sequence diagrams as text and render them to SVG or other formats."
+description: "Write Markdown-friendly flowcharts, request flows, and sequence diagrams as text and render them to SVG or other formats. 마크다운과 함께 관리할 순서도, 요청 흐름도나 시퀀스 다이어그램을 텍스트로 작성하고 이미지로 만들 때 사용한다."
 ---
 
 # Mermaid CLI

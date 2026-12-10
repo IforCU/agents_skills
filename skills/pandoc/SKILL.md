@@ -1,6 +1,6 @@
 ---
 name: pandoc
-description: "Convert Markdown, HTML, or DOCX while preserving document structure such as headings, tables, links, and footnotes."
+description: "Convert authored Markdown, HTML, or DOCX documents while preserving structure such as headings, tables, links, and footnotes. 문서의 제목과 표, 각주를 유지하며 마크다운이나 워드 문서 형식을 변환할 때 사용한다."
 ---
 
 # Pandoc

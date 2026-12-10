@@ -1,6 +1,6 @@
 ---
 name: manim
-description: "Create animated technical explainers or MP4s for algorithm steps, data flow, and changes in mathematical expressions using Manim Community Edition."
+description: "Create animated technical explainers or MP4s for algorithm steps, data flow, and changes in mathematical expressions using Manim Community Edition. 알고리즘 단계, 데이터 흐름이나 수식의 변화를 움직이는 기술 설명 영상으로 만들 때 사용한다."
 ---
 
 # Manim Community Edition

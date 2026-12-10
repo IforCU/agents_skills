@@ -1,6 +1,6 @@
 ---
 name: k6
-description: "Run JavaScript load scenarios in approved test environments and check response time, latency percentiles, error rates, and thresholds."
+description: "Run JavaScript load scenarios in approved test environments and check response time, latency percentiles, error rates, and thresholds. 승인된 시험 환경에서 부하 시나리오를 실행하고 응답 시간, 지연 백분위수, 오류율과 기준 충족 여부를 확인할 때 사용한다."
 ---
 
 # k6
