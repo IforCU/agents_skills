@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,17 +21,27 @@ class AgentRoutingTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory(prefix="agent-routing-test-")
         self.addCleanup(directory.cleanup)
+        self.installer = INSTALLER
+        self.workspace = Path(directory.name)
         self.codex = Path(directory.name) / "Codex 사용자"
         self.claude = Path(directory.name) / "Claude 사용자"
         self.env = {**os.environ, "CODEX_HOME": str(self.codex), "CLAUDE_CONFIG_DIR": str(self.claude)}
 
     def command(self, *args, expected=0):
         result = subprocess.run(
-            [sys.executable, "-B", str(INSTALLER), *args], env=self.env, check=False,
+            [sys.executable, "-B", str(self.installer), *args], env=self.env, check=False,
             capture_output=True, encoding="utf-8", timeout=15,
         )
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result.stdout + result.stderr
+
+    def copy_source(self, name):
+        source = self.workspace / name
+        source.mkdir()
+        self.installer = source / INSTALLER.name
+        shutil.copy2(INSTALLER, self.installer)
+        shutil.copytree(INSTALLER.parent / "agent-routing", source / "agent-routing")
+        return source / "agent-routing"
 
     def write_overrides(self, root, value):
         path = root / "agent-routing/models.local.json"
@@ -66,6 +77,70 @@ class AgentRoutingTest(unittest.TestCase):
         self.command("--check")
         self.command()
         self.assertEqual(before, {path: path.stat().st_mtime_ns for path in self.codex.rglob("*") if path.is_file()})
+
+    def test_common_behavior_install_and_managed_update(self):
+        behavior_file = self.copy_source("source") / "behavior.md"
+        behavior = behavior_file.read_text(encoding="utf-8").strip()
+        self.assertTrue(behavior.startswith("## Core Behavioral Policy\n"))
+        for root, filename in ((self.codex, "AGENTS.md"), (self.claude, "CLAUDE.md")):
+            root.mkdir()
+            (root / filename).write_text("Personal guidance before installation.\n", encoding="utf-8")
+
+        def prompts():
+            return [
+                (self.codex / "AGENTS.md").read_text(encoding="utf-8"),
+                (self.claude / "CLAUDE.md").read_text(encoding="utf-8"),
+                *(tomllib.loads((self.codex / f"agents/{role}_worker.toml").read_text(encoding="utf-8"))["developer_instructions"]
+                  for role in ("light", "standard")),
+                *((self.claude / f"agents/{role}-worker.md").read_text(encoding="utf-8")
+                  for role in ("light", "standard")),
+            ]
+
+        def assert_behavior(expected):
+            installed = prompts()
+            for prompt in installed:
+                self.assertEqual(prompt.count(expected), 1)
+            for worker in installed[2:]:
+                self.assertNotIn("## 하위 에이전트 작업 배정", worker)
+
+        self.command()
+        assert_behavior(behavior)
+        for root, filename in ((self.codex, "AGENTS.md"), (self.claude, "CLAUDE.md")):
+            with (root / filename).open("a", encoding="utf-8") as guidance:
+                guidance.write("User guidance after installation.\n")
+        updated = behavior + "\n\nCommon behavior update for regression testing."
+        behavior_file.write_text(updated + "\n", encoding="utf-8")
+        self.command("--check", expected=1)
+        before = {p: p.read_bytes() for root in (self.codex, self.claude)
+                  for p in root.rglob("*") if p.is_file()}
+        self.command("--update", "--dry-run")
+        self.assertEqual(before, {p: p.read_bytes() for root in (self.codex, self.claude)
+                                  for p in root.rglob("*") if p.is_file()})
+        self.command("--update")
+        self.command("--check")
+        assert_behavior(updated)
+        for prompt in prompts()[:2]:
+            self.assertIn("Personal guidance before installation.", prompt)
+            self.assertIn("User guidance after installation.", prompt)
+
+    def test_invalid_behavior_templates_fail_before_writing(self):
+        templates = self.copy_source("invalid-source")
+        token = "{{CORE_BEHAVIORAL_POLICY}}"
+        originals = {name: (templates / name).read_text(encoding="utf-8")
+                     for name in ("behavior.md", "policy.md", "worker.md")}
+        cases = [("behavior.md", "   \n")]
+        for name in ("policy.md", "worker.md"):
+            self.assertEqual(originals[name].count(token), 1)
+            cases.extend(((name, originals[name].replace(token, "")),
+                          (name, originals[name].replace(token, token + token))))
+        for name, contents in cases:
+            with self.subTest(template=name, token_count=contents.count(token)):
+                for filename, original in originals.items():
+                    (templates / filename).write_text(original, encoding="utf-8")
+                (templates / name).write_text(contents, encoding="utf-8")
+                self.assertIn(name, self.command(expected=1))
+                self.assertFalse(self.codex.exists())
+                self.assertFalse(self.claude.exists())
 
     def test_preserves_instructions_and_uses_active_override(self):
         self.codex.mkdir()

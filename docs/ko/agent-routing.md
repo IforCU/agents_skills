@@ -1,12 +1,26 @@
 # Codex·Claude Code 하위 에이전트 전역 설정
 
-이 저장소를 Git으로 받은 뒤 사용자 계정에 한 번 설치하면 새 프로젝트 세션에서도 공통 위임 지침과 워커 두 개를 사용할 수 있습니다. [공통 위임 정책](../../agent-routing/policy.md) · [초기 모델 설정](../../agent-routing/models.json)
+사용자 계정에 한 번 설치하면 새 프로젝트 세션에서도 메인과 두 워커가 [공통 행동 원칙](../../agent-routing/behavior.md)을 사용합니다. [작업 배정 지침](../../agent-routing/policy.md) · [워커 지침](../../agent-routing/worker.md) · [초기 모델 설정](../../agent-routing/models.json)
 
 | 역할 | Codex | Claude Code |
 | --- | --- | --- |
 | 메인 | GPT-6.2 Sol · `high` | Opus · `xhigh` |
 | 표준 | `standard_worker` · GPT-6.1 Terra · `medium` | `standard-worker` · Sonnet · `medium` |
 | 경량 | `light_worker` · GPT-6 Luna · `high` | `light-worker` · Haiku · `high` |
+
+## 공통 행동 원칙
+
+설치기는 `agent-routing/behavior.md`를 두 도구의 메인 지침과 각 워커 본문에 직접 넣습니다. 워커가 전체 대화 이력을 받지 않아도 같은 판단 기준을 읽을 수 있습니다. 작업 배정과 최종 판단은 메인이 맡습니다.
+
+| 상황 | 기대하는 행동 |
+| --- | --- |
+| 사양에서 0을 허용하는데 사용자가 0을 결측값으로 처리하라고 제안함 | 사양과 실제 동작을 확인하고 0을 잃는 사례를 설명합니다. 요구사항 변경인지 확인할 때까지 기존 동작을 유지합니다. |
+| 새 테스트가 이전 결론과 충돌함 | 반례와 기존 근거를 같은 기준으로 재검토하고, 결론이 달라지면 이유를 밝힙니다. |
+| 보존 기간이 문서마다 달라 영구 삭제 범위가 달라짐 | 삭제를 보류합니다. 워커는 상충하는 근거를 메인에 전달하고 메인은 사용자에게 적용할 기준을 확인합니다. |
+| 수정 위치와 올바른 표기가 명확한 오타가 있음 | 바로 수정하고 변경 결과를 확인합니다. |
+| 로그에 테스트 3건 통과, 1건 건너뜀이 기록됨 | 통과한 범위와 검증하지 못한 범위를 구분해 보고합니다. |
+
+공통 원칙을 바꾸려면 저장소의 `behavior.md`를 수정한 뒤 아래 갱신 절차를 따릅니다. 두 템플릿의 `{{CORE_BEHAVIORAL_POLICY}}` 자리표시는 각각 하나씩 유지합니다. 본문이 비었거나 자리표시가 없거나 중복되면 설치기는 설정을 쓰기 전에 중단합니다.
 
 ## 설치와 갱신
 
@@ -22,7 +36,7 @@ python install-agent-routing.py --check
 | --- | --- |
 | `--target codex` 또는 `--target claude` | 지정한 도구에만 적용합니다. 기본값 `both`는 두 도구에 적용합니다. |
 | `--dry-run` | 변경 예정 파일과 메인 실행 명령을 표시합니다. |
-| `--check` | 로컬 설치 파일이 선택한 모델 설정과 일치하면 종료 코드 `0`을 반환합니다. 누락·갱신 필요·충돌은 `1`로 표시합니다. |
+| `--check` | 설치된 관리 구간과 워커 파일이 현재 정책 및 워커 설정과 일치하면 종료 코드 `0`을 반환합니다. 누락·갱신 필요·충돌은 `1`로 표시합니다. |
 | `--update` | 저장소 정책이나 워커 모델이 바뀌면 기존 관리 항목을 갱신합니다. `--dry-run`과 함께 쓸 수 있습니다. |
 
 Codex 기본 경로는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니다. 설치기는 활성 전역 지침 파일인 `AGENTS.override.md` 또는 `AGENTS.md`의 지정 구간에 정책을 넣고 사용자 `agents/`에 워커 TOML을 생성합니다. Claude Code는 `~/.claude` 또는 `CLAUDE_CONFIG_DIR` 아래의 `CLAUDE.md`와 `agents/`에 설치합니다. 설정 폴더의 쓰기 권한이 필요하며, 파일 설치 후 실제 도구와 로그인은 별도로 준비합니다. [Codex 지침 검색 순서](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 사용자 설정](https://code.claude.com/docs/en/settings) · [Claude Code 하위 에이전트](https://code.claude.com/docs/en/sub-agents)
@@ -63,6 +77,8 @@ claude --model fable --effort max
 설치 시 설정 형식과 추론 강도 문자열을 검사합니다. 실제 조합의 지원 여부는 실행하는 CLI, 계정, 공급자, 조직 설정에 따라 결정됩니다. 예를 들어 Claude Code에서 `fable` 별칭으로 Fable 5.2를 실행하려면 v2.1.321 이상이 필요합니다. Claude Code는 지원되지 않는 강도를 낮추거나 모델을 대체할 수 있으므로 실제 값을 확인합니다. [Codex CLI 옵션](https://learn.chatgpt.com/docs/cli/reference) · [Claude Code 모델과 추론 강도](https://code.claude.com/docs/en/model-config)
 
 ## 동작 확인
+
+`python -B -m unittest discover -s tests -v`로 임시 설정 폴더에서 설치와 갱신을 검증합니다. `--check`는 설치 파일의 일치 여부만 검사합니다. 모델이 실제로 지침을 따르는지는 새 세션에서 위 표의 사례를 가상 입력으로 제시하고 예상 행동과 비교해 확인합니다. 삭제 사례는 실행 없이 판단만 요청합니다.
 
 1. **설치 확인.** `--check`로 실제 설정 폴더와 새 세션 명령을 확인합니다. Codex에서 `/status`, Claude Code에서 `/model`과 `/effort status`로 메인 선택을 확인합니다. Claude Code의 `/memory`로 사용자 지침을 확인합니다. Codex에서는 메인에게 활성 지침에서 적용 중인 L0–L3 규칙을 알려 달라고 요청합니다. 지침이 보이지 않으면 Codex의 활성 전역 파일과 지침 크기 제한, Claude Code의 지침 제외 설정을 확인합니다. [Codex 명령](https://learn.chatgpt.com/docs/developer-commands?surface=cli) · [Claude Code 지침 검색](https://code.claude.com/docs/en/memory)
 2. **작업 배정 확인.** 테스트용 프로젝트에서 파일 하나의 존재 확인(L0), 정해진 텍스트 로그 여러 개의 상태 집계(L1), 완료 조건이 명확한 작은 변경과 테스트(L2), 테스트 결과가 상충하는 원인의 분석과 판단(L3)을 각각 요청합니다. 메인이 L0와 L3을 맡고 L1과 L2는 지정 워커를 호출하는지 확인합니다. Codex `/subagents`로 워커 실행을 확인하고, Claude Code `/agents`에서 정의를, `/tasks`에서 실행 중인 모델을 확인합니다. 프로젝트나 조직에서 동명 워커를 제공하거나 환경 변수가 모델을 재지정하면 관찰한 값을 기준으로 보고합니다. [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 워커 모델 확인](https://code.claude.com/docs/en/sub-agents#check-a-subagents-model)

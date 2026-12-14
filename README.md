@@ -163,7 +163,7 @@ bash /path/to/agent-skills/install-skills.sh
 
 ### 하위 에이전트 전역 설정
 
-여러 프로젝트에서 Codex와 Claude Code에 공통 작업 분류·위임 정책을 적용하려면 저장소에서 `python install-agent-routing.py --dry-run`으로 변경 예정 파일을 확인하고 `python install-agent-routing.py`를 실행합니다. macOS·Linux에서는 `python3`를 사용할 수 있습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
+Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 저장소에서 `python install-agent-routing.py --dry-run`으로 변경 예정 파일을 확인하고 `python install-agent-routing.py`를 실행합니다. 기존 설치를 갱신할 때는 두 명령에 `--update`를 추가합니다. macOS·Linux에서는 `python3`를 사용할 수 있습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
 
 ## 스킬 추가 및 관리
 

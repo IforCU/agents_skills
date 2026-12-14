@@ -145,8 +145,20 @@ def worker_name(runtime: str, role: str) -> str:
     return f"{role}_worker" if runtime == "codex" else f"{role}-worker"
 
 
+def read_template(name: str) -> str:
+    behavior = (SOURCE / "behavior.md").read_text(encoding="utf-8").strip()
+    if not behavior:
+        raise RoutingError("공통 행동 정책이 비어 있습니다. " + str(SOURCE / "behavior.md"))
+    path = SOURCE / name
+    template = path.read_text(encoding="utf-8").strip()
+    token = "{{CORE_BEHAVIORAL_POLICY}}"
+    if template.count(token) != 1:
+        raise RoutingError(f"공통 행동 정책 토큰이 정확히 하나 필요합니다. {path}")
+    return template.replace(token, behavior)
+
+
 def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:
-    template = (SOURCE / "worker.md").read_text(encoding="utf-8").strip()
+    template = read_template("worker.md")
     workers = {}
     for role, description in WORKERS.items():
         name = worker_name(runtime, role)
@@ -171,7 +183,7 @@ def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:
 
 
 def render_policy(runtime: str) -> bytes:
-    policy = (SOURCE / "policy.md").read_text(encoding="utf-8").strip()
+    policy = read_template("policy.md")
     for role in WORKERS:
         policy = policy.replace(f"{{{{{role.upper()}_WORKER}}}}", worker_name(runtime, role))
     native = {
