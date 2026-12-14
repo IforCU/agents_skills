@@ -111,18 +111,33 @@
 
 ## 문서 구성
 
-에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다.
+에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다. 하위 에이전트 설정은 `install-agent-routing.py`가 `agent-routing/`의 지침과 모델 설정을 사용자 설정 폴더에 설치합니다.
 
 ```text
 .
 ├── README.md
 ├── skills/
-│   └── <스킬명>/SKILL.md
+│   └── <스킬명>/
+│       ├── SKILL.md                   # 에이전트가 읽는 실행 지침
+│       └── references/ 등             # 필요할 때 여는 참조 자료, 스크립트, 예제
 ├── docs/
-│   ├── tool-catalog.md
-│   └── ko/skills/<스킬명>.md
-├── install-skills.ps1
-└── install-skills.sh
+│   ├── tool-catalog.md                # 도구별 라이선스, 의존성, 공식 근거
+│   ├── ko/
+│   │   ├── skills/<스킬명>.md         # 도구 스킬 한국어 안내
+│   │   ├── agent-routing.md           # 하위 에이전트 설치·모델 변경·검증 가이드
+│   │   └── skill-router.md            # Skill Router 운영 가이드
+│   └── examples/presentation-design/  # 발표 예제 PDF·PPTX와 평가 자료
+├── agent-routing/
+│   ├── behavior.md                    # 공통 행동 원칙
+│   ├── skills.md                      # Skill Router 공통 선택 지침
+│   ├── policy.md                      # 메인 작업 배정 지침
+│   ├── worker.md                      # 워커 지침
+│   ├── models.json                    # 기본 모델과 추론 강도
+│   └── experimental/                  # 실험 기능: 카탈로그, 실행 기록 하네스, Hook, 평가기
+├── tests/                             # 설치기와 실험 기능 테스트
+├── install-skills.ps1                 # 스킬 복사 (PowerShell)
+├── install-skills.sh                  # 스킬 복사 (Bash)
+└── install-agent-routing.py           # 하위 에이전트 전역 설정
 ```
 
 ## 사용 방법
@@ -143,27 +158,63 @@ Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. [Skill 
 
 ### 도구 스킬 복사
 
-대상 프로젝트를 터미널의 현재 폴더로 열고, 아래 경로를 이 저장소를 내려받은 곳으로 바꿔 한 번 실행합니다. 스킬 이름을 생략하면 `skills/`의 모든 스킬을 현재 프로젝트의 `.agents/skills/`에 복사합니다.
+스킬 폴더를 에이전트가 스킬을 찾는 위치에 복사합니다. 대상 프로젝트를 터미널의 현재 폴더로 열고, 설치 스크립트 경로를 이 저장소를 내려받은 곳으로 바꿔 실행합니다. 스킬 이름을 생략하면 `skills/`의 모든 스킬을 복사하고, 위치를 생략하면 현재 프로젝트의 `.agents/skills/`에 복사합니다.
+
+| 에이전트 | 현재 프로젝트에만 | 모든 프로젝트(사용자 폴더) |
+| --- | --- | --- |
+| Codex | `.agents/skills` (기본값) | `~/.agents/skills` |
+| Claude Code | `.claude/skills` | `~/.claude/skills` |
+
+VS Code에는 프로젝트의 `.github/skills`를 지정할 수 있습니다. [Codex 스킬 경로](https://learn.chatgpt.com/docs/build-skills) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills) · [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
+
+아래 예시는 Claude Code의 모든 프로젝트에 복사합니다. `$target`만 위 표의 다른 위치로 바꾸면 됩니다.
 
 Windows PowerShell
 
 ```powershell
-& 'C:\path\to\agent-skills\install-skills.ps1'
+$installer = 'C:\path\to\agent-skills\install-skills.ps1'
+$target = "$HOME\.claude\skills"
+
+& $installer -Destination $target -DryRun           # 복사 대상 확인
+& $installer -Destination $target                   # 복사
+& $installer -Destination $target -Update -DryRun   # 저장소를 갱신한 뒤 교체 대상 확인
+& $installer -Destination $target -Update           # 저장소 버전으로 교체
 ```
 
 macOS 또는 Linux의 Bash
 
 ```bash
-bash /path/to/agent-skills/install-skills.sh
+installer=/path/to/agent-skills/install-skills.sh
+target=~/.claude/skills
+
+bash "$installer" --destination "$target" --dry-run           # 복사 대상 확인
+bash "$installer" --destination "$target"                     # 복사
+bash "$installer" --destination "$target" --update --dry-run  # 저장소를 갱신한 뒤 교체 대상 확인
+bash "$installer" --destination "$target" --update            # 저장소 버전으로 교체
 ```
 
-복사 대상을 먼저 보려면 PowerShell의 `-DryRun`이나 Bash의 `--dry-run`을 붙입니다. 일부만 등록하려는 경우에만 `-Skill manim,marp` 또는 `--skill manim --skill marp`를 사용합니다. 다른 탐색 경로는 `-Destination` 또는 `--destination`으로 지정합니다. 예를 들어 VS Code에는 `.github/skills`, Claude Code에는 `.claude/skills`를 지정할 수 있습니다. [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills)
-
-같은 내용은 건너뛰고, 동명 폴더의 내용이 다르면 아무것도 복사하지 않고 충돌한 폴더를 모두 알립니다. 저장소를 갱신한 뒤 이미 등록한 스킬을 새 버전으로 바꾸려면 PowerShell의 `-Update`나 Bash의 `--update`를 붙입니다. 이때 내용이 다른 스킬 폴더는 저장소 버전으로 통째로 교체되므로 설치 폴더에서 직접 고친 내용도 사라집니다. `-Update -DryRun`으로 교체 대상을 먼저 확인하세요. 링크나 파일처럼 일반 폴더가 아닌 대상은 교체하지 않습니다. 스크립트는 스킬 폴더와 실행에 필요한 참조 문서를 복사합니다. 한국어 안내 문서는 GitHub에서 읽을 수 있습니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
+복사할 때 같은 내용의 스킬은 건너뜁니다. 같은 이름의 폴더 내용이 다르면 아무것도 복사하지 않고 충돌한 폴더를 모두 알립니다. 교체 옵션(`-Update`, `--update`)은 내용이 다른 스킬 폴더를 저장소 버전으로 통째로 바꾸므로 설치 폴더에서 직접 고친 내용도 사라집니다. 링크나 파일처럼 일반 폴더가 아닌 대상은 교체하지 않습니다. 일부 스킬만 복사하려면 `-Skill manim,marp` 또는 `--skill manim --skill marp`를 붙입니다. 스크립트는 스킬 폴더와 실행에 필요한 참조 문서만 복사하며, 한국어 안내 문서는 GitHub에서 읽을 수 있습니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
 
 ### 하위 에이전트 전역 설정
 
-Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 저장소에서 `python install-agent-routing.py --dry-run`으로 변경 예정 파일을 확인하고 `python install-agent-routing.py`를 실행합니다. 기존 설치를 갱신할 때는 두 명령에 `--update`를 추가하고, 제거할 때는 `--uninstall`을 사용합니다. macOS·Linux에서는 `python3`를 사용할 수 있습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
+Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 이 저장소 폴더에서 실행하며 Python 3.11 이상이 필요합니다. macOS·Linux에서 `python` 명령이 없으면 `python3`를 사용합니다.
+
+```shell
+# 설치
+python install-agent-routing.py --dry-run             # 변경 예정 파일 확인
+python install-agent-routing.py
+python install-agent-routing.py --check               # 설치 상태 확인
+
+# 저장소를 갱신한 뒤
+python install-agent-routing.py --update --dry-run
+python install-agent-routing.py --update
+
+# 제거
+python install-agent-routing.py --uninstall --dry-run
+python install-agent-routing.py --uninstall
+```
+
+손으로 고친 관리 구간이나 워커가 있으면 설치기는 해당 경로를 표시하고 중단합니다. 백업한 뒤 저장소 버전으로 바꾸거나 지우려면 `--update --force` 또는 `--uninstall --force`를 사용합니다. 제거해도 `models.local.json`과 백업은 남습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
 
 ## 스킬 추가 및 관리
 
