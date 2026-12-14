@@ -1,2 +1,11 @@
 __pycache__/
 *.py[cod]
+
+# 로컬 전용 작업 환경: 컨텍스트 관리와 하네스 최적화 루프 (GitHub에 올리지 않음)
+/AGENTS.md
+/CLAUDE.md
+/PLAN.md
+/LOG.md
+/.agent/
+/docs/agent/
+/harness-opt/
