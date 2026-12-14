@@ -8,8 +8,8 @@
   "design_preset": "minimal_corporate",
   "sources": [
     {"id": "SRC-01", "title": "HTML 제작 및 검수 절차", "locator": "../../references/rendering.md"},
-    {"id": "SRC-02", "title": "비교 실험 E 조건", "locator": "../evaluation/pilot-results.json"},
-    {"id": "SRC-03", "title": "서점 발표 뷰어 캡처 및 동작 검증", "locator": "../evaluation/validation.md#8가지-패턴-미리보기-검증"}
+    {"id": "SRC-02", "title": "비교 실험 E 조건", "locator": "../../../../docs/examples/presentation-design/evaluation/pilot-results.json"},
+    {"id": "SRC-03", "title": "서점 발표 뷰어 캡처 및 동작 검증", "locator": "../../../../docs/examples/presentation-design/evaluation/validation.md#8가지-패턴-미리보기-검증"}
   ],
   "slides": [
     {

@@ -10,7 +10,7 @@
 
 ## 공통 행동 원칙
 
-설치기는 `agent-routing/behavior.md`를 두 도구의 메인 지침과 각 워커 본문에 직접 넣습니다. 워커가 전체 대화 이력을 받지 않아도 같은 판단 기준을 읽을 수 있습니다. 작업 배정과 최종 판단은 메인이 맡습니다.
+설치기는 `agent-routing/behavior.md`를 두 도구의 메인 지침과 Codex 워커 본문에 넣습니다. Claude Code 워커는 사용자 CLAUDE.md를 함께 로드하므로 같은 내용을 본문에 반복하지 않고 그 지침을 따르도록 안내합니다. [Claude Code 하위 에이전트](https://code.claude.com/docs/en/sub-agents) Codex 워커가 AGENTS.md를 로드하는지는 공식 문서로 확인되지 않아 본문에 유지합니다. 워커는 전역 지침의 작업 배정과 사용자 확인·보고 규칙을 적용하지 않습니다. 작업 배정과 최종 판단은 메인이 맡습니다.
 
 | 상황 | 기대하는 행동 |
 | --- | --- |
@@ -36,8 +36,10 @@ python install-agent-routing.py --check
 | --- | --- |
 | `--target codex` 또는 `--target claude` | 지정한 도구에만 적용합니다. 기본값 `both`는 두 도구에 적용합니다. |
 | `--dry-run` | 변경 예정 파일과 메인 실행 명령을 표시합니다. |
-| `--check` | 설치된 관리 구간과 워커 파일이 현재 정책 및 워커 설정과 일치하면 종료 코드 `0`을 반환합니다. 누락·갱신 필요·충돌은 `1`로 표시합니다. |
-| `--update` | 저장소 정책이나 워커 모델이 바뀌면 기존 관리 항목을 갱신합니다. `--dry-run`과 함께 쓸 수 있습니다. |
+| `--check` | 설치된 관리 구간과 워커 파일이 현재 정책 및 워커 설정과 일치하면 종료 코드 `0`을 반환합니다. 누락·갱신 필요·충돌은 `1`로 표시하고, 활성 지침 파일 전환처럼 정책이 적용되지 않는 상태는 `확인 필요`로 알립니다. |
+| `--update` | 저장소 정책이나 워커 모델이 바뀌었거나 관리 항목이 지워졌거나 활성 지침 파일이 바뀌면 관리 항목을 갱신합니다. `--dry-run`과 함께 쓸 수 있습니다. |
+| `--uninstall` | 관리 구간, 워커 파일, 설치 기록을 제거합니다. `models.local.json`과 백업은 남깁니다. `--dry-run`과 함께 쓸 수 있습니다. |
+| `--force` | `--update` 또는 `--uninstall`과 함께 쓰며, 수동 변경된 관리 구간·워커도 백업한 뒤 교체하거나 제거합니다. |
 
 Codex 기본 경로는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니다. 설치기는 활성 전역 지침 파일인 `AGENTS.override.md` 또는 `AGENTS.md`의 지정 구간에 정책을 넣고 사용자 `agents/`에 워커 TOML을 생성합니다. Claude Code는 `~/.claude` 또는 `CLAUDE_CONFIG_DIR` 아래의 `CLAUDE.md`와 `agents/`에 설치합니다. 설정 폴더의 쓰기 권한이 필요하며, 파일 설치 후 실제 도구와 로그인은 별도로 준비합니다. [Codex 지침 검색 순서](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 사용자 설정](https://code.claude.com/docs/en/settings) · [Claude Code 하위 에이전트](https://code.claude.com/docs/en/sub-agents)
 
@@ -82,10 +84,14 @@ claude --model fable --effort max
 
 1. **설치 확인.** `--check`로 실제 설정 폴더와 새 세션 명령을 확인합니다. Codex에서 `/status`, Claude Code에서 `/model`과 `/effort status`로 메인 선택을 확인합니다. Claude Code의 `/memory`로 사용자 지침을 확인합니다. Codex에서는 메인에게 활성 지침에서 적용 중인 L0–L3 규칙을 알려 달라고 요청합니다. 지침이 보이지 않으면 Codex의 활성 전역 파일과 지침 크기 제한, Claude Code의 지침 제외 설정을 확인합니다. [Codex 명령](https://learn.chatgpt.com/docs/developer-commands?surface=cli) · [Claude Code 지침 검색](https://code.claude.com/docs/en/memory)
 2. **작업 배정 확인.** 테스트용 프로젝트에서 파일 하나의 존재 확인(L0), 정해진 텍스트 로그 여러 개의 상태 집계(L1), 완료 조건이 명확한 작은 변경과 테스트(L2), 테스트 결과가 상충하는 원인의 분석과 판단(L3)을 각각 요청합니다. 메인이 L0와 L3을 맡고 L1과 L2는 지정 워커를 호출하는지 확인합니다. Codex `/subagents`로 워커 실행을 확인하고, Claude Code `/agents`에서 정의를, `/tasks`에서 실행 중인 모델을 확인합니다. 프로젝트나 조직에서 동명 워커를 제공하거나 환경 변수가 모델을 재지정하면 관찰한 값을 기준으로 보고합니다. [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 워커 모델 확인](https://code.claude.com/docs/en/sub-agents#check-a-subagents-model)
-3. **비용·정확도 확인.** L1과 L2 예제를 동일한 입력·완료 기준으로 직접 실행하는 경우와 위임하는 경우를 비교합니다. 성공 여부, 소요 시간, 메인과 워커에서 확인 가능한 입력·캐시 입력·출력 토큰을 기록합니다. 비교할 수 없는 값은 `미제공`으로 적습니다. 워커의 모델·강도가 대체된 경우 요청값과 실제값을 기록하고 해당 결과의 채택 여부를 확인합니다.
+3. **비용·정확도 확인.** L1과 L2 예제를 동일한 입력·완료 기준으로 직접 실행하는 경우와 위임하는 경우를 비교합니다. 성공 여부, 소요 시간, 런타임이 제공하는 토큰 사용량을 기록합니다. 제공되지 않는 값은 비교에서 제외합니다. 워커의 모델·강도가 대체된 경우 요청값과 실제값을 기록하고 해당 결과의 채택 여부를 확인합니다.
 
 ## 충돌과 복구
 
-설치기는 첫 적용 전에 전체 대상을 검사합니다. 동명 워커 파일, 손상된 관리 구간이나 설치 기록, 설치 후 해당 관리 항목이 수동 변경된 경우 충돌 경로를 표시합니다. 일반 지침에 덧붙인 사용자 문구는 보존합니다. 워커 모델 변경은 로컬 JSON에 기록합니다.
+설치기는 첫 적용 전에 전체 대상을 검사합니다. 설치 기록이 없어도 관리 구간과 워커 파일이 현재 버전과 같으면 설치본으로 인정합니다. 내용이 다른 동명 워커 파일, 손상되었거나 수동 변경된 관리 구간·워커는 경로를 표시하고 중단합니다. 저장소 버전으로 바꾸려면 `--update --force`를 사용합니다. 일반 지침에 덧붙인 사용자 문구는 보존합니다. 워커 모델 변경은 워커 파일 대신 로컬 JSON에 기록합니다.
 
-파일을 바꾸기 전에 각 도구의 `agent-routing/backups/` 아래에 백업과 `manifest.json`을 둡니다. 복구가 필요하면 출력된 백업 폴더에서 해당 실행의 기록을 찾습니다. 현재 파일이 기록의 `after` 해시와 일치하는지 확인한 뒤 `before`가 있는 항목은 백업 사본으로 복원하고 `before`가 `null`인 항목은 제거합니다. 변경 범위를 확인할 때는 설치 기록도 함께 봅니다. 설치기가 중단된 후 `agent-routing/install.lock`이 남으면 해당 PID의 설치 프로세스가 종료되었는지 확인한 뒤 잠금 파일을 제거합니다.
+Codex에서 `AGENTS.override.md`를 새로 만들거나 지우면 활성 지침 파일이 바뀌어 기존 정책이 적용되지 않습니다. 설치기는 이 변화를 자동으로 따라가지 않으므로 `--check`의 `확인 필요` 표시를 보고 `--update`로 정책을 옮깁니다. 정책이 빠진 파일은 설치 전 내용으로 돌아가고, 남은 내용이 없으면 삭제됩니다. 지워진 관리 구간이나 워커도 `--update`로 다시 만듭니다.
+
+제거할 때는 `python install-agent-routing.py --uninstall --dry-run`으로 대상을 확인한 뒤 `--uninstall`을 실행합니다. 관리 구간을 뺀 지침 파일에 남은 내용이 없으면 파일을 삭제합니다. 수동 변경된 항목까지 지우려면 `--uninstall --force`를 사용합니다.
+
+파일을 바꾸기 전에 각 도구의 `agent-routing/backups/` 아래에 백업과 `manifest.json`을 둡니다. 복구가 필요하면 출력된 백업 폴더에서 해당 실행의 기록을 찾습니다. 현재 파일이 기록의 `after` 해시와 일치하는지(`after`가 `null`이면 파일이 없는지) 확인한 뒤 `before`가 있는 항목은 백업 사본으로 복원하고 `before`가 `null`인 항목은 제거합니다. 변경 범위를 확인할 때는 설치 기록도 함께 봅니다. 설치기가 중단된 후 `agent-routing/install.lock`이 남으면 해당 PID의 설치 프로세스가 종료되었는지 확인한 뒤 잠금 파일을 제거합니다.

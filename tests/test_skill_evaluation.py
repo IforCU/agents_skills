@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "agent-routing" / "evaluate.py"
+SCRIPT = ROOT / "agent-routing" / "experimental" / "evaluate.py"
 spec = importlib.util.spec_from_file_location("skill_evaluation", SCRIPT)
 evaluation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(evaluation)
@@ -70,7 +70,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
 
     def test_fixed_cases_validate(self):
-        cases = evaluation.validate_cases(evaluation.read(ROOT / "agent-routing" / "cases.json"))
+        cases = evaluation.validate_cases(evaluation.read(ROOT / "agent-routing" / "experimental" / "cases.json"))
         self.assertGreaterEqual(len(cases), 6)
 
 

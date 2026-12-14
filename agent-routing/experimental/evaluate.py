@@ -1,6 +1,6 @@
 """Compare recorded skill-routing runs; this program does not execute agents.
 
-Usage: python agent-routing/evaluate.py cases.json before.json after.json
+Usage: python agent-routing/experimental/evaluate.py cases.json before.json after.json
 UTF-8 JSON input. Cases: {"cases": [{"id", "request", "required": [skill],
 "optional": [skill], "checks": [check_id]}]}. Each run file: {"runs":
 [{"case_id": str, "run_id": str, "loaded": [skill], "checks": {check_id:

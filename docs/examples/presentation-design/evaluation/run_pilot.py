@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 
-SKILL = Path(__file__).resolve().parents[2]
+SKILL = Path(__file__).resolve().parents[4] / "skills" / "presentation-design"
 SCRIPTS = SKILL / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 

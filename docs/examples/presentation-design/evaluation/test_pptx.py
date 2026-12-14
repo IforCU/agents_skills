@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import unittest
 
-EXAMPLES = Path(__file__).resolve().parents[1]
+EXAMPLES = Path(__file__).resolve().parents[4] / "skills" / "presentation-design" / "examples"
 sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
 
 HAS_PPTX = importlib.util.find_spec("pptx") is not None

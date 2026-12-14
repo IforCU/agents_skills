@@ -4,10 +4,10 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("skill_hooks", ROOT / "agent-routing" / "hooks.py")
+spec = importlib.util.spec_from_file_location("skill_hooks", ROOT / "agent-routing" / "experimental" / "hooks.py")
 hooks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hooks)
-SCRIPT = ROOT / "agent-routing" / "harness.py"
+SCRIPT = ROOT / "agent-routing" / "experimental" / "harness.py"
 TASK = "a" * 32
 
 

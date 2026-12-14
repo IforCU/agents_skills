@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('catalog', ROOT / 'agent-routing/catalog.py')
+spec = importlib.util.spec_from_file_location('catalog', ROOT / 'agent-routing/experimental/catalog.py')
 catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog)
 
@@ -49,7 +49,7 @@ class CatalogTests(unittest.TestCase):
                     catalog.discover(tmp)
 
     def test_cli(self):
-        result = subprocess.run([sys.executable, '-B', str(ROOT / 'agent-routing/catalog.py'),
+        result = subprocess.run([sys.executable, '-B', str(ROOT / 'agent-routing/experimental/catalog.py'),
                                  str(ROOT / 'skills'), '--target', 'static-web'],
                                 capture_output=True, text=True, encoding='utf-8', check=True)
         self.assertEqual(['scrapy'], [s['name'] for s in json.loads(result.stdout)])

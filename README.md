@@ -139,7 +139,7 @@
 | “로컬 헬스 체크 API의 응답 상태 코드와 헤더를 확인해줘.” | cURL |
 | “이 코드와 구조가 같은 곳을 찾아서 변경할 위치를 미리 보여줘.” | ast-grep |
 
-Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. [Skill Router](docs/ko/skill-router.md)를 적용하면 메인과 워커가 목적·대상·결과물에 따라 필요한 절차를 고르고 단계별로 재검토합니다. 전역 지침 갱신과 스킬 복사는 별도입니다. 로컬 상태 기록과 Hook은 선택 사항입니다.
+Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. [Skill Router](docs/ko/skill-router.md)를 적용하면 메인과 워커가 목적·대상·결과물에 따라 필요한 절차를 고르고 단계별로 재검토합니다. 전역 지침 갱신과 스킬 복사는 별도입니다. 로컬 상태 기록과 Hook은 선택 사항이며, 효과가 측정되지 않은 실험 기능입니다.
 
 ### 도구 스킬 복사
 
@@ -163,10 +163,10 @@ bash /path/to/agent-skills/install-skills.sh
 
 ### 하위 에이전트 전역 설정
 
-Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 저장소에서 `python install-agent-routing.py --dry-run`으로 변경 예정 파일을 확인하고 `python install-agent-routing.py`를 실행합니다. 기존 설치를 갱신할 때는 두 명령에 `--update`를 추가합니다. macOS·Linux에서는 `python3`를 사용할 수 있습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
+Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 저장소에서 `python install-agent-routing.py --dry-run`으로 변경 예정 파일을 확인하고 `python install-agent-routing.py`를 실행합니다. 기존 설치를 갱신할 때는 두 명령에 `--update`를 추가하고, 제거할 때는 `--uninstall`을 사용합니다. macOS·Linux에서는 `python3`를 사용할 수 있습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
 
 ## 스킬 추가 및 관리
 
-1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 작업이나 결과물로 시작해 기능과 사용 조건을 영어로 설명하고, 사용자가 도구 이름을 몰라도 요청할 법한 한국어 표현을 덧붙입니다. 구조화 필터가 필요하면 [선택 메타데이터](docs/ko/skill-router.md#후보-탐색과-확장)를 추가합니다. [Agent Skills 표준](https://agentskills.io/specification)
+1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 작업이나 결과물로 시작해 기능과 사용 조건을 영어로 설명하고, 사용자가 도구 이름을 몰라도 요청할 법한 한국어 표현을 덧붙입니다. 구조화 필터가 필요하면 [선택 메타데이터](docs/ko/skill-router.md#후보-탐색과-확장)를 추가합니다. 이 메타데이터 필터는 효과가 측정되지 않은 실험 기능입니다. [Agent Skills 표준](https://agentskills.io/specification)
 2. 도구 스킬 본문에는 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 영어로 간결하게 작성합니다. 실행에 필요한 긴 예시는 스킬의 `references/`에 둡니다.
 3. 한국어 사용 안내는 `docs/ko/skills/<스킬명>.md`에 작성하고, 설치 승인이나 실행 범위 같은 규칙을 바꿀 때는 영어 지침과 함께 갱신합니다. README의 해당 분야 표에 작업·스킬·결과를 한 줄 추가하고 한국어 문서를 연결합니다. [도구 카탈로그](docs/tool-catalog.md)에는 라이선스, 의존성 및 공식 근거를 기록합니다.

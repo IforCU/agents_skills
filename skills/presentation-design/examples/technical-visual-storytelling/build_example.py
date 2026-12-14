@@ -81,7 +81,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
-    record = EXAMPLES / "evaluation" / "pilot-results.json"
+    record = EXAMPLES.parents[2] / "docs" / "examples" / "presentation-design" / "evaluation" / "pilot-results.json"
     groups = json.loads(record.read_text(encoding="utf-8"))["groups"]
     before, after = (
         sum(groups[stage][deck]["visible_characters"] for deck in ("technical", "business"))

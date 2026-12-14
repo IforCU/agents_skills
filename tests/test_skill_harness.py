@@ -9,7 +9,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "agent-routing/harness.py"
+SCRIPT = ROOT / "agent-routing/experimental/harness.py"
 
 
 class HarnessTests(unittest.TestCase):

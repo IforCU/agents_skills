@@ -65,4 +65,4 @@
 | Product Showcase | P-13은 저장소의 실제 HTML 뷰어를 캡처했습니다. 상단 버튼과 방향키가 장표를 이동시키는지 확인했습니다. [실행 파일](../business-presentation/slides.html) · [원본 캡처](html-viewer-capture.png) | 기능을 인터페이스 안에서 보여 주고 짧은 설명을 붙인 공개 사례를 참고했습니다. [Apple Newsroom 기능 화면 사례](https://www.apple.com/newsroom/2024/06/introducing-apple-intelligence-for-iphone-ipad-and-mac/) |
 | Data Storytelling | P-15의 2·3·3·7·9권과 요일이 원자료와 일치합니다. 이 5일 예시와 P-02의 2주 집계는 별개의 자료입니다. [요일별 판매](../business-presentation/source.md#패턴-예시용-요일별-판매) | 결론을 담은 제목, 0에서 시작하는 막대, 단위와 값 표기를 적용했습니다. [ONS 차트 문구](https://service-manual.ons.gov.uk/data-visualisation/guidance/chart-text) · [ONS 축 안내](https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines) |
 
-전체 검사 결과와 재현 방법은 [실행 검증 기록](../evaluation/validation.md)에서 확인할 수 있습니다.
+전체 검사 결과와 재현 방법은 [실행 검증 기록](../../../../docs/examples/presentation-design/evaluation/validation.md)에서 확인할 수 있습니다.

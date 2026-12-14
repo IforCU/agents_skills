@@ -6,10 +6,10 @@
 
 여섯 장의 구성 설명만 제공한 검토에서는 지점별 추이 세 장의 공통 축과 배치를 유지했다. 같은 목록으로 구성한 나머지 세 장 중 승인 예외에는 분기, 정책 변경에는 비교표를 제안하고 미결사항은 목록으로 유지했다. 화면과 수치 원본이 없어 가독성과 수치 정확성은 판단하지 않았다.
 
-두 사례는 작업 경로와 판단을 확인한 범위에 한정된다. 실제 화면의 품질 향상이나 토큰 절감 효과는 측정하지 않았다. [패턴 조회 테스트](test_patterns.py)와 [반복 구도 테스트](test_repetition.py)는 스킬 폴더에서 다음 명령으로 기존 테스트와 함께 실행할 수 있다.
+두 사례는 작업 경로와 판단을 확인한 범위에 한정된다. 실제 화면의 품질 향상이나 토큰 절감 효과는 측정하지 않았다. [패턴 조회 테스트](test_patterns.py)와 [반복 구도 테스트](test_repetition.py)는 저장소 루트에서 다음 명령으로 기존 테스트와 함께 실행할 수 있다.
 
 ```text
-python -B -m unittest discover -s examples/evaluation -p "test_*.py"
+python -B -m unittest discover -s docs/examples/presentation-design/evaluation -p "test_*.py"
 ```
 
 ## 디자인 개편 검증
@@ -37,15 +37,17 @@ Windows PowerShell로 두 스킬의 독립 폴더 선택 복사와 동일 내용
 
 ## 8가지 패턴 미리보기 검증
 
-요청한 8가지 패턴은 1280×720 PNG로 저장했다. 전체 갤러리 19장을 Chromium으로 다시 렌더링했고, 내용 검사와 DOM 검사에서 지적 사항이 없었다. 전체 축소판과 변경된 장표의 이미지를 보며 `24권`의 한 줄 표기, Bento Grid의 칸 크기, Split Comparison의 같은 열 너비와 정렬, Process Flow의 화살표, 차트의 0 기준과 주말 강조를 확인했다. 교정 전 예시에서는 숨긴 집계 설명과 색상 대비 문제가 검출됐다. [패턴별 미리보기와 근거 대조표](../pattern-gallery/preview.md)
+요청한 8가지 패턴은 1280×720 PNG로 저장했다. 전체 갤러리 19장을 Chromium으로 다시 렌더링했고, 내용 검사와 DOM 검사에서 지적 사항이 없었다. 전체 축소판과 변경된 장표의 이미지를 보며 `24권`의 한 줄 표기, Bento Grid의 칸 크기, Split Comparison의 같은 열 너비와 정렬, Process Flow의 화살표, 차트의 0 기준과 주말 강조를 확인했다. 교정 전 예시에서는 숨긴 집계 설명과 색상 대비 문제가 검출됐다. [패턴별 미리보기와 근거 대조표](../../../../skills/presentation-design/examples/pattern-gallery/preview.md)
 
-서점 예시의 `24권`은 가상 점포 한 곳의 2주간 판매 완료 기록이다. Data Storytelling의 수~일 판매량 `2·3·3·7·9권`은 별도의 가상 자료로 표시했다. Process Flow의 단계와 방향은 시범 제안의 기록 확인, 발주량 제안, 공급 확인 후 주문 순서와 대조했다. [서점 원자료](../business-presentation/source.md)
+서점 예시의 `24권`은 가상 점포 한 곳의 2주간 판매 완료 기록이다. Data Storytelling의 수~일 판매량 `2·3·3·7·9권`은 별도의 가상 자료로 표시했다. Process Flow의 단계와 방향은 시범 제안의 기록 확인, 발주량 제안, 공급 확인 후 주문 순서와 대조했다. [서점 원자료](../../../../skills/presentation-design/examples/business-presentation/source.md)
 
-Product Showcase는 [서점 발표 HTML](../business-presentation/slides.html)의 처음 1280×520 영역을 직접 캡처했다. 실제 Chromium 입력으로 다음 장표 버튼과 왼쪽·오른쪽 방향키를 각각 눌러 `S-01 → S-02 → S-01 → S-02` 이동을 확인했다. 화면에는 가상 서점 발표가 열려 있고 장표 이동은 실제 뷰어 기능이다. [원본 브라우저 캡처](../pattern-gallery/html-viewer-capture.png)
+Product Showcase는 [서점 발표 HTML](../../../../skills/presentation-design/examples/business-presentation/slides.html)의 처음 1280×520 영역을 직접 캡처했다. 실제 Chromium 입력으로 다음 장표 버튼과 왼쪽·오른쪽 방향키를 각각 눌러 `S-01 → S-02 → S-01 → S-02` 이동을 확인했다. 화면에는 가상 서점 발표가 열려 있고 장표 이동은 실제 뷰어 기능이다. [원본 브라우저 캡처](../../../../skills/presentation-design/examples/pattern-gallery/html-viewer-capture.png)
 
 근거 대조표에는 공개 자료에서 확인한 시각적 위계, 공통 척도, 순서도, 편집 그리드와 차트 표기 원칙을 연결했다. 이 검증의 범위는 설계 원칙과 예시의 일치 여부, 원자료와 장표의 일치 여부, 실제 화면에서 확인한 기능이다.
 
 스킬에 대한 `quick_validate.py`, 네 예시의 명세 검사, 숫자·단위 표기 테스트를 실행했다. 미리보기 페이지의 상대 링크와 PNG 8장을 확인했다.
+
+`quick_validate.py`는 이 저장소에 없는 외부 스킬 작성 도구의 검사기이므로 저장소만으로는 재현할 수 없다. 위 문단의 "네 예시"는 당시 기준이며 현재 예제는 다섯 개다.
 
 ### 재현
 
@@ -72,6 +74,8 @@ python -B scripts/validate_presentation.py layout out/pattern-gallery-review/geo
 
 화면 문자 수는 공백을 뺀 두 발표의 장표 본문과 출처 표기를 합한 값이다. E의 토큰은 첫 생성과 수정 호출의 합이며 입력 토큰에는 캐시 입력이 포함된다. 자동 측정에 드러나지 않는 사실 보존은 별도로 비교했다.
 
+이 표의 A–E 수치는 조건당 한 번 실행한 결과를 그대로 적은 자기 보고 값이며 반복 실행으로 확인하지 않았다.
+
 - 다섯 방식의 원응답에는 두 사례의 핵심 수치, 비교 조건, 주요 한계와 후속 판단이 들어 있었다. B는 서점의 별도 요일별 가상 예시를 2주 판매의 부분집합으로 계산해 근거 범위를 불명확하게 했다. 같은 사례의 전시용 운영 일정을 실제 시범 일정처럼 이어 붙인 부분도 확인했다. 근거 ID의 존재는 이런 오류를 대체 검증하지 않는다.
 - E는 수정 전 795자에서 740자로 줄었다. 실제 이미지를 비교했을 때 ‘토·일요일’ 사이에서 생긴 줄바꿈이 수정됐고 주요 수치와 한계는 유지됐다. E의 초기 출력과 수정 출력 모두 DOM 오류는 없었다. E 결과에서 그림 검수가 정량 레이아웃 점수를 높였다고 해석할 근거는 없다.
 - 주관적 검토에서 A는 문서 순서와 세부 사항을 보존했고 B–E는 결과·비교·의사결정을 서로 다른 표현으로 보여 줬다. 독립 검수는 배포용 서점 예시에 대해 시행했다. 실험 조건의 블라인드 선호도, 사람의 수정 시간, 반복 실행 편차와 과금 금액은 측정하지 않았다. 이 결과로 참조나 추가 모델 호출의 비용 대비 우위를 정할 수 없다.
@@ -79,3 +83,5 @@ python -B scripts/validate_presentation.py layout out/pattern-gallery-review/geo
 ## 재현
 
 [비교 실행 스크립트](run_pilot.py)에 두 원자료와 출력 계약이 있다. 인증된 Codex와 Chromium을 사용할 수 있는 환경에서 같은 모델을 지정한다. 현재 패턴 갤러리에서는 Big Number, Grouped List, Data Storytelling을 참조 PNG로 사용할 수 있다. 표에 기록한 실험은 당시의 Bento Grid를 참조했다. 실행 후 모델 원응답, 토큰 사용량, DOM 측정 파일을 보존하고 사실과 화면을 별도로 검토한다.
+
+당시 참조한 Bento Grid 이미지는 삭제되어 같은 조건으로 재현할 수 없다.

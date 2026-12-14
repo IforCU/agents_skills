@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "skills" / "presentation-design" / "scripts"))
 
 from build_html import render_metric
 from presentation import metric_parts

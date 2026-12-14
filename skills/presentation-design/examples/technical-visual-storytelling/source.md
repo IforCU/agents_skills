@@ -13,7 +13,7 @@
 ## 근거
 
 - **S-01**의 단계는 명세 검사, HTML 생성, DOM 배치 검사, 실제 이미지 검수 순서를 따른다. [제작 및 렌더링](../../references/rendering.md) · [검수 단계](../../references/visual-qa.md)
-- **S-02**는 조건당 한 번 실행한 비교 실험에서 기술·사업 예시 각 4장, 총 8장의 본문과 출처 표기를 합산한다. 초기 측정값은 334자와 461자이며 수정 후 측정값은 308자와 432자다. [비교 실험 기록](../evaluation/validation.md#다섯-가지-생성-방식-비교) · [측정 원본의 `E-initial`과 `E`](../evaluation/pilot-results.json)
+- **S-02**는 조건당 한 번 실행한 비교 실험에서 기술·사업 예시 각 4장, 총 8장의 본문과 출처 표기를 합산한다. 초기 측정값은 334자와 461자이며 수정 후 측정값은 308자와 432자다. [비교 실험 기록](../../../../docs/examples/presentation-design/evaluation/validation.md#다섯-가지-생성-방식-비교) · [측정 원본의 `E-initial`과 `E`](../../../../docs/examples/presentation-design/evaluation/pilot-results.json)
 - **S-03**은 작동이 확인된 실제 HTML 뷰어의 캡처를 사용한다. 화면에 열린 서점 발표의 내용은 가상 사례다. [실행 가능한 발표](../business-presentation/slides.html) · [브라우저 캡처](../pattern-gallery/html-viewer-capture.png)
 
 ## 검증 결과

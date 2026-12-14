@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4] / "skills" / "presentation-design"
 SCRIPT = ROOT / "scripts/patterns.py"
 RULES = json.loads((ROOT / "rules/visual-selection-rules.json").read_text(encoding="utf-8"))
 

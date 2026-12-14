@@ -1,6 +1,6 @@
 # Skill Router 운영 가이드
 
-기본 설치에서는 [공통 선택 지침](../../agent-routing/skills.md)을 메인과 워커에 넣습니다. 각 에이전트가 현재 작업과 등록된 스킬의 설명을 비교합니다. Python 도구는 후보를 좁히고 계획과 증거를 점검할 때만 사용합니다. Hook을 켜지 않아도 선택 지침이 적용됩니다.
+기본 설치에서는 [공통 선택 지침](../../agent-routing/skills.md)을 메인과 워커에 넣습니다. 각 에이전트가 현재 작업과 등록된 스킬의 설명을 비교합니다. Python 도구는 후보를 좁히고 계획과 증거를 점검할 때만 사용합니다. Hook을 켜지 않아도 선택 지침이 적용됩니다. 이 문서의 카탈로그·실행 기록 하네스·Hook·평가기는 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
 
 ## 분석과 설계 결정
 
@@ -18,12 +18,14 @@
 
 ## 후보 탐색과 확장
 
+이 절은 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
+
 Python 3.11 이상, 표준 라이브러리로 실행합니다. 예시는 저장소 루트 기준입니다.
 
 ```sh
-python -B agent-routing/catalog.py skills --purpose design --target slides
-python -B agent-routing/catalog.py skills --target report --target slides
-python -B agent-routing/catalog.py skills --untagged
+python -B agent-routing/experimental/catalog.py skills --purpose design --target slides
+python -B agent-routing/experimental/catalog.py skills --target report --target slides
+python -B agent-routing/experimental/catalog.py skills --untagged
 ```
 
 첫 명령은 발표 설계, 두 번째는 보고서와 발표를 함께 검토할 후보를 찾습니다. 필드 간에는 AND, 반복한 같은 필드에는 OR를 적용합니다. 등록 경로 전체를 읽는 대신 하나의 스킬 루트에서 각 파일의 앞부분만 검사합니다. 관리 중인 스킬에서 다음 형식을 사용합니다.
@@ -48,17 +50,19 @@ metadata:
 
 ## 선택형 실행 기록
 
-[harness.py](../../agent-routing/harness.py)는 로컬 SQLite에 계획과 이력을 저장합니다. Hook 없이도 실행할 수 있습니다. 아래는 명령 형식을 보이는 예로, TASK는 start가 출력한 식별자로 바꾸고 실제 절차를 수행한 뒤에만 해당 상태를 기록합니다.
+이 절은 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
+
+[harness.py](../../agent-routing/experimental/harness.py)는 로컬 SQLite에 계획과 이력을 저장합니다. Hook 없이도 실행할 수 있습니다. 아래는 명령 형식을 보이는 예로, TASK는 start가 출력한 식별자로 바꾸고 실제 절차를 수행한 뒤에만 해당 상태를 기록합니다.
 
 ```sh
-python -I -B agent-routing/harness.py start
-python -I -B agent-routing/harness.py select TASK marp --policy mandatory --stage export --output deck.pdf --check "원고와 페이지 수 및 한글 표시 대조" --artifact deck.pdf
-python -I -B agent-routing/harness.py load TASK marp skills/marp/SKILL.md
-python -I -B agent-routing/harness.py check TASK --phase pre --require marp
-python -I -B agent-routing/harness.py record TASK marp Applied --evidence "변환 로그의 실행 ID"
-python -I -B agent-routing/harness.py record TASK marp Verified --evidence "검수 기록의 페이지별 판정 위치"
-python -I -B agent-routing/harness.py check TASK --require marp
-python -I -B agent-routing/harness.py show TASK
+python -I -B agent-routing/experimental/harness.py start
+python -I -B agent-routing/experimental/harness.py select TASK marp --policy mandatory --stage export --output deck.pdf --check "원고와 페이지 수 및 한글 표시 대조" --artifact deck.pdf
+python -I -B agent-routing/experimental/harness.py load TASK marp skills/marp/SKILL.md
+python -I -B agent-routing/experimental/harness.py check TASK --phase pre --require marp
+python -I -B agent-routing/experimental/harness.py record TASK marp Applied --evidence "변환 로그의 실행 ID"
+python -I -B agent-routing/experimental/harness.py record TASK marp Verified --evidence "검수 기록의 페이지별 판정 위치"
+python -I -B agent-routing/experimental/harness.py check TASK --require marp
+python -I -B agent-routing/experimental/harness.py show TASK
 ```
 
 - `select`는 필수·조건부·선택 중 하나와 단계, 결과물, 기준을 등록합니다. 단계가 바뀌면 필요한 스킬을 추가합니다. 참조는 부모 스킬의 근거에 남깁니다. 한 작업 ID 안에서는 같은 이름을 한 번만 선택합니다.
@@ -70,11 +74,13 @@ python -I -B agent-routing/harness.py show TASK
 
 ## Hook 설치와 한계
 
+이 절은 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
+
 기본 설치에서는 Hook을 등록하지 않습니다. 다음 명령은 현재 Python과 스크립트의 절대 경로가 담긴 설정 조각만 출력합니다.
 
 ```sh
-python -I -B agent-routing/harness.py config codex
-python -I -B agent-routing/harness.py config claude
+python -I -B agent-routing/experimental/harness.py config codex
+python -I -B agent-routing/experimental/harness.py config claude
 ```
 
 신뢰하는 고정 경로에서 생성합니다. 프로젝트별로 Codex는 `.codex/hooks.json`, Claude Code는 `.claude/settings.local.json`의 기존 `hooks` 객체에 이벤트별 배열 항목을 병합합니다. 사용자 전역으로 선택할 때는 각각 `~/.codex/hooks.json`, `~/.claude/settings.json`을 사용합니다. 기존 설정을 덮어쓰지 않습니다. 관리 정책과 신뢰 검토를 확인하고 새 세션에서 `/hooks`로 점검합니다. 해제할 때는 추가한 명령 항목만 제거합니다. Windows에서 Python 실행 파일 경로에 공백이 있으면 설정 생성을 거부합니다. 스크립트 경로의 공백과 한글은 허용합니다.
@@ -92,14 +98,16 @@ Codex는 세션과 턴, Claude는 세션의 마지막 요청을 키로 사용합
 
 ## 효과 측정
 
-정답은 작업 전에 [사례 파일](../../agent-routing/cases.json)에 고정합니다. [평가기](../../agent-routing/evaluate.py)는 두 집단에서 동일 사례별 실행 횟수, 중복, 필수·허용 목록, 판정 ID와 측정값 형식을 확인합니다.
+이 절은 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
+
+정답은 작업 전에 [사례 파일](../../agent-routing/experimental/cases.json)에 고정합니다. [평가기](../../agent-routing/experimental/evaluate.py)는 두 집단에서 동일 사례별 실행 횟수, 중복, 필수·허용 목록, 판정 ID와 측정값 형식을 확인합니다.
 
 ```sh
-python -B agent-routing/evaluate.py agent-routing/cases.json agent-routing/pilot/before.json agent-routing/pilot/after.json
+python -B agent-routing/experimental/evaluate.py agent-routing/experimental/cases.json agent-routing/experimental/pilot/before.json agent-routing/experimental/pilot/after.json
 python -B -m unittest discover -s tests
 ```
 
-실제 비교에서는 같은 입력 자료와 초기 상태, 버전·모델·권한과 비용 기준을 사용합니다. 반복 순서를 섞고 새 세션을 사용합니다. [기존 방식](../../agent-routing/pilot/before.json)과 [변경 방식](../../agent-routing/pilot/after.json)의 JSON 구조에 맞춰 사례별 `loaded`에는 상세 지침을 확인한 고유 이름만 넣습니다. 워커와 메인의 중복은 사례 내 한 번으로 셉니다. `checks`, `success`, `rework`는 별도 평가자가 증적에 따라 true·false·null로 판정합니다. 근거와 판정자를 별도로 보존합니다.
+실제 비교에서는 같은 입력 자료와 초기 상태, 버전·모델·권한과 비용 기준을 사용합니다. 반복 순서를 섞고 새 세션을 사용합니다. [기존 방식](../../agent-routing/experimental/pilot/before.json)과 [변경 방식](../../agent-routing/experimental/pilot/after.json)의 JSON 구조에 맞춰 사례별 `loaded`에는 상세 지침을 확인한 고유 이름만 넣습니다. 워커와 메인의 중복은 사례 내 한 번으로 셉니다. `checks`, `success`, `rework`는 별도 평가자가 증적에 따라 true·false·null로 판정합니다. 근거와 판정자를 별도로 보존합니다.
 
 | 체크 ID | 판정 기준 |
 | --- | --- |

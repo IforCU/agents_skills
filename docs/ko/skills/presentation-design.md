@@ -38,7 +38,7 @@ python -B scripts/patterns.py process_flow architecture_diagram
 
 ## 등록과 실행
 
-대상 프로젝트에서 저장소의 설치 스크립트를 실행합니다. 선택 등록은 발표 설계 스킬 폴더와 참조·예시·스크립트를 함께 복사합니다.
+대상 프로젝트에서 저장소의 설치 스크립트를 실행합니다. 선택 등록은 발표 설계 스킬 폴더와 참조·예시·스크립트를 함께 복사합니다. PDF·PPTX 산출물과 평가 자료는 설치 대상이 아니라 저장소의 `docs/examples/presentation-design`에 있습니다.
 
 ```powershell
 & 'C:\path\to\agent-skills\install-skills.ps1' -Skill presentation-design
@@ -59,8 +59,8 @@ HTML 제작에는 Python 3.10 이상, 실제 렌더링에는 설치된 Chromium�
 ## 예시와 근거
 
 - [8가지 장표 패턴 미리보기와 근거 검증](../../../skills/presentation-design/examples/pattern-gallery/preview.md)
-- [기술 브리핑 예시](../../../skills/presentation-design/examples/technical-briefing/slides.html) · [PDF](../../../skills/presentation-design/examples/technical-briefing/slides.pdf) · [편집 가능한 PPTX](../../../skills/presentation-design/examples/technical-briefing/slides.pptx)
-- [연구 발표 예시](../../../skills/presentation-design/examples/research-presentation/slides.html) · [PDF](../../../skills/presentation-design/examples/research-presentation/slides.pdf) · [편집 가능한 PPTX](../../../skills/presentation-design/examples/research-presentation/slides.pptx)
-- [지역 서점 사업 제안](../../../skills/presentation-design/examples/business-presentation/slides.html) · [PDF](../../../skills/presentation-design/examples/business-presentation/slides.pdf)
+- [기술 브리핑 예시](../../../skills/presentation-design/examples/technical-briefing/slides.html) · [PDF](../../examples/presentation-design/technical-briefing/slides.pdf) · [편집 가능한 PPTX](../../examples/presentation-design/technical-briefing/slides.pptx)
+- [연구 발표 예시](../../../skills/presentation-design/examples/research-presentation/slides.html) · [PDF](../../examples/presentation-design/research-presentation/slides.pdf) · [편집 가능한 PPTX](../../examples/presentation-design/research-presentation/slides.pptx)
+- [지역 서점 사업 제안](../../../skills/presentation-design/examples/business-presentation/slides.html) · [PDF](../../examples/presentation-design/business-presentation/slides.pdf)
 - [패턴별 실제 장표와 수정 사례](../../../skills/presentation-design/references/reference-index.md)
-- [설계 원칙과 도구 조사](../../../skills/presentation-design/references/research.md) · [검증 결과](../../../skills/presentation-design/examples/evaluation/validation.md)
+- [설계 원칙과 도구 조사](../../../skills/presentation-design/references/research.md) · [검증 결과](../../examples/presentation-design/evaluation/validation.md)

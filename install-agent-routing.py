@@ -31,6 +31,13 @@ EFFORTS = {
     "codex": {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
     "claude": {"low", "medium", "high", "xhigh", "max"},
 }
+SHARED = (("{{CORE_BEHAVIORAL_POLICY}}", "behavior.md"), ("{{SKILL_ROUTER}}", "skills.md"))
+# Claude Code loads the user CLAUDE.md into custom subagents, so their bodies point to it
+# instead of repeating the shared sections. Codex keeps them until subagent loading of
+# AGENTS.md is documented.
+INHERITED = {
+    "claude": "공통 행동 원칙과 Skill Router는 함께 로드되는 사용자 지침(CLAUDE.md)의 내용을 따른다.",
+}
 
 
 class RoutingError(Exception):
@@ -47,7 +54,7 @@ class File:
 class Change:
     path: Path
     before: File | None
-    after: bytes
+    after: bytes | None  # None removes the file.
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,8 @@ class Plan:
     instruction: Path
     models: dict[str, dict[str, str]]
     changes: list[Change]
+    update_reasons: list[str]
+    notes: list[str]
 
 
 def digest(data: bytes) -> str:
@@ -145,23 +154,27 @@ def worker_name(runtime: str, role: str) -> str:
     return f"{role}_worker" if runtime == "codex" else f"{role}-worker"
 
 
-def read_template(name: str) -> str:
+def read_template(name: str, *, inherited: str | None = None) -> str:
+    """Fill the shared sections, or replace them with a pointer to inherited guidance."""
     path = SOURCE / name
     template = path.read_text(encoding="utf-8").strip()
-    for token, filename in (("{{CORE_BEHAVIORAL_POLICY}}", "behavior.md"),
-                            ("{{SKILL_ROUTER}}", "skills.md")):
+    for index, (token, filename) in enumerate(SHARED):
         source = SOURCE / filename
         content = source.read_text(encoding="utf-8").strip()
         if not content:
             raise RoutingError(f"공통 지침이 비어 있습니다. {source}")
         if template.count(token) != 1:
             raise RoutingError(f"{token} 토큰이 정확히 하나 필요합니다. {path}")
+        if inherited is not None:
+            content = inherited if index == 0 else ""
         template = template.replace(token, content)
+    if inherited is not None:
+        template = re.sub(r"\n{3,}", "\n\n", template)
     return template
 
 
 def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:
-    template = read_template("worker.md")
+    template = read_template("worker.md", inherited=INHERITED.get(runtime))
     workers = {}
     for role, description in WORKERS.items():
         name = worker_name(runtime, role)
@@ -226,6 +239,30 @@ def merge_policy(data: bytes, parts: tuple, policy: bytes) -> bytes:
     return before + policy + newline
 
 
+def remove_policy(data: bytes, parts: tuple) -> bytes | None:
+    """Remove the managed block and the separators merge_policy added; None if nothing remains."""
+    before, _, after = parts
+    newline = b"\r\n" if b"\r\n" in data else b"\n"
+    after = after.removeprefix(newline)
+    if after.strip():
+        result = before + after
+    else:
+        body = before.rstrip(b"\r\n")
+        result = body + newline if body.removeprefix(BOM_UTF8) else body
+    return result if result.removeprefix(BOM_UTF8).strip() else None
+
+
+def classify(data: bytes | None, desired: bytes, recorded: str | None) -> str:
+    """current: equals this version; recorded: equals the installed version; modified: neither."""
+    if data is None:
+        return "missing"
+    if data == desired:
+        return "current"
+    if recorded is not None and digest(data) == recorded:
+        return "recorded"
+    return "modified"
+
+
 def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], workers: dict) -> dict:
     state = read_json(data, path)
     expected = {"policy", *(worker.as_posix() for worker in workers)}
@@ -238,7 +275,8 @@ def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], work
     return state
 
 
-def plan_target(runtime: str, root: Path, defaults: dict) -> Plan:
+def plan_target(runtime: str, root: Path, defaults: dict, *,
+                force: bool = False, uninstall: bool = False) -> Plan:
     models = load_models(runtime, root, defaults)
     workers = render_workers(runtime, models)
     policy = render_policy(runtime)
@@ -251,38 +289,55 @@ def plan_target(runtime: str, root: Path, defaults: dict) -> Plan:
     state = validate_state(current[STATE].data, root / STATE, instructions, workers) if current[STATE] else None
     previous = Path(state["instruction"]) if state else None
     hashes = state["hashes"] if state else {}
-    desired = dict(workers)
+    desired: dict[Path, bytes | None] = {}
+    update_reasons: list[str] = []
+    notes: list[str] = []
 
+    def modified(message: str) -> None:
+        if not force:
+            option = "--uninstall --force" if uninstall else "--update --force"
+            raise RoutingError(f"{message} 백업 후 저장소 버전으로 처리하려면 {option}를 사용하세요.")
+        notes.append(f"백업 후 {'제거' if uninstall else '교체'}  {message}")
+
+    if previous is not None and previous != active and not uninstall:
+        update_reasons.append(f"활성 지침 파일이 {previous}에서 {active}(으)로 바뀌어 현재 정책이 적용되지 않습니다. "
+                              f"정책을 {active}(으)로 옮깁니다.")
     for path in instructions:
         data = current[path].data if current[path] else b""
         parts = split_policy(data, root / path)
-        prefix, block, suffix = parts
-        if path == previous:
-            if block is None or digest(block.replace(b"\r\n", b"\n")) != hashes["policy"]:
-                raise RoutingError(f"설치된 정책이 수동으로 변경되었거나 누락되었습니다. {root / path}")
-            if path != active:
-                desired[path] = prefix + suffix
-        elif block is not None:
-            raise RoutingError(f"설치 기록과 일치하지 않는 위임 정책이 있습니다. {root / path}")
-        if path == active:
+        block = parts[1]
+        recorded = hashes.get("policy") if path == previous else None
+        normalized = block.replace(b"\r\n", b"\n") if block is not None else None
+        if classify(normalized, policy, recorded) == "modified":
+            modified(f"관리 구간이 수동으로 변경되었거나 설치 기록과 다릅니다. {root / path}")
+        if path == active and not uninstall:
+            if block is None and path == previous:
+                update_reasons.append(f"설치된 정책 구간이 없어 다시 넣습니다. {root / path}")
             desired[path] = merge_policy(data, parts, policy)
+        elif block is not None:
+            desired[path] = remove_policy(data, parts)
 
-    for path in workers:
+    for path, data in workers.items():
         installed = current[path]
-        if state:
-            if installed is None or digest(installed.data) != hashes[path.as_posix()]:
-                raise RoutingError(f"설치된 워커가 수동으로 변경되었거나 누락되었습니다. {root / path}")
-        elif installed is not None:
-            raise RoutingError(f"기존 워커 파일과 충돌합니다. {root / path}")
+        kind = classify(installed.data if installed else None, data, hashes.get(path.as_posix()))
+        if kind == "missing":
+            if state and not uninstall:
+                update_reasons.append(f"설치된 워커가 없어 다시 만듭니다. {root / path}")
+        elif kind == "modified":
+            modified(f"워커 파일이 수동으로 변경되었거나 설치 기록과 다릅니다. {root / path}")
+        if not uninstall:
+            desired[path] = data
+        elif kind != "missing":
+            desired[path] = None
 
-    desired[STATE] = json_bytes({
+    desired[STATE] = None if uninstall else json_bytes({
         "version": 1,
         "instruction": active.name,
         "hashes": {"policy": digest(policy), **{path.as_posix(): digest(data) for path, data in workers.items()}},
     })
     changes = [Change(path, current[path], data) for path, data in desired.items()
-               if current[path] is None or current[path].data != data]
-    return Plan(runtime, root, active, models, changes)
+               if (current[path].data if current[path] else None) != data]
+    return Plan(runtime, root, active, models, changes, update_reasons, notes)
 
 
 def replace_file(root: Path, path: Path, data: bytes, mode: int) -> None:
@@ -326,7 +381,8 @@ def backup(plan: Plan) -> Path:
         if change.before is not None:
             replace_file(directory, change.path, change.before.data, 0o600)
             before_hash = digest(change.before.data)
-        entries.append({"path": change.path.as_posix(), "before": before_hash, "after": digest(change.after)})
+        after_hash = digest(change.after) if change.after is not None else None
+        entries.append({"path": change.path.as_posix(), "before": before_hash, "after": after_hash})
     replace_file(directory, Path("manifest.json"), json_bytes(entries), 0o600)
     return directory
 
@@ -341,14 +397,17 @@ def apply_plans(plans: list[Plan]) -> None:
             for change in plan.changes:
                 if read_file(plan.root, change.path) != change.before:
                     raise RoutingError(f"설치 검토 중 파일이 변경되었습니다. {plan.root / change.path}")
-                mode = change.before.mode if change.before else 0o600
-                replace_file(plan.root, change.path, change.after, mode)
+                if change.after is None:
+                    (plan.root / change.path).unlink()
+                else:
+                    mode = change.before.mode if change.before else 0o600
+                    replace_file(plan.root, change.path, change.after, mode)
                 applied.append((plan.root, change))
     except BaseException:
         for root, change in reversed(applied):
             try:
                 current = read_file(root, change.path)
-                if current is None or current.data != change.after:
+                if (current is not None) if change.after is None else (current is None or current.data != change.after):
                     raise RoutingError("설치 후 다른 변경이 감지되었습니다.")
                 if change.before is None:
                     (root / change.path).unlink()
@@ -368,24 +427,34 @@ def launch_command(plan: Plan) -> str:
     return f"claude --model {quoted} --effort {effort}"
 
 
-def report(plan: Plan, *, preview: bool) -> None:
+def report(plan: Plan, *, preview: bool, uninstall: bool = False) -> None:
     print(f"[{plan.runtime}] 지침 {plan.root / plan.instruction}")
-    for role, config in plan.models.items():
-        label = "메인" if role == "main" else worker_name(plan.runtime, role)
-        print(f"  {label}  {config['model']} / {config['effort']}")
+    if not uninstall:
+        for role, config in plan.models.items():
+            label = "메인" if role == "main" else worker_name(plan.runtime, role)
+            print(f"  {label}  {config['model']} / {config['effort']}")
+    for reason in plan.update_reasons:
+        print(f"  확인 필요  {reason}")
+    for note in plan.notes:
+        print(f"  {note}")
     for change in plan.changes:
-        action = "생성" if change.before is None else "갱신"
+        action = "생성" if change.before is None else "삭제" if change.after is None else "갱신"
         print(f"  {action}{' 예정' if preview else ' 완료'}  {plan.root / change.path}")
     if not plan.changes:
-        print("  설치 파일이 현재 설정과 일치합니다.")
-    print(f"  새 세션 명령  {launch_command(plan)}")
+        print("  제거할 설치 항목이 없습니다." if uninstall else "  설치 파일이 현재 설정과 일치합니다.")
+    if not uninstall:
+        print(f"  새 세션 명령  {launch_command(plan)}")
 
 
 def verify_update_permission(plans: list[Plan], update: bool) -> None:
-    if not update:
-        for plan in plans:
-            if any(change.path == STATE and change.before is not None for change in plan.changes):
-                raise RoutingError(f"설치된 정책 또는 워커가 달라졌습니다. --update로 적용하세요. {plan.root}")
+    if update:
+        return
+    for plan in plans:
+        reasons = list(plan.update_reasons)
+        if not reasons and any(change.path == STATE and change.before is not None for change in plan.changes):
+            reasons.append("설치된 정책 또는 워커가 저장소 버전과 다릅니다.")
+        if reasons:
+            raise RoutingError(f"{' '.join(reasons)} --update로 적용하세요. {plan.root}")
 
 
 def run(args: argparse.Namespace) -> int:
@@ -395,25 +464,27 @@ def run(args: argparse.Namespace) -> int:
         raise RoutingError("Codex와 Claude Code의 사용자 설정 폴더를 각각 지정하세요.")
     defaults_path = SOURCE / "models.json"
     defaults = read_json(defaults_path.read_bytes(), defaults_path)
-    plans = [plan_target(runtime, roots[runtime], defaults) for runtime in targets]
+    options = {"force": args.force, "uninstall": args.uninstall}
+    plans = [plan_target(runtime, roots[runtime], defaults, **options) for runtime in targets]
+    permitted = args.update or args.uninstall
 
     pending = any(plan.changes for plan in plans)
     if args.check or args.dry_run or not pending:
         for plan in plans:
-            report(plan, preview=True)
+            report(plan, preview=True, uninstall=args.uninstall)
         if args.dry_run:
-            verify_update_permission(plans, args.update)
+            verify_update_permission(plans, permitted)
         return int(args.check and pending)
 
-    verify_update_permission(plans, args.update)
+    verify_update_permission(plans, permitted)
     with ExitStack() as locks:
         for root in sorted(roots.values()):
             locks.enter_context(install_lock(root))
-        plans = [plan_target(runtime, roots[runtime], defaults) for runtime in targets]
-        verify_update_permission(plans, args.update)
+        plans = [plan_target(runtime, roots[runtime], defaults, **options) for runtime in targets]
+        verify_update_permission(plans, permitted)
         apply_plans(plans)
     for plan in plans:
-        report(plan, preview=False)
+        report(plan, preview=False, uninstall=args.uninstall)
     return 0
 
 
@@ -423,9 +494,17 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="설치 예정 작업 확인")
     parser.add_argument("--update", action="store_true", help="기존 관리 항목의 새 버전 적용")
     parser.add_argument("--check", action="store_true", help="설치 파일과 현재 설정의 일치 여부 확인")
+    parser.add_argument("--uninstall", action="store_true",
+                        help="관리 구간, 워커, 설치 기록 제거 (models.local.json과 백업은 유지)")
+    parser.add_argument("--force", action="store_true",
+                        help="--update 또는 --uninstall과 함께 사용, 수동 변경된 관리 항목도 백업 후 교체·제거")
     args = parser.parse_args()
-    if args.check and (args.update or args.dry_run):
-        parser.error("--check는 --update 또는 --dry-run과 함께 사용할 수 없습니다.")
+    if args.check and (args.update or args.dry_run or args.uninstall or args.force):
+        parser.error("--check는 다른 실행 옵션과 함께 사용할 수 없습니다.")
+    if args.uninstall and args.update:
+        parser.error("--uninstall과 --update는 함께 사용할 수 없습니다.")
+    if args.force and not (args.update or args.uninstall):
+        parser.error("--force는 --update 또는 --uninstall과 함께 사용합니다.")
     try:
         return run(args)
     except (OSError, RoutingError, RuntimeError) as error:

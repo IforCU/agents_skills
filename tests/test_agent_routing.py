@@ -98,10 +98,16 @@ class AgentRoutingTest(unittest.TestCase):
 
         def assert_behavior(expected):
             installed = prompts()
-            for prompt in installed:
+            # Main guidance and Codex workers carry the policy once. Claude workers load the
+            # user CLAUDE.md, so they point to it instead of repeating the shared sections.
+            for prompt in installed[:4]:
                 self.assertEqual(prompt.count(expected), 1)
+            for worker in installed[4:]:
+                self.assertNotIn(expected, worker)
+                self.assertIn("사용자 지침(CLAUDE.md)", worker)
             for worker in installed[2:]:
                 self.assertNotIn("## 하위 에이전트 작업 배정", worker)
+                self.assertIn("메인 전용이므로 적용하지 않고", worker)
 
         self.command()
         assert_behavior(behavior)
@@ -156,9 +162,10 @@ class AgentRoutingTest(unittest.TestCase):
         for role in ("standard", "light"):
             prompts.append(tomllib.loads((self.codex / f"agents/{role}_worker.toml")
                                          .read_text(encoding="utf-8"))["developer_instructions"])
-            prompts.append((self.claude / f"agents/{role}-worker.md").read_text(encoding="utf-8"))
         for prompt in prompts:
             self.assertEqual(prompt.count(policy), 1)
+        for role in ("standard", "light"):
+            self.assertNotIn(policy, (self.claude / f"agents/{role}-worker.md").read_text(encoding="utf-8"))
         for path in (self.codex / "hooks.json", self.claude / "settings.json"):
             self.assertFalse(path.exists())
         with (source / "worker.md").open("a", encoding="utf-8") as stream:
@@ -172,10 +179,11 @@ class AgentRoutingTest(unittest.TestCase):
         guidance.write_bytes(b"# Personal rules\r\n")
         self.command("--target", "codex")
         override.write_bytes(b"\xef\xbb\xbf# Override\r\nKeep this line.")
-        self.command("--check", "--target", "codex", expected=1)
+        self.assertIn("AGENTS.override.md", self.command("--check", "--target", "codex", expected=1))
+        self.assertIn("활성 지침 파일", self.command("--target", "codex", expected=1))
         self.command("--update", "--target", "codex")
-        self.assertNotIn(b"agent-routing:begin", guidance.read_bytes())
-        self.assertTrue(guidance.read_bytes().startswith(b"# Personal rules\r\n"))
+        # Moving the policy leaves the user's file exactly as it was before installation.
+        self.assertEqual(guidance.read_bytes(), b"# Personal rules\r\n")
         self.assertTrue(override.read_bytes().startswith(b"\xef\xbb\xbf# Override\r\nKeep this line.\r\n\r\n"))
         backups = list(self.codex.glob("agent-routing/backups/*/AGENTS.override.md"))
         self.assertEqual([backup.read_bytes() for backup in backups], [b"\xef\xbb\xbf# Override\r\nKeep this line."])
@@ -274,6 +282,87 @@ class AgentRoutingTest(unittest.TestCase):
         self.assertFalse((self.codex / "agent-routing/installed.json").exists())
         self.assertFalse((self.claude / "CLAUDE.md").exists())
         self.assertTrue(list(self.codex.glob("agent-routing/backups/*/manifest.json")))
+
+    def test_removed_override_policy_is_restored_with_update(self):
+        self.codex.mkdir()
+        guidance = self.codex / "AGENTS.md"
+        override = self.codex / "AGENTS.override.md"
+        guidance.write_bytes(b"user rule A\n")
+        self.command("--target", "codex")
+        override.write_bytes(b"override rule\n")
+        self.command("--update", "--target", "codex")
+        self.assertEqual(guidance.read_bytes(), b"user rule A\n")
+        override.unlink()
+        self.assertIn("활성 지침 파일", self.command("--target", "codex", expected=1))
+        self.assertIn("확인 필요", self.command("--check", "--target", "codex", expected=1))
+        self.command("--update", "--target", "codex")
+        self.command("--check", "--target", "codex")
+        self.assertIn(b"<!-- agent-routing:begin -->", guidance.read_bytes())
+        self.assertTrue(guidance.read_bytes().startswith(b"user rule A\n\n"))
+
+    def test_missing_records_adopt_identical_files_but_not_different_ones(self):
+        self.command()
+        for root in (self.codex, self.claude):
+            (root / "agent-routing/installed.json").unlink()
+        self.command("--check", expected=1)
+        self.command()
+        self.command("--check")
+        self.assertTrue((self.claude / "agent-routing/installed.json").exists())
+        (self.claude / "agent-routing/installed.json").unlink()
+        worker = self.claude / "agents/standard-worker.md"
+        worker.write_bytes(worker.read_bytes() + b"\nlocal note\n")
+        self.assertIn("--update --force", self.command("--target", "claude", expected=1))
+        self.assertFalse((self.claude / "agent-routing/installed.json").exists())
+
+    def test_modified_items_are_replaced_only_with_force(self):
+        self.command()
+        worker = self.claude / "agents/light-worker.md"
+        guidance = self.claude / "CLAUDE.md"
+        original_worker, original_guidance = worker.read_bytes(), guidance.read_bytes()
+        edited_worker = original_worker.replace(b"description:", b"description: \"edited\"\nold_description:", 1)
+        worker.write_bytes(edited_worker)
+        edited_guidance = original_guidance.replace(b"## Core Behavioral Policy", b"## Core Behavioral Policy (edited)", 1)
+        self.assertNotEqual(edited_guidance, original_guidance)
+        guidance.write_bytes(edited_guidance)
+        self.assertIn("--update --force", self.command("--update", expected=1))
+        self.command("--force", expected=2)
+        self.command("--update", "--force", "--dry-run")
+        self.assertEqual(worker.read_bytes(), edited_worker)
+        output = self.command("--update", "--force")
+        self.assertIn("백업 후 교체", output)
+        self.assertEqual(worker.read_bytes(), original_worker)
+        self.assertEqual(guidance.read_bytes(), original_guidance)
+        self.command("--check")
+        backups = list(self.claude.glob("agent-routing/backups/*/agents/light-worker.md"))
+        self.assertEqual([backup.read_bytes() for backup in backups], [edited_worker])
+
+    def test_uninstall_removes_only_managed_items(self):
+        self.codex.mkdir()
+        (self.codex / "AGENTS.md").write_bytes(b"# Personal rules\r\nKeep me.\r\n")
+        self.write_overrides(self.claude, {"light": {"effort": "medium"}})
+        self.command()
+        with (self.codex / "AGENTS.md").open("ab") as stream:
+            stream.write(b"Added after install.\r\n")
+        self.command("--uninstall", "--update", expected=2)
+        before = {p: p.read_bytes() for root in (self.codex, self.claude) for p in root.rglob("*") if p.is_file()}
+        self.assertIn("삭제 예정", self.command("--uninstall", "--dry-run"))
+        self.assertEqual(before, {p: p.read_bytes() for root in (self.codex, self.claude)
+                                  for p in root.rglob("*") if p.is_file()})
+        self.command("--uninstall")
+        self.assertEqual((self.codex / "AGENTS.md").read_bytes(),
+                         b"# Personal rules\r\nKeep me.\r\n\r\nAdded after install.\r\n")
+        self.assertFalse((self.claude / "CLAUDE.md").exists())
+        for root in (self.codex, self.claude):
+            self.assertEqual(list((root / "agents").iterdir()), [])
+            self.assertFalse((root / "agent-routing/installed.json").exists())
+        self.assertTrue((self.claude / "agent-routing/models.local.json").exists())
+        self.assertIn("제거할 설치 항목이 없습니다", self.command("--uninstall"))
+        self.command()
+        worker = self.codex / "agents/light_worker.toml"
+        worker.write_bytes(worker.read_bytes() + b"\n# edited\n")
+        self.assertIn("--uninstall --force", self.command("--uninstall", expected=1))
+        self.command("--uninstall", "--force")
+        self.assertFalse(worker.exists())
 
 
 if __name__ == "__main__":
