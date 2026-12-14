@@ -88,6 +88,7 @@
 | --- | --- | --- |
 | 소스 코드에서 승인된 규칙에 해당하는 결함 후보를 찾는다 | [Semgrep CE](docs/ko/skills/semgrep.md) | 검토할 규칙 ID, 파일, 줄 번호 |
 | 로컬 프로젝트 의존성에서 알려진 취약점이 있는지 점검한다 | [Trivy](docs/ko/skills/trivy.md) | 패키지별 검출 항목, 설치 버전, 수정 버전 |
+| 잠금 파일이나 SBOM의 의존성에서 OSV 기준 알려진 취약점이 있는지 점검한다 | [OSV-Scanner](docs/ko/skills/osv-scanner.md) | 패키지별 검출 항목, 설치 버전, 수정 버전, OSV ID |
 | Git 작업 트리에 토큰이나 키를 실수로 넣었는지 점검한다 | [Gitleaks](docs/ko/skills/gitleaks.md) | 원문을 가린 자격 증명 노출 후보와 위치 |
 
 ### 네트워크와 성능 측정
@@ -106,6 +107,7 @@
 | 모듈 간 의존 관계를 노드와 연결선으로 그린다 | [Graphviz](docs/ko/skills/graphviz.md) | 방향과 배치를 지정한 그래프 |
 | 클래스나 컴포넌트 구조를 UML 형식으로 표현한다 | [PlantUML](docs/ko/skills/plantuml.md) | UML 클래스·시퀀스·컴포넌트 도식 |
 | 알고리즘이나 데이터 흐름의 변화를 움직임으로 설명한다 | [Manim](docs/ko/skills/manim.md) | 장면별 애니메이션과 기술 설명 MP4 |
+| HTML·CSS로 모션 그래픽이나 타이틀 카드, 자막·오버레이가 있는 짧은 영상을 만든다 | [HyperFrames](docs/ko/skills/hyperframes.md) | 로컬에서 렌더링한 MP4 등 영상과 ffprobe 검증 결과 |
 | 보고서·데이터로 발표를 설계하거나 완성 장표를 검수한다 | [presentation-design](docs/ko/skills/presentation-design.md) | 출처가 연결된 장표, HTML 기본 출력과 요청 형식, 렌더링 검수 결과 · [8가지 장표 미리보기](skills/presentation-design/examples/pattern-gallery/preview.md) |
 | Markdown으로 작성한 기술 설명을 발표 슬라이드로 내보낸다 | [Marp](docs/ko/skills/marp.md) | HTML·PDF·PPTX 발표자료 |
 
