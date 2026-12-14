@@ -1,5 +1,17 @@
 # 발표 디자인 참조 색인
 
+표현 방식을 정한 뒤 구현에서 막힌 부분과 직접 관련된 예시만 연다. 예시의 수치나 구성 요소는 새 장표의 근거로 사용할 수 없다.
+
+| 확인할 문제 | 해당 예시 |
+| --- | --- |
+| 하나의 산출물이 두 검사로 분기하는 위치 | [데이터 파이프라인](../examples/technical-visual-storytelling/previews/data-pipeline.png) |
+| 두 측정값의 차이를 실제 막대에 연결하는 방법 | [주석형 분석 차트](../examples/technical-visual-storytelling/previews/annotated-chart.png) |
+| 확대 영역과 원래 화면의 위치를 함께 보여주는 방법 | [확대 주석](../examples/technical-visual-storytelling/previews/zoom-in-callout.png) |
+
+[기술 예시의 원자료와 검증 기준](../examples/technical-visual-storytelling/source.md) · [완성 장표](../examples/technical-visual-storytelling/slides.html)
+
+## 패턴별 미리보기
+
 발표 원고와 도식은 이 스킬용 가상 서점 자료를 바탕으로 작성했다. Product Showcase는 실제 HTML 발표 뷰어를 캡처했고 Annotated Screenshot은 가상 발주 도구의 시안을 사용했다. [조사 기록](research.md)
 
 [8가지 장표의 개별 미리보기와 근거 검증](../examples/pattern-gallery/preview.md)

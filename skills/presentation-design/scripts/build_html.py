@@ -9,7 +9,7 @@ from pathlib import Path
 
 from presentation import (
     SKILL, asset_path, graph_links, graph_node_width, graph_positions, is_linear_flow, is_title_cover,
-    metric_parts, read_json, slide_layout, validate_deck,
+    metric_parts, print_warnings, read_json, slide_layout, validate_deck,
 )
 
 TEMPLATES = SKILL / "assets" / "layout-templates"
@@ -302,6 +302,7 @@ def main():
             output.write(page)
     except (ValueError, OSError) as error:
         parser.exit(1, f"{error}\n")
+    print_warnings(result)
     print(args.out)
 
 

@@ -1,4 +1,5 @@
 {
+  "repeated_composition_threshold": 3,
   "revision_limit": 2,
   "status": [
     "pass",

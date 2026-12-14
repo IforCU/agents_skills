@@ -3,6 +3,7 @@
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -27,6 +28,12 @@ def finding(severity, code, at, message):
 def report(stage, findings, **details):
     has_errors = any(item["severity"] == "error" for item in findings)
     return {"stage": stage, "status": "fail" if has_errors else "pass", "findings": findings, **details}
+
+
+def print_warnings(result):
+    for item in result["findings"]:
+        if item["severity"] == "warning":
+            print(f"warning [{item['code']}] {item['at']}: {item['message']}", file=sys.stderr)
 
 
 def schema_errors(value, schema, at="$"):
@@ -167,6 +174,9 @@ def validate_deck(deck, root):
     if findings:
         return report("content", findings)
 
+    repetition_threshold = read_json(SKILL / "rules" / "validation-rules.json")["repeated_composition_threshold"]
+    if type(repetition_threshold) is not int or repetition_threshold < 2:
+        raise ValueError("repeated_composition_threshold must be an integer of at least 2.")
     content_rules = read_json(SKILL / "rules" / "content-rules.json")
     patterns = read_json(SKILL / "rules" / "visual-selection-rules.json")["patterns"]
     source_ids = set()
@@ -276,5 +286,29 @@ def validate_deck(deck, root):
         visible_elements[at] = elements
         if elements > pattern["visible_elements_guide"]:
             add("density", at, "Review the visible information density at presentation size.", "warning")
+
+    run = []
+    run_key = None
+
+    def warn_repetition():
+        if len(run) >= repetition_threshold:
+            first, last = run[0]["id"], run[-1]["id"]
+            layout, kind = run_key[1:]
+            add("repeated_composition", f"{first}..{last}",
+                f"Repeated layout {layout} with visual {kind}. "
+                "Check whether this supports an intentional comparison or progression; "
+                "redesign if the repeated composition obscures relationships between the information.", "warning")
+
+    for index, slide in enumerate(deck["slides"], 1):
+        key = None if is_title_cover(slide, index) else (
+            slide["section"], slide_layout(slide), slide["visual"]["kind"]
+        )
+        if key != run_key:
+            warn_repetition()
+            run = []
+            run_key = key
+        if key is not None:
+            run.append(slide)
+    warn_repetition()
 
     return report("content", findings, slides=len(deck["slides"]), visible_elements=visible_elements)

@@ -1,6 +1,8 @@
 # Build and render
 
-Use an empty output path. Commands use Python 3.10 or later. On Windows, run them from the skill directory with Python on PATH. Use the installed Python environment that provides each selected dependency. The main HTML path needs the Python standard library and an installed Chromium browser only.
+Use an empty output path. Run the relevant commands from the skill directory with Python 3.10 or later. Substitute the working manifest and output paths. HTML generation uses the standard library. Rendering needs an installed Chromium browser.
+
+Before building, map the plan to `purpose`, `primary_message`, `evidence`, `information_type`, `visual_pattern`, `layout_pattern` and `visual.kind`. Select supported `validation` categories and keep specific acceptance checks in the working plan. Review content findings, including warnings. HTML and PPTX builds also print warnings to stderr on success. A [repetition warning](visual-qa.md#read-the-sequence) calls for a review of the indicated slides.
 
 ```text
 python -B scripts/validate_presentation.py content examples/technical-briefing/presentation.json

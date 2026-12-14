@@ -8,7 +8,7 @@ from pathlib import Path
 from build_html import source_ids, words
 from presentation import (
     SKILL, asset_path, graph_links, graph_node_width, graph_positions, is_linear_flow, is_title_cover,
-    metric_parts, read_json, slide_layout, validate_deck,
+    metric_parts, print_warnings, read_json, slide_layout, validate_deck,
 )
 
 try:
@@ -387,6 +387,7 @@ def main():
             artifact.save(output)
     except (ValueError, OSError, AttributeError) as error:
         parser.exit(1, f"{error}\n")
+    print_warnings(validation)
     print(args.out)
 
 

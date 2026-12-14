@@ -1,44 +1,38 @@
 ---
 name: presentation-design
-description: "Design presentations from reports, documents, or data, or review and validate rendered HTML, PDF, or PPTX slides. Explain technical systems, findings, and product features with evidence-based visuals. Slides default to Korean. 기술 문서나 분석 결과로 발표 흐름과 슬라이드를 설계하거나 완성된 발표 화면을 검수할 때 사용한다."
+description: "Plan, design, or review presentation slides from documents and data. Explain technical systems with diagrams and inspect rendered HTML, PDF, or PPTX decks. 보고서·기술 문서·데이터로 발표를 설계하고 제작하거나 기존 장표의 전달력과 디자인을 검수한다."
 ---
 
 # Presentation Design
 
-Use for presentation narrative, slide design, deck production, and rendered-slide review. For a Korean technical report or a text-only technical draft, prefer `korean-report-writing` when available. For conversion of a finished Marp manuscript, use `marp` when available. Accept an existing deck for review without requiring reconstruction of its source.
+Default to Korean and HTML. Honor the requested language, format, brand and template. For a text-only Korean technical report or conversion of a finished Marp manuscript, prefer `korean-report-writing` or `marp` respectively when available.
 
-## Modern editorial design
+Use Planner, Implementer and Reviewer as work stages. One agent can perform all three. Share the slide plan and findings if work is already divided. For review only, infer the intended message from the supplied slides and go to Evaluation without rebuilding a manifest. For design only, stop after choosing patterns and checking the plan against the source and audience.
 
-Design each slide as one editorial composition. Place text, images, charts and labels directly on the canvas. Use typography, alignment, contrast and intentional whitespace to establish hierarchy. Exclude cards, dashboard tiles, decorative badges, accent rules above items, shadows and boxed summaries. Use diagram connectors, chart marks and table rules when they encode information.
+## Principles · always
 
-## Report-to-slide defaults
+- Give each content slide one message. Establish the relationship before writing the headline or arranging text. Keep essential limits next to the evidence. Reserve a cover for the title, optional subtitle and essential identification.
+- Use space, alignment, type and meaningful lines on a shared grid. Keep recurring roles visually stable. Avoid cards, decorative badges, filler and prose that repeats a graphic.
+- Preserve originals and inspect sensitive material locally when possible. Keep source locators, units, dates and conditions. Distinguish observations, proposals, inferences and mockups. Never fabricate data, connections or product evidence.
 
-- Select the findings, evidence, limits and decisions the audience needs. Preserve factual scope and values when condensing the report. Place traceable detail in speaker notes or an appendix.
-- If the deck opens with a cover, show the title, an optional topic subtitle and only essential date, presenter or organization details. Start the narrative on the next slide. Keep sources, status, legends and scope explanations with their evidence.
-- State each slide's purpose and primary message in one sentence before composing it. Lead with the conclusion or decision. Split independent points into separate slides, and keep the evidence that supports the same point together.
-- Write concise Korean by default. Add a short lead only when readers need context before the evidence. Remove repeated meaning across headlines, text, charts, captions and closing summaries. Keep blank space wherever it improves focus.
+## Reasoning · Design Planner
 
-## Preview
+Identify what the audience must understand or decide. For restructuring or notes, use [narrative guidance](references/content-and-narrative.md). For measurements, diagrams or product evidence, check the applicable [evidence rules](references/evidence-and-data.md).
 
-Open the [eight rendered slide examples and their evidence checks](examples/pattern-gallery/preview.md). For the full gallery and before-and-after examples, use the [visual reference index](references/reference-index.md).
+Before production, capture each slide's **question → answer and source → relationship → visual choice and observable check** in the working plan. Use existing manifest fields where available. No separate deliverable is required. If the relationship lacks support, narrow the claim or show the gap. Read the sequence together and merge redundant points.
 
-See the [three-slide technical storytelling example](examples/technical-visual-storytelling/slides.html) and its [source and selection checks](examples/technical-visual-storytelling/source.md) for a data pipeline, an annotated comparison, and a zoom callout.
+## Patterns · choose by purpose
 
-## Workflow
+For systems, mechanisms and technical comparisons, apply [Technical Editorial Design](references/technical-editorial.md). For each distinct choice, check the candidate's use, avoidance and validation criteria before composing. Prefer a sentence or table when it answers the question more directly.
 
-1. **Analyze the source.** Identify purpose, audience, claims, evidence, results, limitations, uncertainties, and the decision or action. Tag evidence provenance and preserve locators, values, units, denominators, dates and measurement conditions. Place material in the main sequence, speaker notes, appendix, or reference list according to its role. Use the findings already prepared by a reporting workflow when available.
-2. **Design the narrative.** Select the material using the report-to-slide defaults above, then sequence it around the audience's questions and decisions. Read [content and narrative](references/content-and-narrative.md) when restructuring the material or planning notes.
-3. **Plan the slides.** Use the [presentation schema](schemas/presentation.schema.json) and [slide schema](schemas/slide.schema.json). Give each slide one primary message and record its purpose and evidence. Write the headline as a conclusion, decision or observation. Classify the information as explanation, relationship, flow, comparison, quantitative data or product UI. Keep material caveats visible where readers need them. Read [evidence guidance](references/evidence-and-data.md) for the relevant sources and visual types.
-4. **Choose the visual pattern and layout.** Match the information type to the [selection rules](rules/visual-selection-rules.json) and read the relevant sections of the [pattern library](references/patterns.md). Use concise text or a table when that communicates the evidence more clearly. Give the main visual the most space and place supporting information near what it explains. Look up example images by pattern in the [reference index](references/reference-index.md).
-5. **Define the design system before building.** Honor user-supplied brand guidelines and templates. Choose a neutral canvas, text and supporting tones, and one accent suited to the content and audience. Keep those roles consistent across the deck. Use additional chart colors only for distinctions the audience needs to read. Read [design system and typography](references/design-and-typography.md) for [presets](assets/design-tokens.json), hierarchy, and Korean line breaks.
-6. **Generate the requested format.** Use [rendering and commands](references/rendering.md). Default to HTML. Use the requested PDF, editable PPTX, or Markdown path when supported. Keep the manifest, sources and reproducible assets available for handoff. A design-only request can end at a verified content plan.
-7. **Inspect actual output.** Check content and semantics, machine-measurable layout, then rendered pages. Read the headlines in sequence and review the slides for repeated meaning and unexplained terms. For PDF and PPTX, inspect images rendered from the exported artifact. Review all pages on a contact sheet and zoom into dense, changed or flagged slides at normal size. Use [visual QA](references/visual-qa.md) and the relevant [anti-patterns](references/anti-patterns.md).
-8. **Refine and report.** Fix failures in the message, evidence or reading order by restructuring the information or layout. Remove redundant text and decoration. Regenerate the affected output and repeat inspection. Default to two revision passes after the first render. Stop earlier on a clean pass or a concrete blocker. Report the delivered files, checked formats, unresolved findings and any unverified scope. Rendering or image review must actually occur before claiming visual verification.
+If you need candidate IDs, run `python -B scripts/patterns.py` from this skill directory for the short purpose index. Request only relevant sections with a command such as `python -B scripts/patterns.py process_flow architecture_diagram`. Without Python, find the matching [selection rule](rules/visual-selection-rules.json) and [pattern section](references/patterns.md). Resolve ambiguous choices by identifying what the alternative would obscure.
 
-## Operating rules
+## References · Design Implementer
 
-- Keep source claims traceable. Label inferences, proposals, vendor statements, test conditions and conceptual assets. Never invent missing data or pass off a mockup as product evidence.
-- Keep the number and its unit on one line in large metric typography. In Korean, join digit–counter expressions such as `110명`; retain natural spacing in `한 명` and `260 ms`.
-- Preserve the source material. Inspect user-supplied sensitive material locally when possible. Use already available tools and report missing prerequisites or permissions for unsupported paths.
-- Fit information to the presentation by changing text, evidence placement or slide boundaries. Review the impact before changing type size. Use the [content](rules/content-rules.json), [layout](rules/layout-rules.json) and [validation](rules/validation-rules.json) values as configured defaults.
-- Reuse checked layouts and assets. Use deterministic validation for measurable constraints and agent reasoning for narrative, accuracy and visual review. The intermediate JSON can be passed to a different model for rendering or scoped fixes. Measure the quality, cost and token impact before establishing a split-model default.
+Use the plan to set hierarchy, alignment and color roles with [design and typography](references/design-and-typography.md). Open a matching [rendered example](references/reference-index.md) only for a specific unresolved question about composition or when requested. Take the relevant technique and check it against this slide's evidence.
+
+Follow the selected [build and rendering path](references/rendering.md). For bundled builds use the [deck](schemas/presentation.schema.json) and [slide](schemas/slide.schema.json) schemas. Run content validation and review warnings before export. Retain sources and editable assets.
+
+## Evaluation · Design Reviewer
+
+Inspect the delivered format using [visual QA](references/visual-qa.md). Check what the audience can infer from the actual slides against the plan and source. Review repetition across the deck even when automation passes. Fix, re-render and recheck affected slides and neighbors. Report delivered files, verified scope, significant findings and remaining limits. A visual pass requires actual image inspection.

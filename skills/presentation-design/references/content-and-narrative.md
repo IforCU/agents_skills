@@ -19,4 +19,4 @@ Start with the audience's decision, comprehension goal or question. If audience 
 
 For example, use **시험 환경에서 응답시간 단축** as the headline, show the before-and-after values in the chart, and put the test record next to it in a small gray note. A subtitle such as **응답시간이 짧아짐** adds no information. Keep an important scope limit such as **운영 환경 미검증** visible with the result.
 
-Use [examples](../examples/) to see how purpose, manifest, imagery and sequence connect. When reviewing an existing deck, record the observed slide IDs and preserve the user's slide order unless the narrative review identifies a specific change.
+When reviewing an existing deck, record the observed slide IDs and preserve the user's slide order unless the narrative review identifies a specific change.

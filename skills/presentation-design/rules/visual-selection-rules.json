@@ -57,20 +57,36 @@
       "check": ["Link the enlargement to its location in the original UI", "Keep callouts clear of the control"]
     },
     {
-      "info": "structural improvement",
-      "treatment": "Before–After Visualization",
+      "info": "two structures at the same scope",
+      "treatment": "Structural Comparison",
       "conditions": ["The previous and revised structures can be compared at the same scope"],
       "prefer": ["split_comparison"],
       "avoid": ["Changing scale, criteria or abstraction between views"],
       "check": ["Align corresponding elements and distinguish proposed changes from observed results"]
     },
     {
-      "info": "quantitative performance",
+      "info": "structural changes across versions",
+      "treatment": "Evolution Diagram",
+      "conditions": ["Successive versions and their differences are documented"],
+      "prefer": ["split_comparison", "comparison_matrix"],
+      "avoid": ["Implying improvement or causation from version order"],
+      "check": ["Match corresponding components and separate proposals from observed changes"]
+    },
+    {
+      "info": "one self-contained measurement",
+      "treatment": "Metric Visualization",
+      "conditions": ["One value answers the question with its measurement context"],
+      "prefer": ["big_number"],
+      "avoid": ["Hiding a baseline needed to interpret the result"],
+      "check": ["Verify unit, period, denominator and scope"]
+    },
+    {
+      "info": "quantitative performance comparison",
       "treatment": "Analytical Chart",
       "conditions": ["Source values support comparison under compatible conditions"],
-      "prefer": ["data_storytelling", "big_number"],
+      "prefer": ["data_storytelling"],
       "avoid": ["Unsupported rankings and fabricated missing values"],
-      "check": ["Show the analytical finding, unit, baseline and measurement conditions", "Use big_number only when a standalone metric answers the audience's question"]
+      "check": ["Show the analytical finding, unit, baseline and measurement conditions"]
     },
     {
       "info": "change over time",
@@ -95,6 +111,14 @@
       "prefer": ["architecture_diagram", "layered_model"],
       "avoid": ["Listing technology names or inventing topology"],
       "check": ["Trace component and data roles, link direction and implementation status"]
+    },
+    {
+      "info": "ownership and handoffs across responsibilities",
+      "treatment": "Responsibility Boundary",
+      "conditions": ["The source identifies owners or responsibilities"],
+      "prefer": ["architecture_diagram", "comparison_matrix"],
+      "avoid": ["Inferring ownership from dependency direction"],
+      "check": ["Name verified owners and handoffs", "Show unknown assignments explicitly"]
     },
     {
       "info": "data processing and transformation",
