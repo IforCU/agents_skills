@@ -1,6 +1,8 @@
 ---
 name: korean-report-writing
 description: "Draft or edit Korean reports and technical presentation scripts for technical reviews, PoCs, development results, QA, performance tests, and incident response. Select decision-relevant information and present conclusions first in concise bullet points. 기술 검토나 개발·시험·장애 대응 결과를 한국어 보고서 또는 발표 원고로 정리하거나 교정할 때 사용한다."
+metadata:
+  routing: "purpose=write,edit; target=report,presentation-script; output=text"
 ---
 
 # 한국어 기술 보고·발표자료 작성

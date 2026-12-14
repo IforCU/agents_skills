@@ -1,6 +1,8 @@
 ---
 name: sync
 description: "Restore project instructions, current work state, and relevant shared or feature knowledge. Sync PLAN/LOG, session state, and changed knowledge when explicitly asked to execute, resume, or save work. A standalone invocation is read-only. 새 대화에서 이전 작업 상태를 확인하거나 작업을 이어서 진행하고 저장할 때 사용한다. 단독 호출은 읽기 전용이다."
+metadata:
+  routing: "purpose=status,resume,save; target=project-state; output=state"
 ---
 
 # Context Sync

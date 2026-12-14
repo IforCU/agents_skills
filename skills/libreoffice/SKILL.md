@@ -1,6 +1,8 @@
 ---
 name: libreoffice
 description: "Convert Word, Excel, PowerPoint, and other Office documents, or render them to PDF with their page layout. 문서, 스프레드시트, 발표 자료의 형식을 변환하거나 페이지 배치를 살려 PDF로 만들 때 사용한다."
+metadata:
+  routing: "purpose=convert,render; target=office-document; output=pdf,document"
 ---
 
 # LibreOffice

@@ -1,6 +1,8 @@
 ---
 name: pandas
 description: "Clean and convert tabular data in an existing Python workflow, handle missing values and column types, and compute grouped statistics. 표 데이터의 결측값과 자료형을 정리하고 그룹별 통계를 계산할 때 사용한다."
+metadata:
+  routing: "purpose=clean,aggregate; target=tabular-data; output=data,statistics"
 ---
 
 # Pandas

@@ -1,6 +1,8 @@
 ---
 name: presentation-design
 description: "Plan, design, or review presentation slides from documents and data. Explain technical systems with diagrams and inspect rendered HTML, PDF, or PPTX decks. 보고서·기술 문서·데이터로 발표를 설계하고 제작하거나 기존 장표의 전달력과 디자인을 검수한다."
+metadata:
+  routing: "purpose=design,review; target=slides; output=presentation"
 ---
 
 # Presentation Design

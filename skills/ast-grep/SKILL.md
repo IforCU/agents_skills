@@ -1,6 +1,8 @@
 ---
 name: ast-grep
 description: "Find code with the same syntax pattern despite different names or whitespace. Use for structural search, refactoring candidates, and previewing edits. 이름이나 공백이 달라도 같은 코드 구조를 찾거나 리팩터링 후보와 수정 결과를 미리 확인할 때 사용한다."
+metadata:
+  routing: "purpose=search,refactor; target=code; output=matches"
 ---
 
 # ast-grep

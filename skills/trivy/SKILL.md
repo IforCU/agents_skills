@@ -1,6 +1,8 @@
 ---
 name: trivy
 description: "Check your own project's package dependencies against a local vulnerability database and report possible matches with installed and fixed versions. 프로젝트 의존성의 알려진 취약점 후보와 현재 설치된 버전, 수정된 버전을 확인할 때 사용한다."
+metadata:
+  routing: "purpose=scan; target=dependencies; output=findings"
 ---
 
 # Trivy

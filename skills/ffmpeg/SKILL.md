@@ -1,6 +1,8 @@
 ---
 name: ffmpeg
 description: "Convert or trim existing video, extract audio, and inspect codecs, resolution, and duration with FFmpeg and ffprobe. 기존 영상을 변환하거나 자르고 음성을 추출하거나 코덱, 해상도, 재생 시간을 확인할 때 사용한다."
+metadata:
+  routing: "purpose=convert,inspect; target=video,audio; output=video,audio,metadata"
 ---
 
 # FFmpeg

@@ -1,6 +1,8 @@
 ---
 name: semgrep
 description: "Scan your own source code with approved local rules to identify candidate defects and their files and lines for review. 승인된 로컬 규칙으로 프로젝트 코드의 결함 후보와 해당 위치를 찾아 검토할 때 사용한다."
+metadata:
+  routing: "purpose=scan; target=code; output=findings"
 ---
 
 # Semgrep Community Edition

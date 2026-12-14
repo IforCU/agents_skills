@@ -1,6 +1,8 @@
 ---
 name: gitleaks
 description: "Find accidentally exposed API keys, tokens, and passwords in your own Git working tree or explicitly authorized history. 관리하는 저장소의 작업 트리나 명시적으로 승인된 이력에서 실수로 노출된 키, 토큰, 비밀번호를 찾을 때 사용한다."
+metadata:
+  routing: "purpose=scan; target=secrets; output=findings"
 ---
 
 # Gitleaks

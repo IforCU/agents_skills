@@ -146,15 +146,18 @@ def worker_name(runtime: str, role: str) -> str:
 
 
 def read_template(name: str) -> str:
-    behavior = (SOURCE / "behavior.md").read_text(encoding="utf-8").strip()
-    if not behavior:
-        raise RoutingError("공통 행동 정책이 비어 있습니다. " + str(SOURCE / "behavior.md"))
     path = SOURCE / name
     template = path.read_text(encoding="utf-8").strip()
-    token = "{{CORE_BEHAVIORAL_POLICY}}"
-    if template.count(token) != 1:
-        raise RoutingError(f"공통 행동 정책 토큰이 정확히 하나 필요합니다. {path}")
-    return template.replace(token, behavior)
+    for token, filename in (("{{CORE_BEHAVIORAL_POLICY}}", "behavior.md"),
+                            ("{{SKILL_ROUTER}}", "skills.md")):
+        source = SOURCE / filename
+        content = source.read_text(encoding="utf-8").strip()
+        if not content:
+            raise RoutingError(f"공통 지침이 비어 있습니다. {source}")
+        if template.count(token) != 1:
+            raise RoutingError(f"{token} 토큰이 정확히 하나 필요합니다. {path}")
+        template = template.replace(token, content)
+    return template
 
 
 def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:

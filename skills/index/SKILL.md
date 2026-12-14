@@ -1,6 +1,8 @@
 ---
 name: index
 description: "Analyze shared and feature-specific project knowledge and create or incrementally update .agent/index.yaml. Use for initial indexing, a specific technology or feature, or changes identified by path. 프로젝트의 공통 기술과 기능별 지식을 처음 색인하거나 특정 기술·기능 또는 변경 경로를 기준으로 갱신할 때 사용한다."
+metadata:
+  routing: "purpose=index; target=project-knowledge; output=index"
 ---
 
 # Project Index

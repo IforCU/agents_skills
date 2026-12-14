@@ -1,6 +1,8 @@
 ---
 name: yq
 description: "Use Mike Farah’s yq to query YAML manifests or configuration keys and preview or verify value changes. YAML 설정 파일의 값을 조회하거나 변경 내용을 미리 보고 확인할 때 사용한다."
+metadata:
+  routing: "purpose=query,transform; target=yaml; output=data"
 ---
 
 # yq (Mike Farah)

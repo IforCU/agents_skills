@@ -1,6 +1,8 @@
 ---
 name: ripgrep
 description: "Find literal strings, symbols, references, and paths in source files and report matching filenames and line numbers. 코드에서 특정 문자열이나 함수 이름이 등장하는 파일과 위치를 찾을 때 사용한다."
+metadata:
+  routing: "purpose=search; target=code,text; output=matches"
 ---
 
 # ripgrep

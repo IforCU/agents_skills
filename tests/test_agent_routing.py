@@ -142,6 +142,29 @@ class AgentRoutingTest(unittest.TestCase):
                 self.assertFalse(self.codex.exists())
                 self.assertFalse(self.claude.exists())
 
+    def test_skill_router_is_shared_and_validated(self):
+        source = self.copy_source("router")
+        path = source / "skills.md"
+        policy = path.read_text(encoding="utf-8").strip()
+        path.write_text(" ", encoding="utf-8")
+        self.assertIn("skills.md", self.command(expected=1))
+        self.assertFalse(self.codex.exists())
+        path.write_text(policy, encoding="utf-8")
+        self.command()
+        prompts = [(self.codex / "AGENTS.md").read_text(encoding="utf-8"),
+                   (self.claude / "CLAUDE.md").read_text(encoding="utf-8")]
+        for role in ("standard", "light"):
+            prompts.append(tomllib.loads((self.codex / f"agents/{role}_worker.toml")
+                                         .read_text(encoding="utf-8"))["developer_instructions"])
+            prompts.append((self.claude / f"agents/{role}-worker.md").read_text(encoding="utf-8"))
+        for prompt in prompts:
+            self.assertEqual(prompt.count(policy), 1)
+        for path in (self.codex / "hooks.json", self.claude / "settings.json"):
+            self.assertFalse(path.exists())
+        with (source / "worker.md").open("a", encoding="utf-8") as stream:
+            stream.write("{{SKILL_ROUTER}}")
+        self.assertIn("worker.md", self.command("--update", expected=1))
+
     def test_preserves_instructions_and_uses_active_override(self):
         self.codex.mkdir()
         guidance = self.codex / "AGENTS.md"

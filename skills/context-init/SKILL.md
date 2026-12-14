@@ -1,6 +1,8 @@
 ---
 name: context-init
 description: "Initialize shared agent instructions, PLAN/LOG, YAML environment, index and recovery state, and shared and feature-specific knowledge documents for a new or existing project. Use to establish project management context or explicitly migrate its conventions. 새 프로젝트나 기존 프로젝트의 관리 환경과 기술 지식 문서를 초기화하거나 관리 규격을 명시적으로 전환할 때 사용한다."
+metadata:
+  routing: "purpose=initialize; target=project-context; output=project-state"
 ---
 
 # Context Init

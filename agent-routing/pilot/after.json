@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {"case_id":"report","run_id":"SR-03C","loaded":["korean-report-writing"],"checks":{"report-evidence":null}},
+    {"case_id":"presentation","run_id":"SR-03C","loaded":["korean-report-writing","presentation-design"],"checks":{"presentation-render":null}},
+    {"case_id":"marp","run_id":"SR-03C","loaded":["marp"],"checks":{"marp-output":null}},
+    {"case_id":"status","run_id":"SR-03C","loaded":["sync"],"checks":{"status-only":null}},
+    {"case_id":"simple","run_id":"SR-03C","loaded":[],"checks":{}},
+    {"case_id":"static","run_id":"SR-03C","loaded":["scrapy"],"checks":{"static-output":null}},
+    {"case_id":"browser","run_id":"SR-03C","loaded":["playwright"],"checks":{"browser-test":null}}
+  ]
+}

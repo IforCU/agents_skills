@@ -1,6 +1,8 @@
 ---
 name: project-scaffolding
 description: "Set up a new project or development environment, or add components, API clients, ORM models, and test scaffolds to an existing project, checking project standards and official generators first. 새 개발 프로젝트의 뼈대를 만들거나 기존 프로젝트에 구성 요소와 테스트 틀을 추가할 때 사용한다."
+metadata:
+  routing: "purpose=initialize,generate; target=project-code; output=scaffold"
 ---
 
 # Project Scaffolding

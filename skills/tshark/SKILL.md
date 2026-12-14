@@ -1,6 +1,8 @@
 ---
 name: tshark
 description: "Diagnose network behavior by extracting packet fields, protocols, and frame timing from existing authorized PCAP or PCAPNG captures. 이미 확보한 패킷 캡처 파일에서 통신 프로토콜과 프레임 시간, 패킷 필드를 확인할 때 사용한다."
+metadata:
+  routing: "purpose=inspect; target=packet-capture; output=packet-fields"
 ---
 
 # TShark

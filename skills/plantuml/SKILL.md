@@ -1,6 +1,8 @@
 ---
 name: plantuml
 description: "Write version-controlled UML class, component, and sequence diagrams as text or render existing files locally. 클래스 관계나 시스템 구성, 메시지 순서를 UML 텍스트로 작성하거나 다이어그램 이미지로 만들 때 사용한다."
+metadata:
+  routing: "purpose=author,render; target=uml; output=diagram"
 ---
 
 # PlantUML
