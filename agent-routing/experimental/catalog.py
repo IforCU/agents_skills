@@ -7,6 +7,9 @@ sequences, aliases, comments, or other YAML features are supported. Routing
 is a semicolon-separated string of key=comma-separated lowercase tokens.
 Filters OR values within a field and AND across fields. Hints do not authorize
 or require skill use; agents decide relevance from names and descriptions.
+--budget prints description and template sizes in characters (an approximation
+of tokens). Cross-references are recognized only as lowercase `use NAME[ or NAME]`
+followed by punctuation.
 """
 from __future__ import annotations
 
@@ -20,6 +23,8 @@ FIELDS = ('purpose', 'target', 'output', 'stage', 'role')
 ROLES = {'conditional', 'optional', 'mandatory', 'reference'}
 TOKEN = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 KEY = re.compile(r'^[a-z][a-z0-9_-]*$')
+REFERENCE = re.compile(r'\buse ([a-z0-9]+(?:-[a-z0-9]+)*(?: or [a-z0-9]+(?:-[a-z0-9]+)*)*)(?=[.,;]|$)')
+TEMPLATES = Path(__file__).resolve().parents[1]
 
 
 def scalar(value: str) -> str:
@@ -147,17 +152,60 @@ def filter_skills(skills: list[dict], *, untagged: bool = False, **filters) -> l
     return [skill for skill in skills if matches(skill)]
 
 
+def references(description: str) -> list[str]:
+    found = {}
+    for match in REFERENCE.finditer(description):
+        for name in match.group(1).split(' or '):
+            found.setdefault(name, None)
+    return list(found)
+
+
+def budget(skills: list[dict], templates: str | Path | None = None) -> dict:
+    per_skill = {skill['name']: len(skill['description']) for skill in skills}
+    names = set(per_skill)
+    longest = max(per_skill, key=per_skill.get) if per_skill else None
+    refs, missing = {}, []
+    for skill in skills:
+        found = references(skill['description'])
+        if found:
+            refs[skill['name']] = found
+        missing.extend({'skill': skill['name'], 'reference': ref} for ref in found if ref not in names)
+    folder = Path(templates) if templates is not None else TEMPLATES
+    if not folder.is_dir():
+        raise ValueError('templates must be a directory')
+    files = {path.name: len(path.read_text(encoding='utf-8-sig'))
+             for path in sorted(folder.glob('*.md'), key=lambda p: p.name) if path.is_file()}
+    return {'skills': len(skills),
+            'description_chars': {'total': sum(per_skill.values()),
+                                  'max': per_skill[longest] if longest else 0,
+                                  'max_skill': longest, 'per_skill': per_skill},
+            'references': refs,
+            'missing_references': missing,
+            'templates': {'total': sum(files.values()), 'files': files}}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('skills', type=Path, help='skills directory')
     for field in FIELDS:
         parser.add_argument('--' + field, action='append', help='repeat to match any value')
     parser.add_argument('--untagged', action='store_true')
+    parser.add_argument('--budget', action='store_true', help='print description and template size budget')
+    parser.add_argument('--templates', type=Path, metavar='DIR',
+                        help='template folder for --budget (default: agent-routing)')
     args = parser.parse_args()
+    filters = {key: getattr(args, key) for key in FIELDS if getattr(args, key) is not None}
+    if args.budget and (filters or args.untagged):
+        parser.error('--budget cannot be combined with filters or --untagged')
+    if args.templates is not None and not args.budget:
+        parser.error('--templates requires --budget')
     try:
-        filters = {key: getattr(args, key) for key in FIELDS if getattr(args, key) is not None}
-        print(json.dumps(filter_skills(discover(args.skills), untagged=args.untagged, **filters),
-                         ensure_ascii=True, indent=2))
+        skills = discover(args.skills)
+        if args.budget:
+            result = budget(skills, args.templates)
+        else:
+            result = filter_skills(skills, untagged=args.untagged, **filters)
+        print(json.dumps(result, ensure_ascii=True, indent=2))
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     return 0

@@ -11,6 +11,36 @@ spec = importlib.util.spec_from_file_location('catalog', ROOT / 'agent-routing/e
 catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog)
 
+DESCRIPTION_MAX = 400
+DESCRIPTION_TOTAL_BASELINE = 9137
+TEMPLATE_TOTAL_BASELINE = 4209
+BASELINE_REASON = '2026-12-15 OPT-013 승인: description 개별 400자 이하, 합계·템플릿은 기준값 +10% 이내'
+
+
+def budget_violations(result):
+    violations = []
+    chars = result['description_chars']
+    for name, length in chars['per_skill'].items():
+        if length > DESCRIPTION_MAX:
+            violations.append(f'{name}: description {length}자 > {DESCRIPTION_MAX}자. 설명을 줄이세요')
+    limit = DESCRIPTION_TOTAL_BASELINE * 11 // 10
+    if chars['total'] > limit:
+        violations.append(f"description 합계 {chars['total']}자 > 상한 {limit}자(기준 {DESCRIPTION_TOTAL_BASELINE}자 +10%). "
+                          '기존 설명을 줄이거나, 증가가 필요하면 DESCRIPTION_TOTAL_BASELINE과 BASELINE_REASON을 함께 갱신하세요')
+    limit = TEMPLATE_TOTAL_BASELINE * 11 // 10
+    if result['templates']['total'] > limit:
+        violations.append(f"템플릿 합계 {result['templates']['total']}자 > 상한 {limit}자(기준 {TEMPLATE_TOTAL_BASELINE}자 +10%). "
+                          '기존 템플릿을 줄이거나, 증가가 필요하면 TEMPLATE_TOTAL_BASELINE과 BASELINE_REASON을 함께 갱신하세요')
+    for item in result['missing_references']:
+        violations.append(f"{item['skill']}: 존재하지 않는 스킬 참조 '{item['reference']}'")
+    return violations
+
+
+def write_skill(base, name, description):
+    directory = Path(base) / name
+    directory.mkdir(parents=True)
+    (directory / 'SKILL.md').write_text(f'---\nname: {name}\ndescription: {description}\n---\nBody', encoding='utf-8')
+
 
 class CatalogTests(unittest.TestCase):
     def test_repository_and_boundaries(self):
@@ -53,6 +83,61 @@ class CatalogTests(unittest.TestCase):
                                  str(ROOT / 'skills'), '--target', 'static-web'],
                                 capture_output=True, text=True, encoding='utf-8', check=True)
         self.assertEqual(['scrapy'], [s['name'] for s in json.loads(result.stdout)])
+
+
+class BudgetTests(unittest.TestCase):
+    def test_repository_budget(self):
+        result = catalog.budget(catalog.discover(ROOT / 'skills'), ROOT / 'agent-routing')
+        violations = budget_violations(result)
+        self.assertEqual([], violations, '\n'.join(violations))
+        self.assertTrue(BASELINE_REASON.strip())
+
+    def test_budget_boundaries(self):
+        self.assertEqual(['k6', 'jmeter'], catalog.references('use k6 or jmeter.'))
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            write_skill(base / 'len', 'skill-a', 'a' * 400)
+            write_skill(base / 'len', 'skill-b', 'b' * 401)
+            skills = catalog.discover(base / 'len')
+            templates = base / 'templates'
+            templates.mkdir()
+            (templates / '가나다.md').write_text('가나다', encoding='utf-8')
+            (templates / 'abcd.md').write_text('abcd', encoding='utf-8')
+            (templates / 'ignore.txt').write_text('z' * 100, encoding='utf-8')
+            (templates / 'sub').mkdir()
+            (templates / 'sub' / 'nested.md').write_text('z' * 100, encoding='utf-8')
+            result = catalog.budget(skills, templates)
+            self.assertEqual({'skill-a': 400, 'skill-b': 401}, result['description_chars']['per_skill'])
+            self.assertEqual(['skill-b: description 401자 > 400자. 설명을 줄이세요'], budget_violations(result))
+            self.assertEqual({'total': 7, 'files': {'abcd.md': 4, '가나다.md': 3}}, result['templates'])
+
+            result['description_chars']['total'] = 9137 * 11 // 10 + 1
+            self.assertTrue(any(v.startswith('description 합계 10051자 > 상한 10050자') for v in budget_violations(result)))
+            result['templates']['total'] = 4209 * 11 // 10 + 1
+            self.assertTrue(any(v.startswith('템플릿 합계 4630자 > 상한 4629자') for v in budget_violations(result)))
+
+            refs = base / 'refs'
+            write_skill(refs, 'a', 'plain')
+            write_skill(refs, 'ref-ghost', 'For x, use ghost-skill.')
+            write_skill(refs, 'ref-mixed', 'use a or zzz.')
+            write_skill(refs, 'ref-none', 'use for testing now')
+            write_skill(refs, 'ref-capital', 'Use a.')
+            result = catalog.budget(catalog.discover(refs), templates)
+            self.assertEqual({'ref-ghost': ['ghost-skill'], 'ref-mixed': ['a', 'zzz']}, result['references'])
+            self.assertEqual([{'skill': 'ref-ghost', 'reference': 'ghost-skill'},
+                              {'skill': 'ref-mixed', 'reference': 'zzz'}], result['missing_references'])
+            self.assertEqual(["ref-ghost: 존재하지 않는 스킬 참조 'ghost-skill'",
+                              "ref-mixed: 존재하지 않는 스킬 참조 'zzz'"], budget_violations(result))
+
+    def test_cli_budget(self):
+        cli = str(ROOT / 'agent-routing/experimental/catalog.py')
+        result = subprocess.run([sys.executable, '-B', cli, str(ROOT / 'skills'), '--budget'],
+                                capture_output=True, text=True, encoding='utf-8', check=True)
+        expected = catalog.budget(catalog.discover(ROOT / 'skills'), ROOT / 'agent-routing')
+        self.assertEqual(expected, json.loads(result.stdout))
+        bad = subprocess.run([sys.executable, '-B', cli, str(ROOT / 'skills'), '--budget', '--target', 'x'],
+                             capture_output=True, text=True, encoding='utf-8')
+        self.assertNotEqual(0, bad.returncode)
 
 
 if __name__ == '__main__':
