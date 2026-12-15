@@ -156,7 +156,7 @@
 | “로컬 헬스 체크 API의 응답 상태 코드와 헤더를 확인해줘.” | cURL |
 | “이 코드와 구조가 같은 곳을 찾아서 변경할 위치를 미리 보여줘.” | ast-grep |
 
-Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. [Skill Router](docs/ko/skill-router.md)를 적용하면 메인과 워커가 목적·대상·결과물에 따라 필요한 절차를 고르고 단계별로 재검토합니다. 전역 지침 갱신과 스킬 복사는 별도입니다. 로컬 상태 기록과 Hook은 선택 사항이며, 효과가 측정되지 않은 실험 기능입니다.
+Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. [Skill Router](docs/ko/skill-router.md)를 적용하면 메인과 워커가 목적·대상·결과물에 따라 필요한 절차를 고르고 단계별로 재검토합니다. 전역 지침 갱신과 스킬 복사는 별도입니다. 압축 보존 Hook은 하위 에이전트 전역 설정에서 기본으로 설치되며 `--no-hooks`로 제외할 수 있고, 로컬 실행 기록 Hook은 선택 사항입니다. 두 Hook 모두 효과가 측정되지 않은 실험 기능입니다.
 
 ### 도구 스킬 복사
 
@@ -211,12 +211,18 @@ python install-agent-routing.py --check               # 설치 상태 확인
 python install-agent-routing.py --update --dry-run
 python install-agent-routing.py --update
 
+# compact-keep Hook 없이 설치하거나, 설치된 Hook을 제거
+python install-agent-routing.py --no-hooks
+python install-agent-routing.py --update --no-hooks
+
 # 제거
 python install-agent-routing.py --uninstall --dry-run
 python install-agent-routing.py --uninstall
 ```
 
 손으로 고친 관리 구간이나 워커가 있으면 설치기는 해당 경로를 표시하고 중단합니다. 백업한 뒤 저장소 버전으로 바꾸거나 지우려면 `--update --force` 또는 `--uninstall --force`를 사용합니다. 제거해도 `models.local.json`과 백업은 남습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
+
+설치기는 정책과 워커에 더해 대화 압축 때 작업 상태 파일을 다시 읽게 하는 compact-keep Hook도 두 도구에 기본으로 설치합니다. Hook 스크립트는 저장소 경로가 아니라 각 설정 폴더의 `agent-routing/hooks/`에 복사해 실행하고, 명령은 Claude Code `settings.json`과 Codex `hooks.json`의 `hooks` 항목에 추가합니다. 기존 설정과 다른 Hook은 그대로 둡니다. 제외하려면 `--no-hooks`를 붙이고, 설치된 Hook은 `--update --no-hooks`로 제거합니다. Codex는 새 세션에서 `/hooks`로 이 Hook을 신뢰해야 실행하며 정의가 바뀌면 다시 신뢰해야 합니다. Windows에서는 Python 실행 파일 경로에 공백이나 특수문자가 없어야 하고, 그렇지 않으면 설치기가 아무것도 쓰지 않고 중단합니다. `--uninstall`은 Hook 스크립트와 설정 항목도 함께 지우며 사용자의 다른 설정은 남깁니다. 이 Hook의 효과는 측정되지 않았습니다. 동작 범위는 [압축 보존 Hook](docs/ko/skill-router.md#압축-보존-hook)에 있습니다.
 
 ## 스킬 추가 및 관리
 

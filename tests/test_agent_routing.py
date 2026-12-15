@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 
 INSTALLER = Path(__file__).resolve().parents[1] / "install-agent-routing.py"
+EXPERIMENTAL = INSTALLER.parent / "agent-routing/experimental"
 DEFAULTS = json.loads((INSTALLER.parent / "agent-routing/models.json").read_text(encoding="utf-8"))
 
 
@@ -156,7 +157,7 @@ class AgentRoutingTest(unittest.TestCase):
         self.assertIn("skills.md", self.command(expected=1))
         self.assertFalse(self.codex.exists())
         path.write_text(policy, encoding="utf-8")
-        self.command()
+        self.command("--no-hooks")
         prompts = [(self.codex / "AGENTS.md").read_text(encoding="utf-8"),
                    (self.claude / "CLAUDE.md").read_text(encoding="utf-8")]
         for role in ("standard", "light"):
@@ -170,7 +171,7 @@ class AgentRoutingTest(unittest.TestCase):
             self.assertFalse(path.exists())
         with (source / "worker.md").open("a", encoding="utf-8") as stream:
             stream.write("{{SKILL_ROUTER}}")
-        self.assertIn("worker.md", self.command("--update", expected=1))
+        self.assertIn("worker.md", self.command("--update", "--no-hooks", expected=1))
 
     def test_preserves_instructions_and_uses_active_override(self):
         self.codex.mkdir()
@@ -196,13 +197,13 @@ class AgentRoutingTest(unittest.TestCase):
         self.claude.mkdir()
         (self.codex / "config.toml").write_bytes(b'model = "another-model"\n')
         (self.claude / "settings.json").write_bytes(b'{"model":"sonnet"}\n')
-        self.command()
+        self.command("--no-hooks")
         codex_worker = self.codex / "agents/standard_worker.toml"
         claude_worker = self.claude / "agents/standard-worker.md"
         before = [path.read_bytes() for path in (codex_worker, claude_worker)]
         self.write_overrides(self.codex, {"main": {"model": "gpt-6.2-astra", "effort": "xhigh"}})
         self.write_overrides(self.claude, {"main": {"model": "fable", "effort": "max"}})
-        output = self.command("--check")
+        output = self.command("--check", "--no-hooks")
         self.assertIn("gpt-6.2-astra", output)
         self.assertIn("model_reasoning_effort=xhigh", output)
         self.assertIn("fable", output)
@@ -363,6 +364,300 @@ class AgentRoutingTest(unittest.TestCase):
         self.assertIn("--uninstall --force", self.command("--uninstall", expected=1))
         self.command("--uninstall", "--force")
         self.assertFalse(worker.exists())
+
+    # compact-keep Hook installation
+
+    def settings(self, runtime):
+        root = self.claude if runtime == "claude" else self.codex
+        return root / ("settings.json" if runtime == "claude" else "hooks.json")
+
+    def hook_groups(self, runtime):
+        data = json.loads(self.settings(runtime).read_text(encoding="utf-8-sig"))
+        return data["hooks"]
+
+    def managed_commands(self, runtime):
+        return {event: group["hooks"][0]["command"]
+                for event, groups in self.hook_groups(runtime).items()
+                for group in groups if "harness.py" in group["hooks"][0]["command"]}
+
+    def run_hook(self, command, payload):
+        result = subprocess.run(command, shell=True, input=json.dumps(payload), cwd=self.workspace,
+                                capture_output=True, encoding="utf-8", timeout=30, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout
+
+    def project(self):
+        project = self.workspace / "project"
+        (project / ".agent").mkdir(parents=True)
+        (project / ".agent/state.yaml").write_text("active_group: x\n", encoding="utf-8")
+        return project
+
+    def snapshot(self):
+        return {p: p.read_bytes() for root in (self.codex, self.claude)
+                if root.exists() for p in root.rglob("*") if p.is_file()}
+
+    def conflict_group(self):
+        script = (EXPERIMENTAL / "harness.py").as_posix()
+        command = f'python -I -B "{script}" hook claude'
+        return {"matcher": "compact", "hooks": [{"type": "command", "command": command}]}
+
+    def test_hooks_fresh_install_runs_profile_copies(self):
+        project = self.project()
+        output = self.command()
+        for root in (self.codex, self.claude):
+            for name in ("harness.py", "hooks.py"):
+                self.assertEqual((root / "agent-routing/hooks" / name).read_bytes(),
+                                 (EXPERIMENTAL / name).read_bytes())
+        self.assertEqual(set(self.hook_groups("claude")), {"PreCompact", "SessionStart"})
+        self.assertEqual(set(self.hook_groups("codex")), {"SessionStart"})
+        self.assertIn("/hooks", output)
+        for runtime, root in (("claude", self.claude), ("codex", self.codex)):
+            for event, command in self.managed_commands(runtime).items():
+                script = (root / "agent-routing/hooks/harness.py").as_posix()
+                self.assertIn(script, command)
+                self.assertNotIn(EXPERIMENTAL.parent.as_posix(), command)
+                if event == "PreCompact":
+                    text = self.run_hook(command, {"hook_event_name": "PreCompact", "cwd": str(project)})
+                    self.assertIn("state.yaml", text)
+                    self.assertFalse(text.startswith("{"))
+                else:
+                    text = self.run_hook(command, {"hook_event_name": "SessionStart", "source": "compact",
+                                                   "cwd": str(project)})
+                    context = json.loads(text)["hookSpecificOutput"]
+                    self.assertEqual(context["hookEventName"], "SessionStart")
+                    self.assertIn("active_group", context["additionalContext"])
+        before = self.snapshot()
+        self.assertIn("일치합니다", self.command())
+        self.command("--check")
+        self.assertEqual(before, self.snapshot())
+        state = json.loads((self.claude / "agent-routing/installed.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["version"], 2)
+        self.assertEqual(state["hooks"]["settings"], "settings.json")
+        self.assertTrue(state["hooks"]["created_settings"])
+        self.assertIn("agent-routing/hooks/harness.py", state["hashes"])
+
+    def test_hooks_keep_existing_settings_and_user_groups(self):
+        self.codex.mkdir()
+        self.claude.mkdir()
+        user_prompt = {"hooks": [{"type": "command", "command": "echo prompt"}]}
+        user_start = {"matcher": "startup", "hooks": [{"type": "command", "command": "echo start"}]}
+        original = {"model": "sonnet", "permissions": {"allow": ["Read"]}, "한글": "값",
+                    "hooks": {"UserPromptSubmit": [user_prompt], "SessionStart": [user_start]}}
+        self.settings("claude").write_bytes(
+            b"\xef\xbb\xbf" + json.dumps(original, ensure_ascii=False, indent=4).replace("\n", "\r\n").encode("utf-8"))
+        codex_original = {"hooks": {"SessionStart": [user_start]}}
+        self.settings("codex").write_text(json.dumps(codex_original), encoding="utf-8")
+        self.command()
+        raw = self.settings("claude").read_bytes()
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        data = json.loads(raw.decode("utf-8-sig"))
+        self.assertEqual(list(data), ["model", "permissions", "한글", "hooks"])
+        self.assertEqual({k: v for k, v in data.items() if k != "hooks"},
+                         {k: v for k, v in original.items() if k != "hooks"})
+        self.assertEqual(data["hooks"]["UserPromptSubmit"], [user_prompt])
+        self.assertEqual(data["hooks"]["SessionStart"][0], user_start)
+        self.assertEqual(len(data["hooks"]["SessionStart"]), 2)
+        self.assertEqual(len(data["hooks"]["PreCompact"]), 1)
+        codex = self.hook_groups("codex")["SessionStart"]
+        self.assertEqual(codex[0], user_start)
+        self.assertEqual(len(codex), 2)
+        self.command("--check")
+
+    def test_no_hooks_install_skips_scripts_and_settings(self):
+        self.command("--no-hooks")
+        for root in (self.codex, self.claude):
+            self.assertFalse((root / "agent-routing/hooks").exists())
+        for runtime in ("claude", "codex"):
+            self.assertFalse(self.settings(runtime).exists())
+            root = self.claude if runtime == "claude" else self.codex
+            state = json.loads((root / "agent-routing/installed.json").read_text(encoding="utf-8"))
+            self.assertIsNone(state["hooks"])
+        self.command("--check", "--no-hooks")
+        self.assertIn("Hook(compact-keep)", self.command(expected=1))
+        self.assertFalse(self.settings("claude").exists())
+
+    def test_no_hooks_update_removes_installed_hooks(self):
+        self.claude.mkdir()
+        self.settings("claude").write_text('{"model": "sonnet"}\n', encoding="utf-8")
+        self.command()
+        self.assertIn("--no-hooks", self.command("--no-hooks", expected=1))
+        self.command("--update", "--no-hooks")
+        self.assertEqual(json.loads(self.settings("claude").read_text(encoding="utf-8")), {"model": "sonnet"})
+        self.assertFalse(self.settings("codex").exists())
+        self.assertFalse((self.claude / "agent-routing/hooks/harness.py").exists())
+        self.command("--check", "--no-hooks")
+        self.command("--check", expected=1)
+
+    def test_v1_state_requires_update_to_add_hooks(self):
+        self.command("--no-hooks")
+        for root in (self.codex, self.claude):
+            path = root / "agent-routing/installed.json"
+            state = json.loads(path.read_text(encoding="utf-8"))
+            del state["hooks"]
+            state["version"] = 1
+            path.write_bytes((json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+        self.command("--check", "--no-hooks")
+        before = self.snapshot()
+        self.assertIn("Hook(compact-keep)을 새로 설치합니다", self.command(expected=1))
+        self.assertEqual(before, self.snapshot())
+        self.command("--update")
+        self.command("--check")
+        self.assertEqual(set(self.hook_groups("claude")), {"PreCompact", "SessionStart"})
+        self.assertTrue((self.codex / "agent-routing/hooks/harness.py").exists())
+
+    def test_manual_hook_registration_requires_force(self):
+        self.claude.mkdir()
+        user = {"hooks": [{"type": "command", "command": "echo mine"}]}
+        manual = self.conflict_group()
+        original = {"hooks": {"SessionStart": [user, manual]}}
+        self.settings("claude").write_text(json.dumps(original), encoding="utf-8")
+        before = self.snapshot()
+        output = self.command(expected=1)
+        self.assertIn("settings.json", output)
+        self.assertIn("--update --force", output)
+        self.assertEqual(before, self.snapshot())
+        self.assertFalse(self.codex.exists())
+        self.command("--update", "--dry-run", "--force")
+        self.assertEqual(before, self.snapshot())
+        self.assertIn("백업 후 교체", self.command("--update", "--force"))
+        groups = self.hook_groups("claude")["SessionStart"]
+        self.assertEqual(groups[0], user)
+        self.assertEqual(len(groups), 2)
+        self.assertNotIn(str(EXPERIMENTAL.as_posix()), json.dumps(groups))
+        backups = list(self.claude.glob("agent-routing/backups/*/settings.json"))
+        self.assertEqual([json.loads(item.read_text(encoding="utf-8")) for item in backups], [original])
+        self.command("--check")
+
+    def test_uninstall_removes_hooks_but_keeps_other_settings(self):
+        self.claude.mkdir()
+        self.settings("claude").write_text('{"model": "sonnet"}\n', encoding="utf-8")
+        self.command()
+        user = {"hooks": [{"type": "command", "command": "echo mine"}]}
+        data = json.loads(self.settings("claude").read_text(encoding="utf-8"))
+        data["hooks"]["Stop"] = [user]
+        self.settings("claude").write_text(json.dumps(data), encoding="utf-8")
+        self.command("--uninstall")
+        self.assertEqual(json.loads(self.settings("claude").read_text(encoding="utf-8")),
+                         {"model": "sonnet", "hooks": {"Stop": [user]}})
+        self.assertFalse(self.settings("codex").exists())
+        for root in (self.codex, self.claude):
+            self.assertFalse((root / "agent-routing/hooks/harness.py").exists())
+            self.assertFalse((root / "agent-routing/hooks/hooks.py").exists())
+            self.assertFalse((root / "agent-routing/installed.json").exists())
+
+    def test_uninstall_restores_original_settings_exactly_when_hooks_were_only_addition(self):
+        self.claude.mkdir()
+        self.settings("claude").write_text('{"model": "sonnet"}\n', encoding="utf-8")
+        self.command()
+        self.command("--uninstall")
+        self.assertEqual(json.loads(self.settings("claude").read_text(encoding="utf-8")), {"model": "sonnet"})
+
+    def test_removal_keeps_manual_hook_registrations_without_force(self):
+        manual = self.conflict_group()
+        user = {"hooks": [{"type": "command", "command": "echo mine"}]}
+        self.command("--no-hooks")
+        self.settings("claude").write_text(json.dumps({"hooks": {"SessionStart": [user, manual]}}), encoding="utf-8")
+        output = self.command("--uninstall")
+        self.assertIn("수동 등록 Hook 항목은 남깁니다", output)
+        self.assertEqual(self.hook_groups("claude"), {"SessionStart": [user, manual]})
+        self.assertFalse((self.claude / "agent-routing/installed.json").exists())
+        self.settings("claude").unlink()
+        self.command()
+        data = json.loads(self.settings("claude").read_text(encoding="utf-8"))
+        data["hooks"]["SessionStart"].append(manual)
+        self.settings("claude").write_text(json.dumps(data), encoding="utf-8")
+        self.command("--update", "--no-hooks")
+        self.assertEqual(self.hook_groups("claude"), {"SessionStart": [manual]})
+        self.assertFalse((self.claude / "agent-routing/hooks/harness.py").exists())
+
+    def test_modified_hook_script_requires_force(self):
+        self.command()
+        script = self.claude / "agent-routing/hooks/hooks.py"
+        edited = script.read_bytes() + b"\n# edited\n"
+        script.write_bytes(edited)
+        self.assertIn("hooks.py", self.command("--update", expected=1))
+        self.assertEqual(script.read_bytes(), edited)
+        self.assertIn("--uninstall --force", self.command("--uninstall", expected=1))
+        self.command("--update", "--force")
+        self.assertEqual(script.read_bytes(), (EXPERIMENTAL / "hooks.py").read_bytes())
+        self.command("--check")
+
+    def test_invalid_settings_fail_before_writing_either_target(self):
+        cases = {
+            "not json": b"{broken",
+            "not object": b"[]",
+            "hooks array": b'{"hooks": []}',
+            "event object": b'{"hooks": {"PreCompact": {}}}',
+        }
+        for name, content in cases.items():
+            with self.subTest(case=name):
+                shutil.rmtree(self.claude, ignore_errors=True)
+                shutil.rmtree(self.codex, ignore_errors=True)
+                self.claude.mkdir()
+                self.settings("claude").write_bytes(content)
+                self.command(expected=1)
+                self.assertEqual(self.settings("claude").read_bytes(), content)
+                self.assertFalse(self.codex.exists())
+                self.assertEqual([p.name for p in self.claude.iterdir()], ["settings.json"])
+
+    def test_check_reports_missing_or_different_hooks(self):
+        self.command()
+        self.command("--check")
+        settings = self.settings("claude")
+        original = settings.read_bytes()
+        settings.write_text("{}\n", encoding="utf-8")
+        self.assertIn("다시 넣습니다", self.command("--check", expected=1) + self.command(expected=1))
+        settings.write_bytes(original)
+        (self.codex / "agent-routing/hooks/harness.py").unlink()
+        self.command("--check", expected=1)
+        self.command("--update")
+        self.command("--check")
+
+    def test_hook_command_change_requires_update(self):
+        self.command()
+        path = self.claude / "agent-routing/installed.json"
+        state = json.loads(path.read_text(encoding="utf-8"))
+        state["hooks"]["command"] = state["hooks"]["command"].replace("python.exe", "other-python")
+        path.write_text(json.dumps(state), encoding="utf-8")
+        self.assertIn("Python 경로", self.command(expected=1))
+        self.command("--update")
+        self.command("--check")
+
+    def test_disable_all_hooks_is_reported(self):
+        self.claude.mkdir()
+        self.settings("claude").write_text('{"disableAllHooks": true}\n', encoding="utf-8")
+        self.assertIn("disableAllHooks", self.command("--target", "claude"))
+
+    def test_uninstall_with_no_hooks_is_an_argument_error(self):
+        self.command("--uninstall", "--no-hooks", expected=2)
+
+    def test_partial_write_rolls_back_hook_settings(self):
+        installer = runpy.run_path(str(INSTALLER))
+        apply_plans = installer["apply_plans"]
+        replace_file = installer["replace_file"]
+        self.claude.mkdir()
+        original = b'{"model": "sonnet"}\n'
+        self.settings("claude").write_bytes(original)
+
+        def fail_on_state(root, path, data, mode):
+            if root == self.claude and path.name == "installed.json":
+                raise OSError("simulated failed replacement")
+            replace_file(root, path, data, mode)
+
+        with patch.dict(os.environ, self.env):
+            plans = [installer["plan_target"](name, root, DEFAULTS)
+                     for name, root in (("codex", self.codex), ("claude", self.claude))]
+            self.assertTrue(any(change.path.name == "settings.json" for change in plans[1].changes))
+            with (patch.dict(apply_plans.__globals__, {"replace_file": fail_on_state}),
+                  redirect_stdout(StringIO())):
+                with self.assertRaisesRegex(OSError, "simulated failed replacement"):
+                    apply_plans(plans)
+
+        self.assertEqual(self.settings("claude").read_bytes(), original)
+        self.assertFalse(self.settings("codex").exists())
+        self.assertFalse((self.claude / "agent-routing/hooks/harness.py").exists())
+        self.assertFalse((self.codex / "agent-routing/hooks/harness.py").exists())
 
 
 if __name__ == "__main__":

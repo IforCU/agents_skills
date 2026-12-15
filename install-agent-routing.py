@@ -7,6 +7,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -18,10 +19,16 @@ import tempfile
 
 
 SOURCE = Path(__file__).resolve().parent / "agent-routing"
+EXPERIMENTAL = SOURCE / "experimental"
 STATE = Path("agent-routing/installed.json")
 OVERRIDES = Path("agent-routing/models.local.json")
 LOCK = Path("agent-routing/install.lock")
 MARKERS = re.compile(rb"(?m)^<!-- agent-routing:(begin|end) -->(?=\r?$)")
+HOOK_DIR = Path("agent-routing/hooks")
+HOOK_FILES = ("harness.py", "hooks.py")
+HOOK_SETTINGS = {"claude": "settings.json", "codex": "hooks.json"}
+HOOK_EVENTS = {"claude": ("PreCompact", "SessionStart"), "codex": ("SessionStart",)}
+HOOK_COMMAND = re.compile(r"""harness\.py["']?\s+hook\s+(claude|codex)\b""")
 ROLES = ("main", "standard", "light")
 WORKERS = {
     "standard": "범위와 완료 기준이 정해진 구현, 기술 조사, 화면·브라우저 검증을 수행한다.",
@@ -66,6 +73,9 @@ class Plan:
     changes: list[Change]
     update_reasons: list[str]
     notes: list[str]
+    hook_events: tuple[str, ...] = ()
+    hook_settings: Path | None = None
+    hook_disabled: bool = False
 
 
 def digest(data: bytes) -> str:
@@ -263,11 +273,25 @@ def classify(data: bytes | None, desired: bytes, recorded: str | None) -> str:
     return "modified"
 
 
-def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], workers: dict) -> dict:
+def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], workers: dict,
+                   scripts: dict, runtime: str) -> dict:
     state = read_json(data, path)
-    expected = {"policy", *(worker.as_posix() for worker in workers)}
     hashes = state.get("hashes")
-    if (state.get("version") != 1 or state.get("instruction") not in [p.name for p in instructions]
+    version = state.get("version")
+    hooks = state.get("hooks")
+    expected = {"policy", *(worker.as_posix() for worker in workers)}
+    valid = version in (1, 2) and (version == 2) == ("hooks" in state)
+    if valid and hooks is not None:
+        events = hooks.get("events") if isinstance(hooks, dict) else None
+        expected |= {script.as_posix() for script in scripts}
+        valid = (isinstance(hooks, dict)
+                 and hooks.keys() == {"settings", "command", "events", "created_settings"}
+                 and hooks["settings"] == HOOK_SETTINGS[runtime]
+                 and isinstance(hooks["command"], str) and bool(hooks["command"])
+                 and isinstance(events, list) and bool(events)
+                 and all(isinstance(event, str) for event in events)
+                 and isinstance(hooks["created_settings"], bool))
+    if (not valid or state.get("instruction") not in [p.name for p in instructions]
             or not isinstance(hashes, dict) or hashes.keys() != expected
             or not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
                        for value in hashes.values())):
@@ -275,20 +299,130 @@ def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], work
     return state
 
 
+def hook_scripts() -> dict[Path, bytes]:
+    """Hook scripts copied into the profile so commands never point at the repository."""
+    return {HOOK_DIR / name: (EXPERIMENTAL / name).read_bytes() for name in HOOK_FILES}
+
+
+def hook_config(runtime: str, root: Path) -> dict:
+    """Single source of the command format: the repository's hooks.config for the profile copy."""
+    path = EXPERIMENTAL / "hooks.py"
+    spec = importlib.util.spec_from_file_location("agent_routing_hook_config", path)
+    module = importlib.util.module_from_spec(spec)
+    previous, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec.loader.exec_module(module)
+        return module.config(runtime, root / HOOK_DIR / "harness.py", "compact")
+    except ValueError as error:
+        raise RoutingError("Hook 명령을 만들 수 없습니다. 공백·특수문자가 없는 경로의 Python으로 실행하거나 "
+                           f"--no-hooks로 Hook을 제외하세요. ({error})") from error
+    finally:
+        sys.dont_write_bytecode = previous
+
+
+def hook_group_kind(group: object, wanted: list, recorded: str | None) -> str:
+    if group in wanted:
+        return "current"
+    handlers = group.get("hooks") if isinstance(group, dict) else None
+    if not isinstance(handlers, list):
+        return "user"
+    if (recorded is not None and handlers
+            and all(isinstance(handler, dict) and handler.get("command") == recorded for handler in handlers)):
+        return "recorded"
+    for handler in handlers:
+        if isinstance(handler, dict) and any(
+                isinstance(handler.get(key), str) and HOOK_COMMAND.search(handler[key])
+                for key in ("command", "commandWindows")):
+            return "conflict"
+    return "user"
+
+
+def read_settings(file: File | None, path: Path, events: tuple[str, ...]) -> dict:
+    obj = {} if file is None else read_json(file.data, path)
+    hooks = obj.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise RoutingError(f"hooks는 객체여야 합니다. {path}")
+    for event in events:
+        if not isinstance(hooks.get(event, []), list):
+            raise RoutingError(f"hooks.{event}는 배열이어야 합니다. {path}")
+    return obj
+
+
+def merge_settings(obj: dict, file: File | None, desired: dict | None, events: tuple[str, ...],
+                   recorded: str | None, *, remove: bool, created: bool,
+                   conflict) -> tuple[bool, bytes | None, bool, bool, bool]:
+    """Return (changed, data, missing, recorded_found, unmanaged_kept); data None with changed deletes the file.
+
+    Removal only touches groups the installer owns; manual registrations stay and are reported.
+    """
+    hooks = obj.get("hooks", {})
+    new_hooks = dict(hooks)
+    conflicts = missing = found = unmanaged = False
+    for event in events:
+        wanted = desired["hooks"][event] if desired else []
+        kept, has_current = [], False
+        for group in hooks.get(event, []):
+            kind = hook_group_kind(group, wanted, recorded)
+            if kind == "current" and not has_current:
+                has_current = True
+                if not remove:
+                    kept.append(group)
+            elif kind == "user":
+                kept.append(group)
+            elif kind == "recorded":
+                found = True
+            elif kind == "conflict" and remove:
+                kept.append(group)
+                unmanaged = True
+            elif not (kind == "current" and remove):
+                conflicts = True
+        if not has_current:
+            missing = True
+        result = kept + ([] if remove or has_current else wanted)
+        if result:
+            new_hooks[event] = result
+        else:
+            new_hooks.pop(event, None)
+    if conflicts:
+        conflict()
+    new = dict(obj)
+    if new_hooks != hooks:
+        if new_hooks:
+            new["hooks"] = new_hooks
+        else:
+            new.pop("hooks", None)
+    if file is not None and remove and not new and created:
+        return True, None, missing, found, unmanaged
+    if file is not None and new == obj or file is None and not new:
+        return False, None, missing, found, unmanaged
+    text = json.dumps(new, ensure_ascii=False, indent=2) + "\n"
+    if file is not None and b"\r\n" in file.data:
+        text = text.replace("\n", "\r\n")
+    data = text.encode("utf-8")
+    if file is not None and file.data.startswith(BOM_UTF8):
+        data = BOM_UTF8 + data
+    return True, data, missing, found, unmanaged
+
+
 def plan_target(runtime: str, root: Path, defaults: dict, *,
-                force: bool = False, uninstall: bool = False) -> Plan:
+                force: bool = False, uninstall: bool = False, hooks: bool = True) -> Plan:
     models = load_models(runtime, root, defaults)
     workers = render_workers(runtime, models)
+    scripts = hook_scripts()
+    settings = Path(HOOK_SETTINGS[runtime])
     policy = render_policy(runtime)
     instructions = ((Path("AGENTS.override.md"), Path("AGENTS.md")) if runtime == "codex"
                     else (Path("CLAUDE.md"),))
-    current = {path: read_file(root, path) for path in (*instructions, *workers, STATE)}
+    current = {path: read_file(root, path)
+               for path in (*instructions, *workers, *scripts, settings, STATE)}
     active = next((path for path in instructions[:-1]
                    if current[path] and current[path].data.removeprefix(BOM_UTF8).strip()),
                   instructions[-1])
-    state = validate_state(current[STATE].data, root / STATE, instructions, workers) if current[STATE] else None
+    state = (validate_state(current[STATE].data, root / STATE, instructions, workers, scripts, runtime)
+             if current[STATE] else None)
     previous = Path(state["instruction"]) if state else None
     hashes = state["hashes"] if state else {}
+    recorded_hooks = state.get("hooks") if state else None
     desired: dict[Path, bytes | None] = {}
     update_reasons: list[str] = []
     notes: list[str] = []
@@ -330,14 +464,78 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
         elif kind != "missing":
             desired[path] = None
 
+    remove = uninstall or not hooks
+    hook_events: tuple[str, ...] = ()
+    hook_disabled = False
+    state_hooks = None
+    if not remove or uninstall or recorded_hooks is not None:
+        wanted = None
+        try:
+            wanted = hook_config(runtime, root)
+        except RoutingError:
+            if not remove:
+                raise
+        command = wanted["hooks"][HOOK_EVENTS[runtime][-1]][0]["hooks"][0]["command"] if wanted else None
+        events = tuple(wanted["hooks"]) if wanted else HOOK_EVENTS[runtime]
+        scripts_missing = False
+        for path, data in scripts.items():
+            installed = current[path]
+            kind = classify(installed.data if installed else None, data, hashes.get(path.as_posix()))
+            if kind == "missing":
+                scripts_missing = True
+            elif kind == "modified":
+                modified(f"Hook 스크립트가 수동으로 변경되었거나 설치 기록과 다릅니다. {root / path}")
+            if not remove:
+                desired[path] = data
+            elif kind != "missing":
+                desired[path] = None
+
+        file = current[settings]
+        obj = None
+        try:
+            obj = read_settings(file, root / settings, events)
+        except RoutingError:
+            if not remove or recorded_hooks is not None:
+                raise
+        if obj is not None:
+            created = recorded_hooks["created_settings"] if recorded_hooks else file is None
+            changed, data, missing, found, unmanaged = merge_settings(
+                obj, file, wanted, events, recorded_hooks["command"] if recorded_hooks else None,
+                remove=remove, created=created,
+                conflict=lambda: modified(f"Hook 설정에 수동 등록되었거나 중복된 항목이 있습니다. {root / settings}"))
+            if changed:
+                desired[settings] = data
+            if unmanaged:
+                notes.append(f"설치기가 관리하지 않는 수동 등록 Hook 항목은 남깁니다. {root / settings}")
+            hook_disabled = runtime == "claude" and not remove and obj.get("disableAllHooks") is True
+            if not remove:
+                state_hooks = {"settings": settings.as_posix(), "command": command,
+                               "events": list(events), "created_settings": created}
+                hook_events = events
+                if state:
+                    if recorded_hooks is None:
+                        update_reasons.append("Hook(compact-keep)을 새로 설치합니다.")
+                    elif recorded_hooks["command"] != command:
+                        update_reasons.append("Hook 명령이 기록과 다릅니다. Python 경로 또는 설치 위치가 바뀌어 "
+                                              "새 명령으로 갱신합니다.")
+                    elif missing or scripts_missing:
+                        update_reasons.append(f"설치된 Hook 설정 항목 또는 스크립트가 없어 다시 넣습니다. {root / settings}")
+                    elif found:
+                        update_reasons.append(f"Hook 설정 항목이 저장소 버전과 다릅니다. {root / settings}")
+            elif not uninstall and recorded_hooks is not None:
+                update_reasons.append("Hook을 제거합니다(--no-hooks).")
+
     desired[STATE] = None if uninstall else json_bytes({
-        "version": 1,
+        "version": 1 if state and state["version"] == 1 and state_hooks is None else 2,
         "instruction": active.name,
-        "hashes": {"policy": digest(policy), **{path.as_posix(): digest(data) for path, data in workers.items()}},
+        "hashes": {"policy": digest(policy), **{path.as_posix(): digest(data) for path, data in workers.items()},
+                   **({path.as_posix(): digest(data) for path, data in scripts.items()} if state_hooks else {})},
+        **({} if state and state["version"] == 1 and state_hooks is None else {"hooks": state_hooks}),
     })
     changes = [Change(path, current[path], data) for path, data in desired.items()
                if (current[path].data if current[path] else None) != data]
-    return Plan(runtime, root, active, models, changes, update_reasons, notes)
+    return Plan(runtime, root, active, models, changes, update_reasons, notes,
+                hook_events, root / settings if hook_events else None, hook_disabled)
 
 
 def replace_file(root: Path, path: Path, data: bytes, mode: int) -> None:
@@ -442,6 +640,13 @@ def report(plan: Plan, *, preview: bool, uninstall: bool = False) -> None:
         print(f"  {action}{' 예정' if preview else ' 완료'}  {plan.root / change.path}")
     if not plan.changes:
         print("  제거할 설치 항목이 없습니다." if uninstall else "  설치 파일이 현재 설정과 일치합니다.")
+    if plan.hook_events:
+        print(f"  Hook  compact-keep  {', '.join(plan.hook_events)}  {plan.hook_settings}")
+        if plan.runtime == "codex":
+            print("  확인 필요  Codex는 새 세션에서 /hooks로 이 Hook을 신뢰해야 실행합니다. "
+                  "정의가 바뀌면 다시 신뢰합니다.")
+        if plan.hook_disabled:
+            print(f"  확인 필요  settings.json에 disableAllHooks가 true라서 Hook이 실행되지 않습니다. {plan.hook_settings}")
     if not uninstall:
         print(f"  새 세션 명령  {launch_command(plan)}")
 
@@ -464,7 +669,7 @@ def run(args: argparse.Namespace) -> int:
         raise RoutingError("Codex와 Claude Code의 사용자 설정 폴더를 각각 지정하세요.")
     defaults_path = SOURCE / "models.json"
     defaults = read_json(defaults_path.read_bytes(), defaults_path)
-    options = {"force": args.force, "uninstall": args.uninstall}
+    options = {"force": args.force, "uninstall": args.uninstall, "hooks": not args.no_hooks}
     plans = [plan_target(runtime, roots[runtime], defaults, **options) for runtime in targets]
     permitted = args.update or args.uninstall
 
@@ -496,6 +701,8 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="설치 파일과 현재 설정의 일치 여부 확인")
     parser.add_argument("--uninstall", action="store_true",
                         help="관리 구간, 워커, 설치 기록 제거 (models.local.json과 백업은 유지)")
+    parser.add_argument("--no-hooks", action="store_true",
+                        help="compact-keep Hook 설치 제외 (이미 설치돼 있으면 --update와 함께 쓸 때 제거)")
     parser.add_argument("--force", action="store_true",
                         help="--update 또는 --uninstall과 함께 사용, 수동 변경된 관리 항목도 백업 후 교체·제거")
     args = parser.parse_args()
@@ -503,6 +710,8 @@ def main() -> int:
         parser.error("--check는 다른 실행 옵션과 함께 사용할 수 없습니다.")
     if args.uninstall and args.update:
         parser.error("--uninstall과 --update는 함께 사용할 수 없습니다.")
+    if args.uninstall and args.no_hooks:
+        parser.error("--uninstall은 Hook도 항상 함께 제거하므로 --no-hooks와 함께 사용할 수 없습니다.")
     if args.force and not (args.update or args.uninstall):
         parser.error("--force는 --update 또는 --uninstall과 함께 사용합니다.")
     try:

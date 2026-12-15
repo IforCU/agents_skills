@@ -1,6 +1,6 @@
 # Skill Router 운영 가이드
 
-기본 설치에서는 [공통 선택 지침](../../agent-routing/skills.md)을 메인과 워커에 넣습니다. 각 에이전트가 현재 작업과 등록된 스킬의 설명을 비교합니다. Python 도구는 후보를 좁히고 계획과 증거를 점검할 때만 사용합니다. Hook을 켜지 않아도 선택 지침이 적용됩니다. 이 문서의 카탈로그·실행 기록 하네스·Hook·평가기는 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
+기본 설치에서는 [공통 선택 지침](../../agent-routing/skills.md)을 메인과 워커에 넣습니다. 각 에이전트가 현재 작업과 등록된 스킬의 설명을 비교합니다. Python 도구는 후보를 좁히고 계획과 증거를 점검할 때만 사용합니다. Hook을 켜지 않아도 선택 지침이 적용됩니다. 이 문서의 카탈로그·실행 기록 하네스·Hook·평가기는 실험 기능이며 효과가 측정되지 않았습니다. 기본 설치(`install-agent-routing.py`)에는 이 중 [압축 보존 Hook](#압축-보존-hook)만 포함됩니다.
 
 ## 분석과 설계 결정
 
@@ -74,9 +74,9 @@ python -I -B agent-routing/experimental/harness.py show TASK
 
 ## Hook 설치와 한계
 
-이 절은 실험 기능이며 효과가 측정되지 않았고 기본 설치(`install-agent-routing.py`)에는 포함되지 않습니다.
+이 절은 실험 기능이며 효과가 측정되지 않았습니다. 기본 설치(`install-agent-routing.py`)에 포함되지 않는 것은 실행 기록(skill-trace) Hook입니다. 압축 보존 Hook은 기본 설치가 등록합니다.
 
-기본 설치에서는 Hook을 등록하지 않습니다. 다음 명령은 현재 Python과 스크립트의 절대 경로가 담긴 설정 조각만 출력합니다.
+실행 기록 Hook은 수동으로 등록합니다. 다음 명령은 현재 Python과 스크립트의 절대 경로가 담긴 설정 조각만 출력합니다.
 
 ```sh
 python -I -B agent-routing/experimental/harness.py config codex
@@ -105,7 +105,7 @@ Codex는 세션과 턴, Claude는 세션의 마지막 요청을 키로 사용합
 
 ### 압축 보존 Hook
 
-선택 기능이며 기본 설치와 기본 `config`(trace)에는 포함되지 않습니다. 효과는 측정하지 않았습니다. 별도 설정 조각으로 등록합니다.
+`install-agent-routing.py`가 기본으로 설치합니다(`--no-hooks`로 제외). 스크립트는 각 설정 폴더의 `agent-routing/hooks/`에 복사해 실행합니다. 기본 `config`(trace)에는 포함되지 않으며 수동으로 등록할 때는 `config --events compact`를 사용합니다. 효과는 측정하지 않았습니다.
 
 ```sh
 python -I -B agent-routing/experimental/harness.py config codex --events compact
@@ -125,7 +125,7 @@ python -I -B agent-routing/experimental/harness.py config claude --events compac
 - DB를 열지 않고 아무것도 저장하지 않습니다.
 - `AGENT_HOOKS_DISABLED=compact-keep`으로 이 Hook만 끕니다. 규칙은 위 실행 안전 규칙과 같습니다.
 
-확인 환경은 Codex CLI 0.174.0(`hooks stable true`)과 Claude Code 2.1.316입니다. JSON 입력 재생 및 명령행 검증 범위이며 실제 제품에서의 이벤트 발생과 설정 신뢰 승인은 미검증입니다. [Codex Hook 명세](https://learn.chatgpt.com/docs/hooks)와 [Claude Code Hook 명세](https://code.claude.com/docs/en/hooks)를 설치 버전에 맞춰 확인합니다.
+확인 환경은 Codex CLI 0.174.0과 VS Code 확장 번들 Codex 0.177.4(`hooks stable true`), Claude Code 2.1.316입니다. JSON 입력 재생과 명령행 검증 범위입니다. 실제 제품에서는 Claude Code 2.1.346(VS Code 확장)의 자동 압축 직후 SessionStart 추가 컨텍스트가 들어가는 것을 한 번 확인했습니다. PreCompact 출력의 요약 반영과 Codex의 실제 실행은 미검증입니다. [Codex Hook 명세](https://learn.chatgpt.com/docs/hooks)와 [Claude Code Hook 명세](https://code.claude.com/docs/en/hooks)를 설치 버전에 맞춰 확인합니다.
 
 ## 효과 측정
 
