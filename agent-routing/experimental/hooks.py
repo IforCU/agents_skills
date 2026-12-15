@@ -9,6 +9,12 @@ import sys
 from pathlib import Path
 
 
+SKILL_TRACE_ID = "skill-trace"
+DISABLE_ENV = "AGENT_HOOKS_DISABLED"
+MAX_INPUT = 1024 * 1024
+HOOK_TIMEOUT = 10
+
+
 def _quote_path(path):
     value = str(Path(path).absolute())
     # Restrict shell syntax equally on both platforms; never interpolate user input.
@@ -32,7 +38,9 @@ def config(runtime, script: Path):
     if runtime not in ("codex", "claude"):
         raise ValueError("unsupported runtime")
     command = f"{_python()} -I -B {_quote_path(script)} hook {runtime}"
-    handler = {"type": "command", "command": command}
+    handler = {"type": "command", "command": command, "timeout": HOOK_TIMEOUT}
+    if runtime == "codex" and os.name == "nt":
+        handler["commandWindows"] = command
     matcher = "apply_patch" if runtime == "codex" else "Edit|Write|NotebookEdit|Agent"
     return {"hooks": {
         "UserPromptSubmit": [{"hooks": [handler.copy()]}],
@@ -97,3 +105,57 @@ def handle(runtime, payload: dict, store, script: Path):
     if issues and store.once(task):
         return {"decision": "block", "reason": "스킬 기록을 확인하세요: " + ", ".join(issues)}
     return {}
+
+
+def _disabled(hook_id, environ):
+    names = str(environ.get(DISABLE_ENV, "")).split(",")
+    return hook_id in {name.strip().lower() for name in names}
+
+
+def _read_limited(stream):
+    """Return up to MAX_INPUT bytes, or None if longer; always read to EOF."""
+    data = b""
+    while len(data) <= MAX_INPUT:
+        chunk = stream.read(MAX_INPUT + 1 - len(data))
+        if not chunk:
+            return data
+        data += chunk
+    while stream.read(65536):
+        pass
+    return None
+
+
+def run_hook(runtime, stdin_binary, open_store, script: Path, environ=None, log=None):
+    """Return text for stdout; empty means print nothing. Never raises (fail-open)."""
+    environ = os.environ if environ is None else environ
+    log = log or (lambda line: sys.stderr.write(line + "\n"))
+
+    def note(line):
+        try:
+            log(line)
+        except Exception:
+            pass
+
+    try:
+        data = _read_limited(stdin_binary)
+        if data is None:
+            note(f"{SKILL_TRACE_ID}: input over 1 MiB, skipped")
+            return ""
+        try:
+            payload = json.loads(data.decode("utf-8"))
+        except Exception:
+            payload = None
+        # Compact events are not handled here yet; every event uses the same ID.
+        hook_id = SKILL_TRACE_ID
+        if _disabled(hook_id, environ):
+            note(f"{hook_id}: disabled by {DISABLE_ENV}")
+            return ""
+        if not isinstance(payload, dict):
+            note(f"{hook_id}: invalid input, skipped")
+            return ""
+        with open_store() as store:
+            result = handle(runtime, payload, store, script)
+        return json.dumps(result, ensure_ascii=True) + "\n"
+    except Exception as exc:
+        note(f"{SKILL_TRACE_ID}: {type(exc).__name__}, skipped")
+        return ""

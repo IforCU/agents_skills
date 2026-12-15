@@ -92,7 +92,16 @@ python -I -B agent-routing/experimental/harness.py config claude
 | PreToolUse | Codex apply_patch, Claude Edit·Write·NotebookEdit·Agent에서 필수 절차 누락 안내 | 셸을 통한 편집 등은 포함하지 않습니다. 권한 승인이나 차단 기능은 없습니다. |
 | Stop | 미완료 기록 또는 파일 이상이 있으면 한 번 재검토 요청 | 이미 중단 후 재개했거나 실패·제외 이유가 기록된 경우 반복하지 않습니다. 엄격한 판정은 별도 check 명령으로 합니다. |
 
-Codex는 세션과 턴, Claude는 세션의 마지막 요청을 키로 사용합니다. 식별자가 부족한 이벤트와 워커 ID가 있는 이벤트는 무시합니다. Claude의 동시 요청은 별도 세션이나 독립 작업 ID로 분리합니다. DB 오류가 나면 Hook은 작업을 계속하도록 하고 오류를 표준 오류로 알립니다. 기록이 없으면 검증 결과를 추정하지 않습니다. Hook 실행 환경과 에이전트의 홈·쓰기 권한이 일치해야 합니다.
+Codex는 세션과 턴, Claude는 세션의 마지막 요청을 키로 사용합니다. 식별자가 부족한 이벤트와 워커 ID가 있는 이벤트는 무시합니다. Claude의 동시 요청은 별도 세션이나 독립 작업 ID로 분리합니다. 기록이 없으면 검증 결과를 추정하지 않습니다. Hook 실행 환경과 에이전트의 홈·쓰기 권한이 일치해야 합니다.
+
+실행 안전 규칙은 다음과 같습니다.
+
+- 설정 조각의 모든 handler에 `timeout` 10초가 들어갑니다. Windows에서 만든 Codex 설정에는 `commandWindows`도 같은 명령으로 들어갑니다.
+- `AGENT_HOOKS_DISABLED=skill-trace`를 Hook 실행 환경에 두면 이 Hook만 끕니다. 쉼표로 여러 ID를 적을 수 있고 공백과 대소문자는 무시합니다. 끄면 출력 없이 통과하고 표준 오류에 한 줄만 씁니다. Claude Code에는 설정에 둔 채 개별 Hook만 끄는 공식 기능이 없어, 완전히 제거하려면 추가한 항목을 삭제합니다.
+- 표준 입력은 1 MiB까지만 처리합니다. 넘으면 나머지를 읽어 버리고 출력 없이 통과하며 표준 오류에 한 줄 알립니다.
+- 잘못된 입력, DB 오류 등 모든 예외는 출력 없이 종료 코드 0으로 통과(fail-open)하고 표준 오류에 한 줄만 씁니다. 작업은 막지 않습니다.
+- 프롬프트와 도구 입력 원문은 저장하지 않습니다. 세션 키는 해시로만 남깁니다.
+- Codex는 Hook 정의가 바뀌면 `/hooks`에서 다시 신뢰해야 실행합니다.
 
 확인 환경은 Codex CLI 0.174.0(`hooks stable true`)과 Claude Code 2.1.316입니다. JSON 입력 재생 및 명령행 검증 범위이며 실제 제품에서의 이벤트 발생과 설정 신뢰 승인은 미검증입니다. [Codex Hook 명세](https://learn.chatgpt.com/docs/hooks)와 [Claude Code Hook 명세](https://code.claude.com/docs/en/hooks)를 설치 버전에 맞춰 확인합니다.
 

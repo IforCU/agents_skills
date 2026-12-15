@@ -1,6 +1,7 @@
 """Optional local skill trace. Run with Python 3.11+, see docs/ko/skill-router.md."""
 import argparse
 import hashlib
+from contextlib import contextmanager
 from io import StringIO
 import json
 from pathlib import Path
@@ -188,19 +189,43 @@ def parser():
     return root
 
 
+@contextmanager
+def open_store(db_path):
+    db_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    db = sqlite3.connect(db_path, timeout=2)
+    try:
+        with db:
+            yield Store(db)
+    finally:
+        db.close()
+
+
+def run_hook_command(args):
+    """Hook entry: always exit 0; stdout only when the hook module returns text."""
+    try:
+        import hooks
+        text = hooks.run_hook(args.runtime, sys.stdin.buffer, lambda: open_store(args.db), SCRIPT)
+        if text:
+            sys.stdout.buffer.write(text.encode("utf-8"))
+            sys.stdout.buffer.flush()
+    except Exception as exc:
+        try:
+            sys.stderr.write(f"skill-trace: {type(exc).__name__}, skipped\n")
+        except Exception:
+            pass
+    return 0
+
+
 def run(args):
     verb = args.command
-    if verb in ("hook", "config"):
+    if verb == "config":
         import hooks
-        if verb == "config":
-            return hooks.config(args.runtime, SCRIPT)
+        return hooks.config(args.runtime, SCRIPT)
     args.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     db = sqlite3.connect(args.db, timeout=2)
     try:
         with db:
             store = Store(db)
-            if verb == "hook":
-                return hooks.handle(args.runtime, json.load(sys.stdin.buffer), store, SCRIPT)
             if verb == "start":
                 return {"task": store.start()}
             if verb == "select":
@@ -224,6 +249,8 @@ def run(args):
 
 if __name__ == "__main__":
     args = parser().parse_args()
+    if args.command == "hook":
+        sys.exit(run_hook_command(args))
     try:
         result = run(args)
         if args.command == "load":
@@ -233,9 +260,5 @@ if __name__ == "__main__":
             print(json.dumps(result, ensure_ascii=True))
         sys.exit(int(args.command == "check" and bool(result["issues"])))
     except (ValueError, OSError, sqlite3.Error) as exc:
-        if args.command == "hook":
-            print("Skill trace unavailable", file=sys.stderr)
-            print("{}")
-        else:
-            print(str(exc), file=sys.stderr)
-            sys.exit(2)
+        print(str(exc), file=sys.stderr)
+        sys.exit(2)
