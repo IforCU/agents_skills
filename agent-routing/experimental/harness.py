@@ -164,7 +164,10 @@ def parser():
     root.add_argument("--db", type=Path, default=Path.home() / ".agent-routing" / "trace.sqlite3")
     commands = root.add_subparsers(dest="command", required=True)
     for verb in ("config", "hook"):
-        commands.add_parser(verb).add_argument("runtime", choices=["codex", "claude"])
+        command = commands.add_parser(verb)
+        command.add_argument("runtime", choices=["codex", "claude"])
+        if verb == "config":
+            command.add_argument("--events", choices=["trace", "compact"], default="trace")
     commands.add_parser("start")
     for verb in ("select", "load", "record", "check", "show"):
         command = commands.add_parser(verb)
@@ -220,7 +223,7 @@ def run(args):
     verb = args.command
     if verb == "config":
         import hooks
-        return hooks.config(args.runtime, SCRIPT)
+        return hooks.config(args.runtime, SCRIPT, args.events)
     args.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     db = sqlite3.connect(args.db, timeout=2)
     try:

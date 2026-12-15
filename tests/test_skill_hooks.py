@@ -194,5 +194,125 @@ class RunHookTests(unittest.TestCase):
             self.assertEqual((r.returncode, r.stdout), (0, b""))
 
 
+class CompactTests(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.root = Path(self._td.name).resolve() / "proj"
+        (self.root / ".agent").mkdir(parents=True)
+        (self.root / ".agent" / "state.yaml").write_text("x", encoding="utf-8")
+        self.sub = self.root / "a" / "b"
+        self.sub.mkdir(parents=True)
+
+    def payload(self, event, cwd=None, **extra):
+        return dict({"hook_event_name": event, "cwd": str(cwd or self.root)}, **extra)
+
+    def test_config_events(self):
+        for runtime in ("codex", "claude"):
+            default = hooks.config(runtime, SCRIPT)
+            self.assertEqual(default, hooks.config(runtime, SCRIPT, events="trace"))
+            self.assertEqual(set(default["hooks"]), {"UserPromptSubmit", "PreToolUse", "Stop"})
+            cfg = hooks.config(runtime, SCRIPT, "compact")["hooks"]
+            expected = {"SessionStart"} if runtime == "codex" else {"PreCompact", "SessionStart"}
+            self.assertEqual(set(cfg), expected)
+            self.assertEqual(cfg["SessionStart"][0]["matcher"], "compact")
+            self.assertNotIn("matcher", cfg.get("PreCompact", [{}])[0])
+            for entries in cfg.values():
+                handler = entries[0]["hooks"][0]
+                self.assertEqual(handler["timeout"], 10)
+                self.assertTrue(handler["command"].endswith(" hook " + runtime))
+                self.assertEqual("commandWindows" in handler, runtime == "codex" and os.name == "nt")
+        with self.assertRaises(ValueError):
+            hooks.config("claude", SCRIPT, "all")
+
+    def test_precompact(self):
+        text = hooks.compact("claude", self.payload("PreCompact"))
+        self.assertIn(str(self.root / ".agent" / "state.yaml"), text)
+        self.assertLessEqual(len(text), 1500)
+        self.assertFalse(text.startswith("{"))
+        self.assertEqual(hooks.compact("codex", self.payload("PreCompact")), "")
+
+    def test_session_start(self):
+        for runtime in ("codex", "claude"):
+            out = hooks.compact(runtime, self.payload("SessionStart", source="compact"))
+            data = json.loads(out)["hookSpecificOutput"]
+            self.assertEqual(data["hookEventName"], "SessionStart")
+            self.assertLessEqual(len(data["additionalContext"]), 600)
+            self.assertIn("active_group", data["additionalContext"])
+            self.assertTrue(out.isascii())
+            for source in ("startup", "resume", "clear", None):
+                self.assertEqual(hooks.compact(runtime, self.payload("SessionStart", source=source)), "")
+
+    def test_no_output_conditions(self):
+        self.assertEqual(hooks.compact("claude", self.payload("PreCompact", agent_id="w")), "")
+        self.assertEqual(hooks.compact("claude", self.payload("PreCompact", cwd=self.root.parent)), "")
+        for cwd in ("relative/dir", 5, None, "", str(self.root / "missing")):
+            self.assertEqual(hooks.compact("claude", dict(self.payload("PreCompact"), cwd=cwd)), "")
+        self.assertEqual(hooks.compact("claude", {"hook_event_name": "PreCompact"}), "")
+
+    def test_parent_search_and_git_boundary(self):
+        self.assertIn(str(self.root), hooks.compact("claude", self.payload("PreCompact", cwd=self.sub)))
+        (self.root / "a" / ".git").mkdir()
+        self.assertEqual(hooks.compact("claude", self.payload("PreCompact", cwd=self.sub)), "")
+        (self.root / "a" / ".agent").mkdir()
+        (self.root / "a" / ".agent" / "state.yaml").write_text("x", encoding="utf-8")
+        self.assertIn(str(self.root / "a"), hooks.compact("claude", self.payload("PreCompact", cwd=self.sub)))
+
+    def test_message_fallback(self):
+        for template, limit in ((hooks._PRECOMPACT, 1500), (hooks._SESSION, 600)):
+            short = hooks.compact_message(template, limit, "/p/.agent/state.yaml")
+            self.assertIn("/p/.agent/state.yaml", short)
+            for state in ("/" + "d" * 2000 + "/.agent/state.yaml", "/p\n/.agent/state.yaml", "/p\x07/s"):
+                text = hooks.compact_message(template, limit, state)
+                self.assertLessEqual(len(text), limit)
+                self.assertEqual(text, template.format(state=".agent/state.yaml"))
+                self.assertNotIn(state, text)
+
+    def run_hook(self, payload, environ=None, runtime="claude"):
+        opened, logs = [], []
+
+        @contextmanager
+        def open_store():
+            opened.append(1)
+            yield Store()
+
+        out = hooks.run_hook(runtime, io.BytesIO(json.dumps(payload).encode()), open_store, SCRIPT,
+                             environ or {}, logs.append)
+        return out, opened, logs
+
+    def test_run_hook_compact_skips_store_and_disable_ids(self):
+        out, opened, logs = self.run_hook(self.payload("PreCompact"))
+        self.assertTrue(out and not opened and not logs)
+        out, opened, logs = self.run_hook(self.payload("PreCompact"), {"AGENT_HOOKS_DISABLED": " Compact-Keep "})
+        self.assertEqual((out, opened, logs), ("", [], ["compact-keep: disabled by AGENT_HOOKS_DISABLED"]))
+        out, _, _ = self.run_hook(self.payload("PreCompact"), {"AGENT_HOOKS_DISABLED": "skill-trace"})
+        self.assertTrue(out)
+        trace = dict(PROMPT)
+        out, opened, logs = self.run_hook(trace, {"AGENT_HOOKS_DISABLED": "compact-keep"})
+        self.assertIn(TASK, out)
+        out, opened, logs = self.run_hook(trace, {"AGENT_HOOKS_DISABLED": "skill-trace"})
+        self.assertEqual((out, opened), ("", []))
+
+    def test_cli_replay(self):
+        harness = SCRIPT
+        env = {k: v for k, v in os.environ.items() if k != "AGENT_HOOKS_DISABLED"}
+        blocked = self.root / "file"
+        blocked.write_text("x")
+        cmd = [sys.executable, "-I", "-B", str(harness), "--db", str(blocked / "db"), "hook", "claude"]
+        r = subprocess.run(cmd, input=json.dumps(self.payload("PreCompact")).encode(), capture_output=True, env=env)
+        self.assertEqual(r.returncode, 0)
+        text = r.stdout.decode("utf-8")
+        self.assertIn("압축 요약에 다음을 빠짐없이 보존하세요", text)
+        self.assertEqual(r.stderr, b"")
+        r = subprocess.run(cmd, input=json.dumps(self.payload("SessionStart", source="compact")).encode(),
+                           capture_output=True, env=env)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("additionalContext", r.stdout.decode())
+        r = subprocess.run([sys.executable, "-I", "-B", str(harness), "config", "claude", "--events", "compact"],
+                           capture_output=True, env=env)
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(set(json.loads(r.stdout)["hooks"]), {"PreCompact", "SessionStart"})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,9 @@ from pathlib import Path
 
 
 SKILL_TRACE_ID = "skill-trace"
+COMPACT_KEEP_ID = "compact-keep"
+PRECOMPACT_MAX = 1500
+SESSION_CONTEXT_MAX = 600
 DISABLE_ENV = "AGENT_HOOKS_DISABLED"
 MAX_INPUT = 1024 * 1024
 HOOK_TIMEOUT = 10
@@ -34,13 +37,20 @@ def _python():
     return value
 
 
-def config(runtime, script: Path):
+def config(runtime, script: Path, events="trace"):
     if runtime not in ("codex", "claude"):
         raise ValueError("unsupported runtime")
+    if events not in ("trace", "compact"):
+        raise ValueError("unsupported events")
     command = f"{_python()} -I -B {_quote_path(script)} hook {runtime}"
     handler = {"type": "command", "command": command, "timeout": HOOK_TIMEOUT}
     if runtime == "codex" and os.name == "nt":
         handler["commandWindows"] = command
+    if events == "compact":
+        start = {"matcher": "compact", "hooks": [handler.copy()]}
+        if runtime == "codex":
+            return {"hooks": {"SessionStart": [start]}}
+        return {"hooks": {"PreCompact": [{"hooks": [handler.copy()]}], "SessionStart": [start]}}
     matcher = "apply_patch" if runtime == "codex" else "Edit|Write|NotebookEdit|Agent"
     return {"hooks": {
         "UserPromptSubmit": [{"hooks": [handler.copy()]}],
@@ -107,6 +117,64 @@ def handle(runtime, payload: dict, store, script: Path):
     return {}
 
 
+_PRECOMPACT = ("압축 요약에 다음을 빠짐없이 보존하세요. (1) 사용자의 요구사항과 승인·거절·정정 발화(가능하면 원문 그대로) "
+               "(2) 확정된 결정과 이유 (3) 작업 계획과 항목별 상태 (4) 실행한 검증 명령과 결과(통과·실패 수, 미검증 항목) "
+               "(5) 수정했거나 수정 중인 파일 경로 (6) 미완료 항목, 차단 요소, 다음 행동. "
+               "확인된 사실과 추론·미확인 사항을 구분하세요. 작업 상태 파일: {state}")
+_SESSION = ("대화가 압축됐습니다. 이전에 읽은 파일 내용은 요약에 남아 있지 않을 수 있습니다. "
+            "이어서 작업하기 전에 작업 상태 파일 {state}의 active_group·active_task·next_action과, "
+            ".agent/config.yaml의 paths.plan이 가리키는 PLAN에서 해당 그룹을 다시 읽으세요. "
+            "파일을 편집하기 전에는 대상 파일을 다시 읽으세요.")
+
+
+def find_project(cwd):
+    """Nearest dir at or above cwd holding .agent/state.yaml; stops at a .git boundary."""
+    if not isinstance(cwd, str) or not cwd:
+        return None
+    try:
+        current = Path(cwd)
+        if not current.is_absolute() or not current.is_dir():
+            return None
+        for directory in (current, *current.parents):
+            if (directory / ".agent" / "state.yaml").is_file():
+                return directory
+            if (directory / ".git").exists():
+                return None
+    except OSError:
+        return None
+    return None
+
+
+def compact_message(template, limit, state):
+    """Fill the template; fall back to a relative state path for control chars or overflow."""
+    text = template.format(state=state)
+    if any(ord(c) < 32 or ord(c) == 127 for c in state) or len(text) > limit:
+        text = template.format(state=".agent/state.yaml")
+    return text
+
+
+def compact(runtime, payload):
+    """stdout text for PreCompact/SessionStart; empty when nothing applies. Stores nothing."""
+    if not isinstance(payload, dict) or payload.get("agent_id") or runtime not in ("codex", "claude"):
+        return ""
+    event = payload.get("hook_event_name")
+    if event == "PreCompact":
+        if runtime != "claude":
+            return ""
+        template, limit = _PRECOMPACT, PRECOMPACT_MAX
+    elif event == "SessionStart" and payload.get("source") == "compact":
+        template, limit = _SESSION, SESSION_CONTEXT_MAX
+    else:
+        return ""
+    root = find_project(payload.get("cwd"))
+    if root is None:
+        return ""
+    message = compact_message(template, limit, str(root / ".agent" / "state.yaml"))
+    if event == "PreCompact":
+        return message
+    return json.dumps(_context(event, message), ensure_ascii=True) + "\n"
+
+
 def _disabled(hook_id, environ):
     names = str(environ.get(DISABLE_ENV, "")).split(",")
     return hook_id in {name.strip().lower() for name in names}
@@ -130,6 +198,8 @@ def run_hook(runtime, stdin_binary, open_store, script: Path, environ=None, log=
     environ = os.environ if environ is None else environ
     log = log or (lambda line: sys.stderr.write(line + "\n"))
 
+    hook_id = SKILL_TRACE_ID
+
     def note(line):
         try:
             log(line)
@@ -145,17 +215,19 @@ def run_hook(runtime, stdin_binary, open_store, script: Path, environ=None, log=
             payload = json.loads(data.decode("utf-8"))
         except Exception:
             payload = None
-        # Compact events are not handled here yet; every event uses the same ID.
-        hook_id = SKILL_TRACE_ID
+        if isinstance(payload, dict) and payload.get("hook_event_name") in ("PreCompact", "SessionStart"):
+            hook_id = COMPACT_KEEP_ID
         if _disabled(hook_id, environ):
             note(f"{hook_id}: disabled by {DISABLE_ENV}")
             return ""
         if not isinstance(payload, dict):
             note(f"{hook_id}: invalid input, skipped")
             return ""
+        if hook_id == COMPACT_KEEP_ID:
+            return compact(runtime, payload)
         with open_store() as store:
             result = handle(runtime, payload, store, script)
         return json.dumps(result, ensure_ascii=True) + "\n"
     except Exception as exc:
-        note(f"{SKILL_TRACE_ID}: {type(exc).__name__}, skipped")
+        note(f"{hook_id}: {type(exc).__name__}, skipped")
         return ""

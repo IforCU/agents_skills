@@ -103,6 +103,28 @@ Codex는 세션과 턴, Claude는 세션의 마지막 요청을 키로 사용합
 - 프롬프트와 도구 입력 원문은 저장하지 않습니다. 세션 키는 해시로만 남깁니다.
 - Codex는 Hook 정의가 바뀌면 `/hooks`에서 다시 신뢰해야 실행합니다.
 
+### 압축 보존 Hook
+
+선택 기능이며 기본 설치와 기본 `config`(trace)에는 포함되지 않습니다. 효과는 측정하지 않았습니다. 별도 설정 조각으로 등록합니다.
+
+```sh
+python -I -B agent-routing/experimental/harness.py config codex --events compact
+python -I -B agent-routing/experimental/harness.py config claude --events compact
+```
+
+| 런타임 | 시점 | 출력 |
+| --- | --- | --- |
+| Claude Code | PreCompact(수동·자동) | 압축 요약에 보존할 항목과 상태 파일 경로를 알리는 평문, 1,500자 이하 |
+| Claude Code | SessionStart(`compact`) | 상태 파일과 PLAN을 다시 읽도록 안내하는 추가 컨텍스트, 600자 이하 |
+| Codex | SessionStart(`compact`) | 위와 같음, 600자 이하 |
+| Codex | PreCompact | 평문 출력이 무시되므로 등록하지 않습니다. |
+
+- `.agent/state.yaml`이 `cwd` 또는 상위 폴더에 있을 때만 출력합니다. `context-init`과 `sync` 스킬이 만드는 파일입니다. `.git`이 있는 폴더까지만 올라가고, 파일 내용은 읽지 않고 존재만 확인합니다.
+- 워커(`agent_id`)가 있는 이벤트와 `source`가 `compact`가 아닌 SessionStart는 출력하지 않습니다.
+- 경로를 넣어 상한을 넘거나 경로에 제어 문자가 있으면 경로 대신 `.agent/state.yaml`로 적습니다.
+- DB를 열지 않고 아무것도 저장하지 않습니다.
+- `AGENT_HOOKS_DISABLED=compact-keep`으로 이 Hook만 끕니다. 규칙은 위 실행 안전 규칙과 같습니다.
+
 확인 환경은 Codex CLI 0.174.0(`hooks stable true`)과 Claude Code 2.1.316입니다. JSON 입력 재생 및 명령행 검증 범위이며 실제 제품에서의 이벤트 발생과 설정 신뢰 승인은 미검증입니다. [Codex Hook 명세](https://learn.chatgpt.com/docs/hooks)와 [Claude Code Hook 명세](https://code.claude.com/docs/en/hooks)를 설치 버전에 맞춰 확인합니다.
 
 ## 효과 측정
