@@ -27,6 +27,12 @@
 | --- | --- | --- |
 | [application-optimization](../skills/application-optimization/SKILL.md) | 확인된 비효율·성능 문제의 최적화 적용 여부 판단과 검증 | 대량 데이터·외부 I/O·동시성 작업에서 비효율 신호나 성능 문제가 확인됐을 때. 외부 도구 의존성은 없고, 판단 근거 링크는 각 영역 참조 파일에 있다(2026-12-17 확인). [평가 사례](../skills/application-optimization/references/evaluation.md) |
 
+## 보안 감사 스킬
+
+| 스킬 | 역할 | 활용 조건 |
+| --- | --- | --- |
+| [security-audit](../skills/security-audit/SKILL.md) | 기능 구현을 마친 프로젝트 전체의 배포 전 보안 감사: 공격 표면 분석, 도구 선택·실행 기록, 탐지 결과 검증, 위험도 보고 | 사용자가 `/security-audit`(Claude Code) 또는 `$security-audit`(Codex)로 직접 호출할 때만. 필수 외부 도구는 없고 Python 3.11 이상 표준 라이브러리 스크립트를 쓴다. 감사 도구는 [도구 카탈로그](../skills/security-audit/references/tool-catalog.md)에서 고르며 설치·DB 다운로드·외부 송신은 감사 계획 승인 후에만(2026-12-17 확인). [평가 사례](../skills/security-audit/references/evaluation.md) |
+
 ## 웹 탐색 및 브라우저
 
 | 스킬 | 활용 조건 | 인터페이스 | 로컬 실행에 필요한 항목 | 도구 라이선스 | 공식 자료 |

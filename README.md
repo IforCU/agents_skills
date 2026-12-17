@@ -4,7 +4,7 @@
 
 **작업별로 찾기**
 
-[프로젝트 관리](#프로젝트-관리) · [보고서 작성](#보고서-작성) · [성능 최적화 판단](#성능-최적화-판단) · [웹 자동화](#웹-자동화) · [이미지·영상·음성](#이미지-영상-음성) · [문서 변환과 OCR](#문서-변환과-ocr) · [코드 탐색](#코드-탐색) · [데이터 처리](#데이터-처리) · [QA 테스트](#qa-테스트) · [보안 검사](#보안-검사) · [네트워크와 성능 측정](#네트워크와-성능-측정) · [다이어그램·영상·발표자료](#다이어그램-영상-발표자료)
+[프로젝트 관리](#프로젝트-관리) · [보고서 작성](#보고서-작성) · [성능 최적화 판단](#성능-최적화-판단) · [보안 감사](#보안-감사) · [웹 자동화](#웹-자동화) · [이미지·영상·음성](#이미지-영상-음성) · [문서 변환과 OCR](#문서-변환과-ocr) · [코드 탐색](#코드-탐색) · [데이터 처리](#데이터-처리) · [QA 테스트](#qa-테스트) · [보안 검사](#보안-검사) · [네트워크와 성능 측정](#네트워크와-성능-측정) · [다이어그램·영상·발표자료](#다이어그램-영상-발표자료)
 
 [자연어로 요청하기](#사용-방법) · [스킬 한 번에 등록하기](#도구-스킬-복사) · [Skill Router와 검증](docs/ko/skill-router.md) · [하위 에이전트 전역 설정](docs/ko/agent-routing.md) · [라이선스 및 의존성](docs/tool-catalog.md)
 
@@ -34,6 +34,14 @@
 | 대량 데이터·외부 I/O·동시성 작업을 계획하거나 구현하면서, 확인된 비효율이나 성능 문제에 최적화를 적용할지 판단한다 | [application-optimization](skills/application-optimization/SKILL.md) | 후보별 적용·보류·거절·해당 없음 결정과 근거, 실측·구조적 확인·추정을 구분한 검증 결과 |
 
 최적화 기술을 적용하는 스킬이 아니라 적용 여부를 판단하는 스킬이며, 최적화하지 않는 결정도 결과로 남깁니다. 검토는 R0 점검, R1 해당 영역 검토, R2 여러 영역과 측정의 세 수준으로 나눠 필요한 참조만 읽습니다. 하위 에이전트 전역 설정을 설치하면 R0 점검 기준이 메인과 워커 지침에 함께 들어갑니다. 실행 시간과 부하 측정에는 hyperfine, k6, JMeter 스킬을 함께 활용합니다. [판단 사례와 평가 기준](skills/application-optimization/references/evaluation.md)
+
+## 보안 감사
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 기능 구현을 마친 프로젝트 전체를 배포 전에 보안 감사한다 | [security-audit](skills/security-audit/SKILL.md) | 공격 표면과 제외 근거, 도구 실행 기록, 검증 상태(Confirmed·Potential·False Positive 등)와 위험도를 나눈 탐지 항목, 미검증 범위를 밝힌 보고서 |
+
+이 스킬은 자연어 요청으로 자동 선택되지 않습니다. Claude Code에서는 `/security-audit`, Codex에서는 `$security-audit`로 직접 호출합니다(Claude Code `disable-model-invocation`, Codex `agents/openai.yaml`의 `allow_implicit_invocation: false`). 개발 중 변경분 리뷰나 취약점 수정에는 쓰지 않으며, 감사 결과를 보고한 뒤 사용자가 승인한 항목만 수정하고 다시 검증합니다. 기본은 Standard 모드이고 Quick·Deep을 지정할 수 있습니다. 프로젝트에 실제로 있는 공격 표면만 검사하고, 도구 설치·DB 다운로드·외부 송신·동적 검사는 감사 계획에서 승인받은 뒤에만 실행합니다. 아래 보안 검사 도구 스킬(Semgrep, Trivy, OSV-Scanner, Gitleaks)과 Schemathesis·k6·JMeter·curl은 각 스킬의 기본 범위에서 활용합니다. [도구 카탈로그](skills/security-audit/references/tool-catalog.md) · [평가 사례](skills/security-audit/references/evaluation.md)
 
 ## 오픈소스 도구 스킬
 
@@ -121,7 +129,7 @@
 
 ## 문서 구성
 
-에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다. 성능 최적화 판단 스킬은 한국어 지침과 영어 참조 자료로 구성됩니다. 하위 에이전트 설정은 `install-agent-routing.py`가 `agent-routing/`의 지침과 모델 설정을 사용자 설정 폴더에 설치합니다.
+에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다. 성능 최적화 판단과 보안 감사 스킬은 한국어 지침과 영어 참조 자료로 구성됩니다. 하위 에이전트 설정은 `install-agent-routing.py`가 `agent-routing/`의 지침과 모델 설정을 사용자 설정 폴더에 설치합니다.
 
 ```text
 .
@@ -163,6 +171,7 @@
 | “이 기술 문서를 8장 발표로 설계하고 PDF에서 한글 줄바꿈까지 확인해줘.” | presentation-design |
 | “완성된 Marp 원고를 PDF로 변환해줘.” | Marp |
 | “주문 목록 API가 느려졌어. 원인을 찾고 최적화가 필요한지 판단해줘.” | application-optimization |
+| “/security-audit 이 프로젝트를 배포 전에 Standard 모드로 감사해줘.” (직접 호출 필요) | security-audit |
 | “로컬 헬스 체크 API의 응답 상태 코드와 헤더를 확인해줘.” | cURL |
 | “이 코드와 구조가 같은 곳을 찾아서 변경할 위치를 미리 보여줘.” | ast-grep |
 
@@ -236,6 +245,6 @@ python install-agent-routing.py --uninstall
 
 ## 스킬 추가 및 관리
 
-1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 작업이나 결과물로 시작해 기능과 사용 조건을 영어로 설명하고, 사용자가 도구 이름을 몰라도 요청할 법한 한국어 표현을 덧붙입니다. 구조화 필터가 필요하면 [선택 메타데이터](docs/ko/skill-router.md#후보-탐색과-확장)를 추가합니다. 이 메타데이터 필터는 효과가 측정되지 않은 실험 기능입니다. [Agent Skills 표준](https://agentskills.io/specification)
+1. 스킬은 `skills/<스킬명>/`에 추가하고 폴더명과 `SKILL.md`의 `name`을 맞춥니다. `description`은 작업이나 결과물로 시작해 기능과 사용 조건을 영어로 설명하고, 사용자가 도구 이름을 몰라도 요청할 법한 한국어 표현을 덧붙입니다. 구조화 필터가 필요하면 [선택 메타데이터](docs/ko/skill-router.md#후보-탐색과-확장)를 추가합니다. 이 메타데이터 필터는 효과가 측정되지 않은 실험 기능입니다. 사용자가 직접 호출할 때만 실행해야 하는 스킬은 frontmatter에 `disable-model-invocation: true`(Claude Code)를, 스킬 폴더에 `agents/openai.yaml`의 `policy.allow_implicit_invocation: false`(Codex)를 둡니다. [Agent Skills 표준](https://agentskills.io/specification) · [Claude Code 스킬](https://code.claude.com/docs/en/skills) · [Codex 스킬](https://learn.chatgpt.com/docs/build-skills)
 2. 도구 스킬 본문에는 활성화 조건, 환경과 의존성, 설치 승인, 검증과 대안을 영어로 간결하게 작성합니다. 실행에 필요한 긴 예시는 스킬의 `references/`에 둡니다.
 3. 한국어 사용 안내는 `docs/ko/skills/<스킬명>.md`에 작성하고, 설치 승인이나 실행 범위 같은 규칙을 바꿀 때는 영어 지침과 함께 갱신합니다. README의 해당 분야 표에 작업·스킬·결과를 한 줄 추가하고 한국어 문서를 연결합니다. [도구 카탈로그](docs/tool-catalog.md)에는 라이선스, 의존성 및 공식 근거를 기록합니다.
