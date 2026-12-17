@@ -173,6 +173,33 @@ class AgentRoutingTest(unittest.TestCase):
             stream.write("{{SKILL_ROUTER}}")
         self.assertIn("worker.md", self.command("--update", "--no-hooks", expected=1))
 
+    def test_application_optimization_section_is_installed(self):
+        heading, marker = "## Application Optimization", "**R0**"
+        self.command("--no-hooks")
+        section = (INSTALLER.parent / "agent-routing/optimization.md").read_text(encoding="utf-8").strip()
+        installed = {
+            "claude main": self.claude / "CLAUDE.md", "codex main": self.codex / "AGENTS.md",
+        }
+        for role in ("light", "standard"):
+            installed[f"claude {role}"] = self.claude / f"agents/{role}-worker.md"
+            installed[f"codex {role}"] = self.codex / f"agents/{role}_worker.toml"
+        for name, path in installed.items():
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(file=name):
+                self.assertNotIn("{{", text)
+                self.assertNotIn("\n\n\n", text)
+                if name.startswith("claude ") and name != "claude main":
+                    self.assertNotIn(heading, text)
+                    self.assertIn("Application Optimization은 함께 로드되는 사용자 지침(CLAUDE.md)", text)
+                else:
+                    prompt = tomllib.loads(text)["developer_instructions"] if path.suffix == ".toml" else text
+                    self.assertEqual(prompt.count(section), 1)
+                    self.assertIn(heading, prompt)
+                    self.assertIn(marker, prompt)
+        for path in self.codex.rglob("*"):
+            if path.is_file() and path.suffix in {".md", ".toml"}:
+                self.assertNotIn("{{", path.read_text(encoding="utf-8"), str(path))
+
     def test_preserves_instructions_and_uses_active_override(self):
         self.codex.mkdir()
         guidance = self.codex / "AGENTS.md"

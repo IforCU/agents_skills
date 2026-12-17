@@ -21,6 +21,12 @@
 | --- | --- | --- |
 | [korean-report-writing](../skills/korean-report-writing/SKILL.md) | 기술 조사·개발·검증 결과의 한국어 보고와 발표 구성 | 원자료를 근거로 한국어 보고서나 장표 초안을 작성·교정할 때. [작성 기준의 근거](../skills/korean-report-writing/references/sources.md) |
 
+## 성능 최적화 판단 스킬
+
+| 스킬 | 역할 | 활용 조건 |
+| --- | --- | --- |
+| [application-optimization](../skills/application-optimization/SKILL.md) | 확인된 비효율·성능 문제의 최적화 적용 여부 판단과 검증 | 대량 데이터·외부 I/O·동시성 작업에서 비효율 신호나 성능 문제가 확인됐을 때. 외부 도구 의존성은 없고, 판단 근거 링크는 각 영역 참조 파일에 있다(2026-12-17 확인). [평가 사례](../skills/application-optimization/references/evaluation.md) |
+
 ## 웹 탐색 및 브라우저
 
 | 스킬 | 활용 조건 | 인터페이스 | 로컬 실행에 필요한 항목 | 도구 라이선스 | 공식 자료 |

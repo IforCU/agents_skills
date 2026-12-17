@@ -13,8 +13,9 @@ spec.loader.exec_module(catalog)
 
 DESCRIPTION_MAX = 400
 DESCRIPTION_TOTAL_BASELINE = 9137
-TEMPLATE_TOTAL_BASELINE = 4209
-BASELINE_REASON = '2026-12-15 OPT-013 승인: description 개별 400자 이하, 합계·템플릿은 기준값 +10% 이내'
+TEMPLATE_TOTAL_BASELINE = 4744
+BASELINE_REASON = ('2026-12-15 OPT-013 승인: description 개별 400자 이하, 합계·템플릿은 기준값 +10% 이내; '
+                   '2026-12-17 application-optimization 상위 지침 절 추가 승인(템플릿 기준값 4209→4744)')
 
 
 def budget_violations(result):
@@ -113,8 +114,8 @@ class BudgetTests(unittest.TestCase):
 
             result['description_chars']['total'] = 9137 * 11 // 10 + 1
             self.assertTrue(any(v.startswith('description 합계 10051자 > 상한 10050자') for v in budget_violations(result)))
-            result['templates']['total'] = 4209 * 11 // 10 + 1
-            self.assertTrue(any(v.startswith('템플릿 합계 4630자 > 상한 4629자') for v in budget_violations(result)))
+            result['templates']['total'] = 4744 * 11 // 10 + 1
+            self.assertTrue(any(v.startswith('템플릿 합계 5219자 > 상한 5218자') for v in budget_violations(result)))
 
             refs = base / 'refs'
             write_skill(refs, 'a', 'plain')

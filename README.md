@@ -4,7 +4,7 @@
 
 **작업별로 찾기**
 
-[프로젝트 관리](#프로젝트-관리) · [보고서 작성](#보고서-작성) · [웹 자동화](#웹-자동화) · [이미지·영상·음성](#이미지-영상-음성) · [문서 변환과 OCR](#문서-변환과-ocr) · [코드 탐색](#코드-탐색) · [데이터 처리](#데이터-처리) · [QA 테스트](#qa-테스트) · [보안 검사](#보안-검사) · [네트워크와 성능 측정](#네트워크와-성능-측정) · [다이어그램·영상·발표자료](#다이어그램-영상-발표자료)
+[프로젝트 관리](#프로젝트-관리) · [보고서 작성](#보고서-작성) · [성능 최적화 판단](#성능-최적화-판단) · [웹 자동화](#웹-자동화) · [이미지·영상·음성](#이미지-영상-음성) · [문서 변환과 OCR](#문서-변환과-ocr) · [코드 탐색](#코드-탐색) · [데이터 처리](#데이터-처리) · [QA 테스트](#qa-테스트) · [보안 검사](#보안-검사) · [네트워크와 성능 측정](#네트워크와-성능-측정) · [다이어그램·영상·발표자료](#다이어그램-영상-발표자료)
 
 [자연어로 요청하기](#사용-방법) · [스킬 한 번에 등록하기](#도구-스킬-복사) · [Skill Router와 검증](docs/ko/skill-router.md) · [하위 에이전트 전역 설정](docs/ko/agent-routing.md) · [라이선스 및 의존성](docs/tool-catalog.md)
 
@@ -26,6 +26,14 @@
 | 기술 조사, PoC, 개발·QA·성능 시험 결과를 한국어 보고서나 발표자료 초안으로 정리한다 | [korean-report-writing](skills/korean-report-writing/SKILL.md) | 결론, 근거, 실패·미검증 항목과 적용 한계를 구분한 보고서 또는 장표 초안 |
 
 보고서의 [작성 근거](skills/korean-report-writing/references/sources.md)와 [시각 자료·도구 선택 기준](skills/korean-report-writing/references/visual-strategy.md#기존-도구-스킬-활용)을 확인할 수 있습니다. 실제 화면 증적은 Playwright, 이미지 사본 가공은 ImageMagick, 기술 도식은 Mermaid·Graphviz·PlantUML, Markdown 장표 출력은 Marp처럼 등록된 스킬을 필요한 단계에서 함께 활용합니다.
+
+## 성능 최적화 판단
+
+| 하려는 작업 | 스킬 | 결과 |
+| --- | --- | --- |
+| 대량 데이터·외부 I/O·동시성 작업을 계획하거나 구현하면서, 확인된 비효율이나 성능 문제에 최적화를 적용할지 판단한다 | [application-optimization](skills/application-optimization/SKILL.md) | 후보별 적용·보류·거절·해당 없음 결정과 근거, 실측·구조적 확인·추정을 구분한 검증 결과 |
+
+최적화 기술을 적용하는 스킬이 아니라 적용 여부를 판단하는 스킬이며, 최적화하지 않는 결정도 결과로 남깁니다. 검토는 R0 점검, R1 해당 영역 검토, R2 여러 영역과 측정의 세 수준으로 나눠 필요한 참조만 읽습니다. 하위 에이전트 전역 설정을 설치하면 R0 점검 기준이 메인과 워커 지침에 함께 들어갑니다. 실행 시간과 부하 측정에는 hyperfine, k6, JMeter 스킬을 함께 활용합니다. [판단 사례와 평가 기준](skills/application-optimization/references/evaluation.md)
 
 ## 오픈소스 도구 스킬
 
@@ -113,7 +121,7 @@
 
 ## 문서 구성
 
-에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다. 하위 에이전트 설정은 `install-agent-routing.py`가 `agent-routing/`의 지침과 모델 설정을 사용자 설정 폴더에 설치합니다.
+에이전트는 `skills/<스킬명>/SKILL.md`와 필요한 참조 자료를 읽습니다. 도구 스킬의 실행 지침은 영어로 작성하며, 한국어 안내는 `docs/ko/skills/`에서 읽을 수 있습니다. 프로젝트 관리와 한국어 보고서 작성 스킬의 지침은 한국어입니다. 성능 최적화 판단 스킬은 한국어 지침과 영어 참조 자료로 구성됩니다. 하위 에이전트 설정은 `install-agent-routing.py`가 `agent-routing/`의 지침과 모델 설정을 사용자 설정 폴더에 설치합니다.
 
 ```text
 .
@@ -132,11 +140,12 @@
 ├── agent-routing/
 │   ├── behavior.md                    # 공통 행동 원칙
 │   ├── skills.md                      # Skill Router 공통 선택 지침
+│   ├── optimization.md                # 최적화 검토 수준(R0~R2) 공통 지침
 │   ├── policy.md                      # 메인 작업 배정 지침
 │   ├── worker.md                      # 워커 지침
 │   ├── models.json                    # 기본 모델과 추론 강도
 │   └── experimental/                  # 실험 기능: 카탈로그, 실행 기록 하네스, Hook, 평가기
-├── tests/                             # 설치기와 실험 기능 테스트
+├── tests/                             # 설치기, 실험 기능, 스킬 구조 테스트
 ├── install-skills.ps1                 # 스킬 복사 (PowerShell)
 ├── install-skills.sh                  # 스킬 복사 (Bash)
 └── install-agent-routing.py           # 하위 에이전트 전역 설정
@@ -153,6 +162,7 @@
 | “캐시에서 값을 찾고 없으면 원본에서 가져오는 과정을 30초 설명 영상으로 만들어줘.” | Manim |
 | “이 기술 문서를 8장 발표로 설계하고 PDF에서 한글 줄바꿈까지 확인해줘.” | presentation-design |
 | “완성된 Marp 원고를 PDF로 변환해줘.” | Marp |
+| “주문 목록 API가 느려졌어. 원인을 찾고 최적화가 필요한지 판단해줘.” | application-optimization |
 | “로컬 헬스 체크 API의 응답 상태 코드와 헤더를 확인해줘.” | cURL |
 | “이 코드와 구조가 같은 곳을 찾아서 변경할 위치를 미리 보여줘.” | ast-grep |
 
@@ -199,7 +209,7 @@ bash "$installer" --destination "$target" --update            # 저장소 버전
 
 ### 하위 에이전트 전역 설정
 
-Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 이 저장소 폴더에서 실행하며 Python 3.11 이상이 필요합니다. macOS·Linux에서 `python` 명령이 없으면 `python3`를 사용합니다.
+Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)과 [최적화 검토 기준](agent-routing/optimization.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 이 저장소 폴더에서 실행하며 Python 3.11 이상이 필요합니다. macOS·Linux에서 `python` 명령이 없으면 `python3`를 사용합니다.
 
 ```shell
 # 설치

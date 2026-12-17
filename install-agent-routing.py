@@ -38,12 +38,13 @@ EFFORTS = {
     "codex": {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
     "claude": {"low", "medium", "high", "xhigh", "max"},
 }
-SHARED = (("{{CORE_BEHAVIORAL_POLICY}}", "behavior.md"), ("{{SKILL_ROUTER}}", "skills.md"))
+SHARED = (("{{CORE_BEHAVIORAL_POLICY}}", "behavior.md"), ("{{SKILL_ROUTER}}", "skills.md"),
+          ("{{APPLICATION_OPTIMIZATION}}", "optimization.md"))
 # Claude Code loads the user CLAUDE.md into custom subagents, so their bodies point to it
 # instead of repeating the shared sections. Codex keeps them until subagent loading of
 # AGENTS.md is documented.
 INHERITED = {
-    "claude": "공통 행동 원칙과 Skill Router는 함께 로드되는 사용자 지침(CLAUDE.md)의 내용을 따른다.",
+    "claude": "공통 행동 원칙, Skill Router, Application Optimization은 함께 로드되는 사용자 지침(CLAUDE.md)의 내용을 따른다.",
 }
 
 
