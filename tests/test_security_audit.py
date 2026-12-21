@@ -6,9 +6,11 @@ import json
 import os
 import pathlib
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -318,6 +320,60 @@ class NormalizeResultsTests(unittest.TestCase):
         self.assertEqual(by_rule["R1"]["cve"], ["CVE-2024-12345"])
         self.assertEqual(by_rule["E1"]["title"], "ExtRule")
         self.assertEqual(by_rule["E1"]["cwe"], ["CWE-79"])
+
+    def test_version_and_results_shape_are_validated(self):
+        run = {"tool": {"driver": {"name": "T"}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            good = self.write(tmp, "good.sarif", sarif("T", [], [result()]))
+            cases = {
+                "noversion": {"runs": [dict(run, results=[])]},
+                "nullversion": {"version": None, "runs": [dict(run, results=[])]},
+                "strresults": {"version": "2.1.0", "runs": [dict(run, results="oops")]},
+                "objresults": {"version": "2.1.0", "runs": [dict(run, results={"a": 1})]},
+                "mixedresults": {"version": "2.1.0", "runs": [dict(run, results=[result(), "x"])]},
+            }
+            for name, data in cases.items():
+                with self.subTest(name):
+                    proc = self.normalize(tmp, [good, self.write(tmp, f"{name}.sarif", data)], f"{name}.json")
+                    self.assertEqual(proc.returncode, 2)
+                    self.assertTrue(proc.stderr.strip())
+                    self.assertFalse((Path(tmp) / f"{name}.json").exists())
+            for name, extra in {"missing": {}, "null": {"results": None}, "empty": {"results": []}}.items():
+                with self.subTest(name):
+                    path = self.write(tmp, f"ok-{name}.sarif", {"version": "2.1.0", "runs": [dict(run, **extra)]})
+                    self.assertEqual(self.normalize(tmp, [path], f"ok-{name}.json").returncode, 0)
+
+    def test_artifact_index_locations(self):
+        def by_index(rule, index, line=4):
+            res = result(rule, line=line)
+            loc = res["locations"][0]["physicalLocation"]["artifactLocation"]
+            del loc["uri"]
+            if index is not None:
+                loc["index"] = index
+            return res
+        data = sarif("T", [], [by_index("R1", 0), by_index("R1", 1), by_index("R1", 7), by_index("R1", 8),
+                               by_index("R1", None)])
+        data["runs"][0]["artifacts"] = [
+            {"location": {"uri": "src/a.py", "uriBaseId": "SRCROOT"}}, {"location": {"uri": "src/b.py"}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.normalize(tmp, [self.write(tmp, "a.sarif", data)]).returncode, 0)
+            out = json.loads((Path(tmp) / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(out["findings"]), 5)
+        self.assertEqual(len({f["id"] for f in out["findings"]}), 5)
+        self.assertEqual(len({f["group"] for f in out["findings"]}), 5)
+        uris = sorted((f["location"]["uri"] or "", f["location"]["uri_base_id"] or "") for f in out["findings"])
+        self.assertEqual(uris, [("", ""), ("", ""), ("", ""), ("src/a.py", "SRCROOT"), ("src/b.py", "")])
+
+    def test_ids_for_direct_uri_are_stable(self):
+        # Identifiers were computed with this formula before artifact indexes were supported.
+        data = sarif("T", [], [result("R1", uri="src/a.py", line=3)])
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.normalize(tmp, [self.write(tmp, "a.sarif", data)]).returncode, 0)
+            out = json.loads((Path(tmp) / "out.json").read_text(encoding="utf-8"))
+        finding = out["findings"][0]
+        digest = lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()
+        self.assertEqual(finding["id"], "F-" + digest("T|R1|src/a.py|3|")[:12])
+        self.assertEqual(finding["group"], "G-" + digest(json.dumps(["src/a.py", 3, ["T", "R1"]]))[:12])
 
     def test_duplicate_results_increment_occurrences(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -774,6 +830,70 @@ class ExecutableResolutionTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             entry = json.loads((Path(work) / "manifest.jsonl").read_text(encoding="utf-8").splitlines()[0])
         self.assertTrue(entry["windows_batch"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows taskkill only")
+    def test_kill_tree_uses_taskkill_from_system_directory(self):
+        module = load_module("run_tool")
+        proc = mock.Mock(pid=4321)
+        with mock.patch.object(module.subprocess, "run") as run:
+            module.kill_tree(proc)
+        command = run.call_args.args[0]
+        self.assertTrue(os.path.isabs(command[0]), command[0])
+        self.assertEqual(os.path.basename(command[0]).lower(), "taskkill.exe")
+        system32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        self.assertEqual(os.path.normcase(os.path.dirname(command[0])), os.path.normcase(system32))
+        self.assertEqual(command[1:], ["/T", "/F", "/PID", "4321"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows taskkill only")
+    def test_timeout_kills_grandchild_despite_planted_taskkill_in_cwd(self):
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        kernel32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+        kernel32.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+
+        def alive(pid):
+            handle = kernel32.OpenProcess(0x1000 | 0x0001, False, pid)  # QUERY_LIMITED_INFORMATION | TERMINATE
+            if not handle:
+                return False
+            try:
+                code = ctypes.c_ulong()
+                return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+            finally:
+                kernel32.CloseHandle(handle)
+
+        def terminate(pid):
+            handle = kernel32.OpenProcess(0x0001, False, pid)
+            if handle:
+                kernel32.TerminateProcess(handle, 1)
+                kernel32.CloseHandle(handle)
+
+        parent = ("import subprocess, sys, time; "
+                  "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+                  "open(sys.argv[1], 'w').write(str(p.pid)); time.sleep(60)")
+        hostname = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "hostname.exe"
+        with tempfile.TemporaryDirectory() as planted, tempfile.TemporaryDirectory() as work:
+            shutil.copy(hostname, Path(planted) / "taskkill.exe")  # harmless stand-in that kills nothing
+            pid_file = Path(work) / "grandchild.pid"
+            env = {k: v for k, v in os.environ.items() if k.lower() != "nodefaultcurrentdirectoryinexepath"}
+            proc = subprocess.run(
+                [sys.executable, "-B", str(SCRIPTS / "run_tool.py"), "--work-dir", work, "--id", "g1",
+                 "--timeout", "3", "--", sys.executable, "-c", parent, str(pid_file)],
+                cwd=planted, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                env=env, timeout=60)
+            grandchild = int(pid_file.read_text()) if pid_file.exists() else 0
+            try:
+                self.assertEqual(proc.returncode, 124, proc.stderr)
+                self.assertTrue(grandchild, "grandchild was not started")
+                for _ in range(20):
+                    if not alive(grandchild):
+                        break
+                    time.sleep(0.1)
+                self.assertFalse(alive(grandchild), "grandchild survived the timeout kill")
+            finally:
+                if grandchild:
+                    terminate(grandchild)
 
     def test_no_git_option_skips_git(self):
         with tempfile.TemporaryDirectory() as tmp:

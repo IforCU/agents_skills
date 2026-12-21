@@ -85,6 +85,15 @@ try {
     if (!$PSBoundParameters.ContainsKey('Skill')) {
         $Skill = @(Get-ChildItem -LiteralPath $sourceRoot -Directory | Sort-Object Name |
             ForEach-Object { $_.Name })
+    } else {
+        # pwsh -File passes "-Skill curl,jq" as one string, so split it here.
+        $names = [Collections.Generic.List[string]]::new()
+        foreach ($item in @($Skill)) {
+            foreach ($part in ([string] $item).Split(',')) { $names.Add($part.Trim()) }
+        }
+        if ($names.Count -eq 0 -or ($names.Count -eq 1 -and $names[0] -eq '')) { throw 'No skills selected.' }
+        if ($names.Contains('')) { throw 'Empty skill name in -Skill.' }
+        $Skill = $names.ToArray()
     }
     if (!$Skill) { throw 'No skills selected.' }
 

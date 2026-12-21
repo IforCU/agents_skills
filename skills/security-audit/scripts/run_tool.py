@@ -19,8 +19,9 @@ Behavior:
 - On Windows a resolved .bat or .cmd file runs through cmd.exe, so arguments
   may be interpreted by it; the manifest marks this with windows_batch: true.
   Do not pass untrusted values as arguments to such wrappers.
-- On timeout the whole process tree is killed (Windows: taskkill /T /F,
-  POSIX: new session + killpg) and the exit code is 124.
+- On timeout the whole process tree is killed (Windows: taskkill /T /F, run
+  by absolute path from the system folder; POSIX: new session + killpg) and
+  the exit code is 124.
 - One JSON line is appended to <work-dir>/manifest.jsonl with the argv,
   resolved path, tool version, timestamps, exit code, status and the size and
   sha256 of every file under runs/<ID>/ (including reports the tool wrote there).
@@ -102,10 +103,25 @@ def collect_outputs(work_dir, run_dir):
     return outputs
 
 
+def system_taskkill():
+    """Absolute path of taskkill.exe in the Windows system folder.
+
+    A bare "taskkill" would run a taskkill.exe from the current directory first
+    unless NoDefaultCurrentDirectoryInExePath is set. SystemRoot is not used
+    because the environment can be changed by the caller.
+    """
+    import ctypes
+    buffer = ctypes.create_unicode_buffer(260)
+    length = ctypes.windll.kernel32.GetSystemDirectoryW(buffer, len(buffer))
+    if not 0 < length < len(buffer):
+        raise OSError("cannot find the Windows system directory")
+    return os.path.join(buffer.value, "taskkill.exe")
+
+
 def kill_tree(proc):
     try:
         if os.name == "nt":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+            subprocess.run([system_taskkill(), "/T", "/F", "/PID", str(proc.pid)],
                            shell=False, capture_output=True, timeout=30)
         else:
             os.killpg(proc.pid, signal.SIGKILL)

@@ -21,7 +21,12 @@ JSON document with `sources`, `findings` and `groups`.
 - `status` is left null and `evidence` is "TOOL"; status and severity are
   decided later during verification.
 
-Input is validated first (size, JSON, `runs` list, version 2.1.0, tool name);
+- A result that points to its file only by `artifactLocation.index` takes uri
+  and uriBaseId from `run.artifacts[index].location`. When that is not found,
+  uri stays null and the index is part of the finding id and the group key.
+
+Input is validated first (size, JSON, `runs` list, version exactly 2.1.0, tool
+name, `results` absent, null or a list of objects);
 on any error a message goes to stderr, the exit code is 2 and no output file
 is written. Output is deterministic apart from `generated_at`.
 
@@ -102,11 +107,15 @@ def load(path, max_bytes):
     if not isinstance(data, dict) or not isinstance(data.get("runs"), list):
         raise InputError(f"{path}: top-level object with a 'runs' list is required")
     version = data.get("version")
-    if version is not None and version != "2.1.0":
+    if version != "2.1.0":
         raise InputError(f"{path}: unsupported SARIF version {version!r} (need 2.1.0)")
     for i, run in enumerate(data["runs"]):
         if not isinstance(get(run, "tool", "driver", "name"), str) or not run["tool"]["driver"]["name"]:
             raise InputError(f"{path}: runs[{i}] has no tool.driver.name")
+        results = run.get("results")
+        if results is not None and (not isinstance(results, list)
+                                    or not all(isinstance(r, dict) for r in results)):
+            raise InputError(f"{path}: runs[{i}].results must be a list of objects")
     return hashlib.sha256(raw).hexdigest(), data
 
 
@@ -121,18 +130,29 @@ def rule_tables(run):
     return by_index, by_id
 
 
-def first_location(result):
+def first_location(result, artifacts=()):
     for loc in as_list(result.get("locations")):
         phys = get(loc, "physicalLocation")
         if isinstance(phys, dict):
             region = phys.get("region") if isinstance(phys.get("region"), dict) else {}
             art = phys.get("artifactLocation") if isinstance(phys.get("artifactLocation"), dict) else {}
-            return {
-                "uri": art.get("uri"), "uri_base_id": art.get("uriBaseId"),
+            uri, base, index = art.get("uri"), art.get("uriBaseId"), None
+            if uri is None:
+                index = art.get("index")
+                index = index if isinstance(index, int) and not isinstance(index, bool) else None
+                target = get(artifacts[index], "location") if index is not None and 0 <= index < len(artifacts) else None
+                if isinstance(target, dict) and target.get("uri") is not None:
+                    uri, index = target.get("uri"), None
+                    base = base if base is not None else target.get("uriBaseId")
+            location = {
+                "uri": uri, "uri_base_id": base,
                 "start_line": region.get("startLine"),
                 "start_column": region.get("startColumn"),
                 "end_line": region.get("endLine"),
             }
+            if index is not None:
+                location["artifact_index"] = index
+            return location
     return None
 
 
@@ -144,7 +164,7 @@ def fingerprint(result):
     return ""
 
 
-def normalize_result(result, tool, version, by_index, by_id):
+def normalize_result(result, tool, version, by_index, by_id, artifacts=()):
     index = result.get("ruleIndex")
     indexed = by_index[index] if isinstance(index, int) and 0 <= index < len(by_index) else None
     indexed = indexed if isinstance(indexed, dict) else None
@@ -170,12 +190,15 @@ def normalize_result(result, tool, version, by_index, by_id):
         target = get(rel, "target", "id")
         if isinstance(name, str) and "cwe" in name.lower() and target is not None:
             cwe_texts.append(f"CWE-{target}" if str(target).isdigit() else str(target))
-    location = first_location(result)
+    location = first_location(result, artifacts)
     uri = (location or {}).get("uri")
     line = (location or {}).get("start_line")
     fp = fingerprint(result)
+    parts = [tool, rule_id, uri, line, fp]
+    if "artifact_index" in (location or {}):
+        parts.append(f"artifact#{location['artifact_index']}")  # keeps unresolved files apart
     return {
-        "id": "F-" + digest("|".join(str(x) for x in (tool, rule_id, uri, line, fp)))[:12],
+        "id": "F-" + digest("|".join(str(x) for x in parts))[:12],
         "tool": tool, "tool_version": version, "rule_id": rule_id,
         "title": str(title), "level": level, "security_severity": severity,
         "cwe": extract_cwe(cwe_texts),
@@ -189,7 +212,10 @@ def group_key(finding):
     loc = finding["location"] or {}
     uri = (loc.get("uri") or "").lower().replace("\\", "/")
     ident = finding["cwe"] or [finding["tool"], finding["rule_id"]]
-    return json.dumps([uri, loc.get("start_line"), ident], ensure_ascii=False)
+    key = [uri, loc.get("start_line"), ident]
+    if "artifact_index" in loc:
+        key.append(loc["artifact_index"])
+    return json.dumps(key, ensure_ascii=False)
 
 
 def normalize(paths, max_bytes):
@@ -201,11 +227,12 @@ def normalize(paths, max_bytes):
             tool = driver["name"]
             version = driver.get("semanticVersion") or driver.get("version")
             by_index, by_id = rule_tables(run)
+            artifacts = as_list(run.get("artifacts"))
             results = [r for r in as_list(run.get("results")) if isinstance(r, dict)]
             sources.append({"file": path, "sha256": file_hash, "tool": tool,
                             "tool_version": version, "results": len(results)})
             for result in results:
-                finding = normalize_result(result, tool, version, by_index, by_id)
+                finding = normalize_result(result, tool, version, by_index, by_id, artifacts)
                 if finding["id"] in merged:
                     merged[finding["id"]]["occurrences"] += 1
                 else:
