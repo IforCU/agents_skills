@@ -486,6 +486,14 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
     if previous is not None and previous != active and not uninstall:
         update_reasons.append(f"활성 지침 파일이 {previous}에서 {active}(으)로 바뀌어 현재 정책이 적용되지 않습니다. "
                               f"정책을 {active}(으)로 옮깁니다.")
+    # A reviewer file missing from the record belongs to the user, so --force never replaces or removes it.
+    unrecorded = {path for path in reviewer_paths(workers) if path.as_posix() not in hashes}
+    foreign = {path for path in unrecorded if current[path] and (state or current[path].data != workers[path])}
+    clashes = sorted(str(root / path) for path in foreign if current[path].data != workers[path])
+    if clashes and not uninstall:
+        raise RoutingError(f"설치 기록에 없는 파일이 검토자와 이름이 같아 설치하지 않습니다. {', '.join(clashes)} "
+                           "파일 이름과 머리말의 name을 함께 바꾸거나 agents 폴더 밖으로 옮긴 뒤 다시 실행하세요.")
+
     for path in instructions:
         data = current[path].data if current[path] else b""
         parts = split_policy(data, root / path)
@@ -503,13 +511,13 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
 
     for path, data in workers.items():
         installed = current[path]
-        unrecorded = state is not None and path.as_posix() not in hashes
-        if unrecorded and uninstall:
-            continue  # Never installed here, so a file with this name belongs to the user.
+        if uninstall and path in foreign:
+            notes.append(f"설치 기록에 없는 파일은 남깁니다. {root / path}")
+            continue
         kind = classify(installed.data if installed else None, data, hashes.get(path.as_posix()))
         if kind == "missing":
             if state and not uninstall:
-                update_reasons.append(f"{'새 검토자를 설치합니다.' if unrecorded else '설치된 워커가 없어 다시 만듭니다.'} "
+                update_reasons.append(f"{'새 검토자를 설치합니다.' if path in unrecorded else '설치된 워커가 없어 다시 만듭니다.'} "
                                       f"{root / path}")
         elif kind == "modified":
             modified(f"워커 파일이 수동으로 변경되었거나 설치 기록과 다릅니다. {root / path}")

@@ -217,11 +217,15 @@ def run_hook_command(args):
             sys.stderr.write(f"skill-trace: {type(exc).__name__}, skipped\n")
         except Exception:
             pass
+    for stream in (sys.stdout, sys.stderr):
         try:
-            # An unsent reply stays buffered. The flush at exit would fail again and change the exit code to 120.
-            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            stream.flush()
         except Exception:
-            pass
+            try:
+                # Unsent text stays buffered. The flush at exit would fail again and change the exit code to 120.
+                os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+            except Exception:
+                pass
     return 0
 
 

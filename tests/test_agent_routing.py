@@ -455,8 +455,27 @@ class AgentRoutingTest(unittest.TestCase):
         mine.write_text("my own agent\n", encoding="utf-8")
         self.assertIn(mine.name, self.command("--update", expected=1))
         self.assertEqual(mine.read_text(encoding="utf-8"), "my own agent\n")
-        self.command("--uninstall", "--force")
+        # Another conflict must not lead to --force replacing a file the message never named.
+        policy = self.claude / "CLAUDE.md"
+        policy.write_bytes(policy.read_bytes().replace(b"L0", b"L0x", 1))
+        before = self.snapshot()
+        for options in (("--update",), ("--update", "--force")):
+            self.assertIn(mine.name, self.command(*options, expected=1))
+            self.assertEqual(before, self.snapshot())
+        self.assertIn(mine.name, self.command("--uninstall", "--force"))
         self.assertEqual([mine], list((self.claude / "agents").iterdir()))
+        self.assertEqual(mine.read_text(encoding="utf-8"), "my own agent\n")
+
+    def test_same_named_user_agent_without_install_record_is_preserved(self):
+        self.command("--target", "codex")
+        mine = self.reviewer_files()["direction"]
+        mine.parent.mkdir(parents=True)
+        mine.write_text("my own agent\n", encoding="utf-8")
+        for options in ((), ("--update", "--force")):
+            self.assertIn(mine.name, self.command("--target", "claude", *options, expected=1))
+        self.command("--uninstall")
+        self.assertFalse((self.codex / "AGENTS.md").exists())
+        self.command("--uninstall", "--force")
         self.assertEqual(mine.read_text(encoding="utf-8"), "my own agent\n")
 
     def test_invalid_review_templates_fail_before_writing(self):

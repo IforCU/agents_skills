@@ -194,18 +194,23 @@ class RunHookTests(unittest.TestCase):
                                 "hook", "claude"], input=json.dumps(PROMPT).encode(), capture_output=True)
             self.assertEqual((r.returncode, r.stdout), (0, b""))
 
-    def test_cli_exits_zero_when_reader_closes_stdout(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            env = {k: v for k, v in os.environ.items() if k != "AGENT_HOOKS_DISABLED"}
-            proc = subprocess.Popen([sys.executable, "-I", "-B", str(SCRIPT), "--db", str(Path(tmp) / "t.sqlite3"),
-                                     "hook", "claude"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, env=env)
-            proc.stdout.close()  # before the input is sent, so the reply can never be delivered
-            proc.stdin.write(json.dumps(PROMPT).encode())
-            proc.stdin.close()
-            with proc.stderr:
-                lines = proc.stderr.read().decode(errors="replace").splitlines()
-            self.assertEqual((proc.wait(timeout=30), len(lines)), (0, 1), lines)
+    def test_cli_exits_zero_when_reader_closes_output(self):
+        env = {k: v for k, v in os.environ.items() if k != "AGENT_HOOKS_DISABLED"}
+        reply = json.dumps(PROMPT).encode()
+        for data, closed, lines in ((reply, ("stdout",), 1), (reply, ("stdout", "stderr"), None),
+                                    (b"{bad", ("stderr",), None)):
+            with self.subTest(closed=closed), tempfile.TemporaryDirectory() as tmp:
+                proc = subprocess.Popen([sys.executable, "-I", "-B", str(SCRIPT), "--db", str(Path(tmp) / "t.sqlite3"),
+                                         "hook", "claude"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, env=env)
+                with proc:
+                    for name in closed:  # before the input is sent, so the output can never be delivered
+                        getattr(proc, name).close()
+                    proc.stdin.write(data)
+                    proc.stdin.close()
+                    if lines is not None:
+                        self.assertEqual(len(proc.stderr.read().decode(errors="replace").splitlines()), lines)
+                    self.assertEqual(proc.wait(timeout=30), 0)
 
 
 class CompactTests(unittest.TestCase):
