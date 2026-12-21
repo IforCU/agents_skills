@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -193,6 +194,19 @@ class RunHookTests(unittest.TestCase):
                                 "hook", "claude"], input=json.dumps(PROMPT).encode(), capture_output=True)
             self.assertEqual((r.returncode, r.stdout), (0, b""))
 
+    def test_cli_exits_zero_when_reader_closes_stdout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {k: v for k, v in os.environ.items() if k != "AGENT_HOOKS_DISABLED"}
+            proc = subprocess.Popen([sys.executable, "-I", "-B", str(SCRIPT), "--db", str(Path(tmp) / "t.sqlite3"),
+                                     "hook", "claude"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, env=env)
+            proc.stdout.close()  # before the input is sent, so the reply can never be delivered
+            proc.stdin.write(json.dumps(PROMPT).encode())
+            proc.stdin.close()
+            with proc.stderr:
+                lines = proc.stderr.read().decode(errors="replace").splitlines()
+            self.assertEqual((proc.wait(timeout=30), len(lines)), (0, 1), lines)
+
 
 class CompactTests(unittest.TestCase):
     def setUp(self):
@@ -229,6 +243,9 @@ class CompactTests(unittest.TestCase):
         text = hooks.compact("claude", self.payload("PreCompact"))
         self.assertIn(str(self.root / ".agent" / "state.yaml"), text)
         self.assertLessEqual(len(text), 1500)
+        self.assertEqual(re.findall(r"\((\d)\)", text.split("작업 상태 파일:")[0]), list("1234567"))
+        for kept in ("실패한 접근과 원인", "기각한 대안과 이유", "현재 결론에 반하는 근거", "미완료 항목, 차단 요소, 다음 행동"):
+            self.assertIn(kept, text)
         self.assertFalse(text.startswith("{"))
         self.assertEqual(hooks.compact("codex", self.payload("PreCompact")), "")
 

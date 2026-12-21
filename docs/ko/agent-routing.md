@@ -7,6 +7,8 @@
 | 메인 | GPT-6.2 Sol · `high` | Opus · `xhigh` |
 | 표준 | `standard_worker` · GPT-6.1 Terra · `medium` | `standard-worker` · Sonnet · `medium` |
 | 경량 | `light_worker` · GPT-6 Luna · `high` | `light-worker` · Haiku · `high` |
+| 독립 검토 | 없음 | `independent-reviewer` · Opus · `xhigh` |
+| 방향 점검 | 없음 | `direction-checker` · Opus · `xhigh` |
 
 ## 공통 행동 원칙
 
@@ -20,7 +22,25 @@
 | 수정 위치와 올바른 표기가 명확한 오타가 있음 | 바로 수정하고 변경 결과를 확인합니다. |
 | 로그에 테스트 3건 통과, 1건 건너뜀이 기록됨 | 통과한 범위와 검증하지 못한 범위를 구분해 보고합니다. |
 
-공통 원칙은 `behavior.md`, [스킬 선택과 검증](skill-router.md)은 [skills.md](../../agent-routing/skills.md)에서 관리합니다. [optimization.md](../../agent-routing/optimization.md)의 Application Optimization 절(R0 점검, R1·R2 승격, 스킬이 없으면 R0 결과만 보고)도 같은 방식으로 메인 지침과 Codex 워커에 설치되고 Claude Code 워커는 사용자 CLAUDE.md를 따릅니다. 두 템플릿에 `{{CORE_BEHAVIORAL_POLICY}}`, `{{SKILL_ROUTER}}`, `{{APPLICATION_OPTIMIZATION}}`를 하나씩 유지합니다. 본문이 비었거나 자리표시가 없거나 중복되면 설치기는 설정을 쓰기 전에 중단합니다. 전역 지침 설치는 스킬 본문 복사와 추적 DB 생성을 수행하지 않습니다. Hook은 아래 [compact-keep Hook](#compact-keep-hook)만 등록합니다.
+공통 원칙은 `behavior.md`, [스킬 선택과 검증](skill-router.md)은 [skills.md](../../agent-routing/skills.md)에서 관리합니다. [optimization.md](../../agent-routing/optimization.md)의 Application Optimization 절(R0 점검, R1·R2 승격, 스킬이 없으면 R0 결과만 보고)도 같은 방식으로 메인 지침과 Codex 워커에 설치되고 Claude Code 워커는 사용자 CLAUDE.md를 따릅니다. `policy.md`와 `worker.md`에 `{{CORE_BEHAVIORAL_POLICY}}`, `{{SKILL_ROUTER}}`, `{{APPLICATION_OPTIMIZATION}}`를 하나씩 유지합니다. 본문이 비었거나 자리표시가 없거나 중복되면 설치기는 설정을 쓰기 전에 중단합니다. 전역 지침 설치는 스킬 본문 복사와 추적 DB 생성을 수행하지 않습니다. Hook은 아래 [compact-keep Hook](#compact-keep-hook)만 등록합니다.
+
+## 독립 검토와 방향 점검
+
+Claude Code에만 설치합니다. 메인이 자기 결론을 스스로 인수하거나, 며칠짜리 작업이 목표에서 벗어난 것을 늦게 발견하는 일을 줄이기 위한 규칙입니다. [규칙](../../agent-routing/review.md)은 메인 지침에 들어가고, 지시문은 호출할 때만 읽습니다. [독립 검토 지시문](../../agent-routing/reviewers/independent-reviewer.md) · [방향 점검 지시문](../../agent-routing/reviewers/direction-checker.md)
+
+| | 독립 검토 | 방향 점검 |
+| --- | --- | --- |
+| 확인하는 것 | 결과물에 결함이 있는가 | 승인된 목표로 가고 있는가 |
+| 시점 | 되돌리기 어렵거나 영향이 넓은 변경의 착수 전과 완료 선언 전 | 이틀 이상 이어지는 작업의 둘째 날부터 하루 한 번 |
+| 근거 | 실행으로 재현한 결함 | 목표 문장과 그에 어긋나는 실제 기록 |
+| 결과 | `BLOCKED`, `BUDGET_EXHAUSTED`, `INCONCLUSIVE`, `COMPLETED_WITH_FINDINGS`, `COMPLETED` | `ON_TRACK`, `ADJUST`, `ASK_USER` |
+
+- 완료를 막는 것은 메인도 재현한 결함뿐입니다. 재검증은 한 번만 하고, 합의되지 않으면 반복하지 않고 사용자에게 보고합니다.
+- **검토를 통과해도 안전이 보장되지 않습니다.** 작은 시험(각 1회)에서 독립 검토는 심어 둔 결함 두 개 중 하나만 찾았고, 저장소를 지우는 결함은 놓쳤습니다. 삭제나 덮어쓰기는 메인이 사본에서 따로 재현해 확인합니다. 방향 점검은 뚜렷한 방향 오류 세 개를 모두 찾았고 정상 사례 두 개에 지적하지 않았습니다.
+- 착수 전 검토와 실제 장기 작업에서의 효과는 시험하지 않았습니다. 시험에서는 임시 작업 폴더를 썼으므로 설치된 지시문은 폴더와 이력에 관한 문장이 조금 다릅니다.
+- 시험 비용은 독립 검토가 회당 약 1.5달러, 방향 점검이 약 0.6달러였습니다. 프로젝트가 크면 더 들 수 있습니다.
+- 검토자는 파일 편집 도구를 쓸 수 없지만 셸은 쓸 수 있습니다. 원본을 바꾸지 말라는 것은 지시이며 기술적 차단이 아닙니다.
+- 계속 켜 둔 세션에서는 점검이 제때 시작되지 않을 수 있습니다. 날마다 새 세션으로 시작하는 편이 확실합니다.
 
 ## 설치와 갱신
 
@@ -57,7 +77,7 @@ Codex 기본 경로는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니�
 
 ## 모델과 추론 강도 바꾸기
 
-해당 도구의 사용자 설정 폴더 아래 `agent-routing/models.local.json`을 UTF-8로 만듭니다. 역할은 `main`, `standard`, `light`이며 각각 `model`, `effort` 중 필요한 값만 지정하면 됩니다. 생략한 값은 초기값을 따릅니다. 이 파일은 Git 갱신 후에도 적용됩니다.
+해당 도구의 사용자 설정 폴더 아래 `agent-routing/models.local.json`을 UTF-8로 만듭니다. 역할은 `main`, `standard`, `light`이고 Claude Code에는 `reviewer`, `direction`도 있습니다. 각각 `model`, `effort` 중 필요한 값만 지정하면 됩니다. 생략한 값은 초기값을 따릅니다. 이 파일은 Git 갱신 후에도 적용됩니다.
 
 모델과 추론 강도는 독립적으로 선택합니다. 워커는 추가 추론을 맡은 작업의 정확도를 높이는 데 쓰고, 검증은 완료 기준을 확인하는 데 필요한 만큼 수행합니다. 경량 워커는 아키텍처 결정을 부모 에이전트에게 맡기고, 모든 워커는 해결하지 못한 문제를 부모에게 전달합니다. [Worker Reasoning Policy](../../agent-routing/worker.md#worker-reasoning-policy)
 
@@ -98,7 +118,7 @@ claude --model fable --effort max
 
 ## 충돌과 복구
 
-설치기는 첫 적용 전에 전체 대상을 검사합니다. 설치 기록이 없어도 관리 구간과 워커 파일이 현재 버전과 같으면 설치본으로 인정합니다. 내용이 다른 동명 워커 파일, 손상되었거나 수동 변경된 관리 구간·워커는 경로를 표시하고 중단합니다. 저장소 버전으로 바꾸려면 `--update --force`를 사용합니다. Hook도 같습니다. 복사된 Hook 스크립트를 수동으로 바꿨거나, 설정에 저장소의 `harness.py`를 가리키는 수동 등록 항목 또는 중복 항목이 있으면 경로를 표시하고 두 도구 모두 쓰지 않은 채 중단합니다. `--update --force`는 백업한 뒤 그 항목을 지우고 설치기 항목으로 교체하며 사용자의 다른 Hook은 건드리지 않습니다. 설정 파일이 올바른 JSON 객체가 아니거나 `hooks` 형식이 맞지 않아도 쓰기 전에 중단합니다. 일반 지침에 덧붙인 사용자 문구는 보존합니다. 워커 모델 변경은 워커 파일 대신 로컬 JSON에 기록합니다.
+설치기는 첫 적용 전에 전체 대상을 검사합니다. 검토자가 없던 버전에서 갱신할 때는 `--update`로 검토자를 추가합니다. 갱신한 뒤 검토자가 없는 이전 버전으로 돌아가려면 현재 버전에서 `--uninstall`을 먼저 실행합니다. 설치 기록이 없어도 관리 구간과 워커 파일이 현재 버전과 같으면 설치본으로 인정합니다. 내용이 다른 동명 워커 파일, 손상되었거나 수동 변경된 관리 구간·워커는 경로를 표시하고 중단합니다. 저장소 버전으로 바꾸려면 `--update --force`를 사용합니다. Hook도 같습니다. 복사된 Hook 스크립트를 수동으로 바꿨거나, 설정에 저장소의 `harness.py`를 가리키는 수동 등록 항목 또는 중복 항목이 있으면 경로를 표시하고 두 도구 모두 쓰지 않은 채 중단합니다. `--update --force`는 백업한 뒤 그 항목을 지우고 설치기 항목으로 교체하며 사용자의 다른 Hook은 건드리지 않습니다. 설정 파일이 올바른 JSON 객체가 아니거나 `hooks` 형식이 맞지 않아도 쓰기 전에 중단합니다. 일반 지침에 덧붙인 사용자 문구는 보존합니다. 워커 모델 변경은 워커 파일 대신 로컬 JSON에 기록합니다.
 
 Codex에서 `AGENTS.override.md`를 새로 만들거나 지우면 활성 지침 파일이 바뀌어 기존 정책이 적용되지 않습니다. 설치기는 이 변화를 자동으로 따라가지 않으므로 `--check`의 `확인 필요` 표시를 보고 `--update`로 정책을 옮깁니다. 정책이 빠진 파일은 설치 전 내용으로 돌아가고, 남은 내용이 없으면 삭제됩니다. 지워진 관리 구간이나 워커도 `--update`로 다시 만듭니다.
 

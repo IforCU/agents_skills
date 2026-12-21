@@ -34,6 +34,14 @@ WORKERS = {
     "standard": "범위와 완료 기준이 정해진 구현, 기술 조사, 화면·브라우저 검증을 수행한다.",
     "light": "정해진 추출·변환, 반복 작업, 지정된 테스트와 명세가 분명한 소규모 변경을 수행한다.",
 }
+# Only Claude Code was piloted, so the reviewers and their policy section stay out of Codex.
+REVIEW_RUNTIMES = ("claude",)
+REVIEWERS = {
+    "reviewer": ("independent-reviewer",
+                 "메인이 지정한 계획이나 변경을 새 맥락에서 재현 중심으로 검토한다. 메인이 명시적으로 지정할 때만 호출한다."),
+    "direction": ("direction-checker",
+                  "며칠 이어지는 작업이 승인된 목표를 향하는지 점검한다. 메인이 명시적으로 지정할 때만 호출한다."),
+}
 EFFORTS = {
     "codex": {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
     "claude": {"low", "medium", "high", "xhigh", "max"},
@@ -138,14 +146,19 @@ def ensure_directory(root: Path, relative: Path) -> Path:
     return path
 
 
+def runtime_roles(runtime: str) -> tuple[str, ...]:
+    return ROLES + (tuple(REVIEWERS) if runtime in REVIEW_RUNTIMES else ())
+
+
 def load_models(runtime: str, root: Path, defaults: dict) -> dict[str, dict[str, str]]:
+    roles = runtime_roles(runtime)
     local = read_file(root, OVERRIDES)
     overrides = read_json(local.data, root / OVERRIDES) if local else {}
-    if overrides.keys() - set(ROLES):
-        raise RoutingError(f"역할은 main, standard, light 중에서 지정하세요. {root / OVERRIDES}")
+    if overrides.keys() - set(roles):
+        raise RoutingError(f"역할은 {', '.join(roles)} 중에서 지정하세요. {root / OVERRIDES}")
 
     models = {}
-    for role in ROLES:
+    for role in roles:
         changes = overrides.get(role, {})
         if not isinstance(changes, dict) or changes.keys() - {"model", "effort"}:
             raise RoutingError(f"{role}에는 model, effort를 지정할 수 있습니다. {root / OVERRIDES}")
@@ -162,6 +175,8 @@ def load_models(runtime: str, root: Path, defaults: dict) -> dict[str, dict[str,
 
 
 def worker_name(runtime: str, role: str) -> str:
+    if role in REVIEWERS:
+        return REVIEWERS[role][0]
     return f"{role}_worker" if runtime == "codex" else f"{role}-worker"
 
 
@@ -206,11 +221,40 @@ def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:
             body = f"---\n{header}disallowedTools: Agent\n---\n\n{prompt}\n"
             path = Path(f"agents/{name}.md")
         workers[path] = body.encode("utf-8")
-    return workers
+    return workers | render_reviewers(runtime, models)
+
+
+def render_reviewers(runtime: str, models: dict) -> dict[Path, bytes]:
+    """Reviewers use the piloted prompts as written instead of the worker template."""
+    if runtime not in REVIEW_RUNTIMES:
+        return {}
+    reviewers = {}
+    for role, (name, description) in REVIEWERS.items():
+        fields = {"name": name, "description": description, **models[role]}
+        header = "".join(f"{key}: {json.dumps(fields[key], ensure_ascii=False)}\n"
+                         for key in ("name", "description", "model", "effort"))
+        prompt = read_section(f"reviewers/{name}.md")
+        body = f"---\n{header}disallowedTools: Agent, Edit, Write, NotebookEdit\n---\n\n{prompt}\n"
+        reviewers[Path(f"agents/{name}.md")] = body.encode("utf-8")
+    return reviewers
+
+
+def read_section(name: str) -> str:
+    path = SOURCE / name
+    content = path.read_text(encoding="utf-8").strip()
+    if not content:
+        raise RoutingError(f"지침이 비어 있습니다. {path}")
+    return content
 
 
 def render_policy(runtime: str) -> bytes:
     policy = read_template("policy.md")
+    token = "{{INDEPENDENT_REVIEW}}"
+    if policy.count(token) != 1:
+        raise RoutingError(f"{token} 토큰이 정확히 하나 필요합니다. {SOURCE / 'policy.md'}")
+    policy = policy.replace(token, read_section("review.md") if runtime in REVIEW_RUNTIMES else "").strip()
+    for role, (name, _) in REVIEWERS.items():
+        policy = policy.replace(f"{{{{{role.upper()}}}}}", name)
     for role in WORKERS:
         policy = policy.replace(f"{{{{{role.upper()}_WORKER}}}}", worker_name(runtime, role))
     native = {
@@ -274,6 +318,10 @@ def classify(data: bytes | None, desired: bytes, recorded: str | None) -> str:
     return "modified"
 
 
+def reviewer_paths(workers: dict) -> set[Path]:
+    return {path for path in workers if path.stem in {name for name, _ in REVIEWERS.values()}}
+
+
 def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], workers: dict,
                    scripts: dict, runtime: str) -> dict:
     state = read_json(data, path)
@@ -281,6 +329,7 @@ def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], work
     version = state.get("version")
     hooks = state.get("hooks")
     expected = {"policy", *(worker.as_posix() for worker in workers)}
+    optional = {worker.as_posix() for worker in reviewer_paths(workers)}  # absent in records written before reviewers
     valid = version in (1, 2) and (version == 2) == ("hooks" in state)
     if valid and hooks is not None:
         events = hooks.get("events") if isinstance(hooks, dict) else None
@@ -293,7 +342,7 @@ def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], work
                  and all(isinstance(event, str) for event in events)
                  and isinstance(hooks["created_settings"], bool))
     if (not valid or state.get("instruction") not in [p.name for p in instructions]
-            or not isinstance(hashes, dict) or hashes.keys() != expected
+            or not isinstance(hashes, dict) or not expected - optional <= hashes.keys() <= expected
             or not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
                        for value in hashes.values())):
         raise RoutingError(f"설치 기록이 손상되었거나 지원하지 않는 형식입니다. {path}")
@@ -454,10 +503,14 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
 
     for path, data in workers.items():
         installed = current[path]
+        unrecorded = state is not None and path.as_posix() not in hashes
+        if unrecorded and uninstall:
+            continue  # Never installed here, so a file with this name belongs to the user.
         kind = classify(installed.data if installed else None, data, hashes.get(path.as_posix()))
         if kind == "missing":
             if state and not uninstall:
-                update_reasons.append(f"설치된 워커가 없어 다시 만듭니다. {root / path}")
+                update_reasons.append(f"{'새 검토자를 설치합니다.' if unrecorded else '설치된 워커가 없어 다시 만듭니다.'} "
+                                      f"{root / path}")
         elif kind == "modified":
             modified(f"워커 파일이 수동으로 변경되었거나 설치 기록과 다릅니다. {root / path}")
         if not uninstall:

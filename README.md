@@ -151,6 +151,8 @@
 │   ├── optimization.md                # 최적화 검토 수준(R0~R2) 공통 지침
 │   ├── policy.md                      # 메인 작업 배정 지침
 │   ├── worker.md                      # 워커 지침
+│   ├── review.md                      # 독립 검토와 방향 점검 규칙 (Claude Code)
+│   ├── reviewers/                     # 검토자 지시문
 │   ├── models.json                    # 기본 모델과 추론 강도
 │   └── experimental/                  # 실험 기능: 카탈로그, 실행 기록 하네스, Hook, 평가기
 ├── tests/                             # 설치기, 실험 기능, 스킬 구조 테스트

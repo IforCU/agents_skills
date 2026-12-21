@@ -13,9 +13,11 @@ spec.loader.exec_module(catalog)
 
 DESCRIPTION_MAX = 400
 DESCRIPTION_TOTAL_BASELINE = 9137
-TEMPLATE_TOTAL_BASELINE = 4744
+TEMPLATE_TOTAL_BASELINE = 5569
+REVIEWER_PROMPT_MAX = 2200  # 호출할 때만 읽는 지시문이라 상시 템플릿 합계와 따로 제한한다
 BASELINE_REASON = ('2026-12-15 OPT-013 승인: description 개별 400자 이하, 합계·템플릿은 기준값 +10% 이내; '
-                   '2026-12-17 application-optimization 상위 지침 절 추가 승인(템플릿 기준값 4209→4744)')
+                   '2026-12-17 application-optimization 상위 지침 절 추가 승인(템플릿 기준값 4209→4744); '
+                   '2026-12-21 독립 검토와 방향 점검 절 추가 승인(템플릿 기준값 4744→5569)')
 
 
 def budget_violations(result):
@@ -92,6 +94,9 @@ class BudgetTests(unittest.TestCase):
         violations = budget_violations(result)
         self.assertEqual([], violations, '\n'.join(violations))
         self.assertTrue(BASELINE_REASON.strip())
+        prompts = {p.name: len(p.read_text(encoding='utf-8')) for p in (ROOT / 'agent-routing/reviewers').glob('*.md')}
+        self.assertEqual({'independent-reviewer.md', 'direction-checker.md'}, set(prompts))
+        self.assertEqual({}, {name: size for name, size in prompts.items() if size > REVIEWER_PROMPT_MAX})
 
     def test_budget_boundaries(self):
         self.assertEqual(['k6', 'jmeter'], catalog.references('use k6 or jmeter.'))
@@ -114,8 +119,8 @@ class BudgetTests(unittest.TestCase):
 
             result['description_chars']['total'] = 9137 * 11 // 10 + 1
             self.assertTrue(any(v.startswith('description 합계 10051자 > 상한 10050자') for v in budget_violations(result)))
-            result['templates']['total'] = 4744 * 11 // 10 + 1
-            self.assertTrue(any(v.startswith('템플릿 합계 5219자 > 상한 5218자') for v in budget_violations(result)))
+            result['templates']['total'] = 5569 * 11 // 10 + 1
+            self.assertTrue(any(v.startswith('템플릿 합계 6126자 > 상한 6125자') for v in budget_violations(result)))
 
             refs = base / 'refs'
             write_skill(refs, 'a', 'plain')

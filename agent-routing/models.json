@@ -7,6 +7,8 @@
   "claude": {
     "main": { "model": "opus", "effort": "xhigh" },
     "standard": { "model": "sonnet", "effort": "medium" },
-    "light": { "model": "haiku", "effort": "high" }
+    "light": { "model": "haiku", "effort": "high" },
+    "reviewer": { "model": "opus", "effort": "xhigh" },
+    "direction": { "model": "opus", "effort": "xhigh" }
   }
 }

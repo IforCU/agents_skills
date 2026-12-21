@@ -392,6 +392,86 @@ class AgentRoutingTest(unittest.TestCase):
         self.command("--uninstall", "--force")
         self.assertFalse(worker.exists())
 
+    # Independent reviewers (Claude Code only)
+
+    REVIEWERS = {"reviewer": "independent-reviewer", "direction": "direction-checker"}
+
+    def reviewer_files(self):
+        return {role: self.claude / f"agents/{name}.md" for role, name in self.REVIEWERS.items()}
+
+    def forget_reviewers(self):
+        """Turn the install into one made before reviewers existed."""
+        path = self.claude / "agent-routing/installed.json"
+        state = json.loads(path.read_text(encoding="utf-8"))
+        for file in self.reviewer_files().values():
+            file.unlink()
+            del state["hashes"][f"agents/{file.name}"]
+        path.write_bytes((json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+
+    def test_reviewers_are_installed_for_claude_only(self):
+        self.command()
+        policy = (self.claude / "CLAUDE.md").read_text(encoding="utf-8")
+        codex = (self.codex / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("## 독립 검토와 방향 점검", policy)
+        self.assertIn("검토 통과는 안전을 보장하지 않는다", policy)
+        self.assertNotIn("독립 검토와 방향 점검", codex)
+        self.assertNotIn("{{", policy + codex)
+        self.assertEqual({p.name for p in (self.codex / "agents").iterdir()},
+                         {"standard_worker.toml", "light_worker.toml"})
+        for role, path in self.reviewer_files().items():
+            with self.subTest(role=role):
+                text = path.read_text(encoding="utf-8")
+                source = INSTALLER.parent / "agent-routing/reviewers" / path.name
+                config = DEFAULTS["claude"][role]
+                self.assertIn(f"`{path.stem}`", policy)
+                self.assertTrue(text.startswith(f'---\nname: "{path.stem}"\ndescription: '))
+                self.assertIn(f'model: "{config["model"]}"\neffort: "{config["effort"]}"\n'
+                              "disallowedTools: Agent, Edit, Write, NotebookEdit\n---\n", text)
+                self.assertTrue(text.endswith("---\n\n" + source.read_text(encoding="utf-8").strip() + "\n"))
+
+    def test_reviewer_model_override_is_claude_only(self):
+        self.write_overrides(self.claude, {"reviewer": {"model": "fable"}})
+        self.command()
+        files = self.reviewer_files()
+        self.assertIn('model: "fable"', files["reviewer"].read_text(encoding="utf-8"))
+        self.assertNotIn('model: "fable"', files["direction"].read_text(encoding="utf-8"))
+        self.write_overrides(self.codex, {"reviewer": {"model": "x"}})
+        self.assertIn("역할은 main, standard, light 중에서", self.command("--check", expected=1))
+
+    def test_install_without_reviewers_is_updated(self):
+        self.command()
+        self.forget_reviewers()
+        before = self.snapshot()
+        self.assertIn("새 검토자를 설치합니다", self.command(expected=1))
+        self.assertEqual(before, self.snapshot())
+        self.command("--update")
+        self.command("--check")
+        self.assertTrue(all(path.exists() for path in self.reviewer_files().values()))
+
+    def test_same_named_user_agent_is_preserved(self):
+        self.command()
+        self.forget_reviewers()
+        mine = self.reviewer_files()["reviewer"]
+        mine.write_text("my own agent\n", encoding="utf-8")
+        self.assertIn(mine.name, self.command("--update", expected=1))
+        self.assertEqual(mine.read_text(encoding="utf-8"), "my own agent\n")
+        self.command("--uninstall", "--force")
+        self.assertEqual([mine], list((self.claude / "agents").iterdir()))
+        self.assertEqual(mine.read_text(encoding="utf-8"), "my own agent\n")
+
+    def test_invalid_review_templates_fail_before_writing(self):
+        source = self.copy_source("review-source")
+        policy = (source / "policy.md").read_text(encoding="utf-8")
+        cases = ((source / "review.md", " \n"), (source / "reviewers/direction-checker.md", ""),
+                 (source / "policy.md", policy.replace("{{INDEPENDENT_REVIEW}}", "")))
+        for path, content in cases:
+            with self.subTest(path=path.name):
+                original = path.read_bytes()
+                path.write_text(content, encoding="utf-8")
+                self.command(expected=1)
+                path.write_bytes(original)
+                self.assertFalse(self.codex.exists() or self.claude.exists())
+
     # compact-keep Hook installation
 
     def settings(self, runtime):
