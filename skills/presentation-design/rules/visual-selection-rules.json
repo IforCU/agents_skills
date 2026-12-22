@@ -25,6 +25,22 @@
       "check": ["Show handoffs and preserve relevant exceptions"]
     },
     {
+      "info": "sequential work handed between actors",
+      "treatment": "Swimlane Process",
+      "conditions": ["The source identifies who performs each step and in what order"],
+      "prefer": ["process_flow"],
+      "avoid": ["Mixing actors in one unlabeled sequence", "Adding guards and counts that belong on another slide"],
+      "check": ["Trace every lane crossing to a documented handoff", "Label the condition of any return path"]
+    },
+    {
+      "info": "levels that each add to the previous scope",
+      "treatment": "Cumulative Scope",
+      "conditions": ["Every level includes the full scope of the level before it"],
+      "prefer": ["layered_model"],
+      "avoid": ["Using block height to suggest an amount"],
+      "check": ["Repeat inherited blocks unchanged and place only the addition on top"]
+    },
+    {
       "info": "policy and permission comparison",
       "treatment": "Comparative Layout",
       "conditions": ["Policies, roles or alternatives share criteria"],
@@ -55,6 +71,14 @@
       "prefer": ["annotated_screenshot"],
       "avoid": ["Cropping away context needed to identify the target"],
       "check": ["Link the enlargement to its location in the original UI", "Keep callouts clear of the control"]
+    },
+    {
+      "info": "several regions of one screen or a path through folders and menus",
+      "treatment": "Numbered Walkthrough",
+      "conditions": ["Authentic captures or listings show each region or location"],
+      "prefer": ["annotated_screenshot"],
+      "avoid": ["Outlining a region without a number or label"],
+      "check": ["Match every number to one entry or panel", "Show where an enlarged detail came from"]
     },
     {
       "info": "two structures at the same scope",

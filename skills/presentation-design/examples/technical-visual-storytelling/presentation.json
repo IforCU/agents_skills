@@ -9,7 +9,9 @@
   "sources": [
     {"id": "SRC-01", "title": "HTML 제작 및 검수 절차", "locator": "../../references/rendering.md"},
     {"id": "SRC-02", "title": "비교 실험 E 조건", "locator": "../../../../docs/examples/presentation-design/evaluation/pilot-results.json"},
-    {"id": "SRC-03", "title": "서점 발표 뷰어 캡처 및 동작 검증", "locator": "../../../../docs/examples/presentation-design/evaluation/validation.md#8가지-패턴-미리보기-검증"}
+    {"id": "SRC-03", "title": "서점 발표 뷰어 캡처 및 동작 검증", "locator": "../../../../docs/examples/presentation-design/evaluation/validation.md#8가지-패턴-미리보기-검증"},
+    {"id": "SRC-04", "title": "내용·배치 검사 항목과 화면 검수 기준", "locator": "../../references/visual-qa.md"},
+    {"id": "SRC-05", "title": "저장소 폴더 목록, 2026-12-22", "locator": "../../"}
   ],
   "slides": [
     {
@@ -80,6 +82,94 @@
       },
       "evidence": [{"statement": "브라우저에서 다음 장표 버튼과 오른쪽 방향키의 장표 이동을 확인했다.", "status": "direct_observation", "source_ids": ["SRC-03"]}],
       "speaker_notes": "Zoom-in Callout의 원본과 확대 영역에는 같은 화면 캡처가 사용됐습니다.",
+      "validation": ["source_alignment", "evidence_labels", "visual_review"]
+    },
+    {
+      "id": "S-04",
+      "purpose": "발표 제작의 각 단계를 누가 맡고 언제 넘기는지 설명한다.",
+      "primary_message": "판단은 에이전트, 실행은 스크립트가 맡습니다",
+      "information_type": "claim",
+      "visual_pattern": "assertion_evidence",
+      "layout_pattern": "evidence",
+      "section": "main",
+      "content": {"headline": "판단은 에이전트, 실행은 스크립트가 맡습니다"},
+      "visual": {
+        "kind": "image",
+        "image": {
+          "path": "handoff-swimlane.svg",
+          "alt": "사용자, 에이전트, 스크립트의 세 줄로 나눈 흐름도. 사용자의 요청을 받아 에이전트가 명세를 작성합니다. 스크립트가 내용 검사, HTML 생성, 화면 렌더링, 배치 검사를 실행합니다. 에이전트가 화면을 검수해 통과하면 사용자가 결과를 확인하고, 수정할 점이 있으면 명세 작성으로 돌아갑니다.",
+          "status": "illustration",
+          "source_ids": ["SRC-01", "SRC-04"]
+        }
+      },
+      "evidence": [{"statement": "스크립트는 내용 검사, HTML 생성, 렌더링, 배치 검사를 실행하고 에이전트는 명세를 작성하며 실제 화면을 검수한다.", "status": "direct_observation", "source_ids": ["SRC-01", "SRC-04"]}],
+      "speaker_notes": "Swimlane Process를 사용했습니다. 강조색은 에이전트가 판단하는 두 단계에만 썼습니다. 내용 검사가 실패하면 HTML을 만들지 않습니다.",
+      "validation": ["source_alignment", "technical_accuracy", "visual_review"]
+    },
+    {
+      "id": "S-05",
+      "purpose": "검사 단계를 더할 때 새로 확인되는 항목을 구분한다.",
+      "primary_message": "검사를 더할수록 확인 범위가 넓어집니다",
+      "information_type": "claim",
+      "visual_pattern": "assertion_evidence",
+      "layout_pattern": "evidence",
+      "section": "main",
+      "content": {"headline": "검사를 더할수록 확인 범위가 넓어집니다"},
+      "visual": {
+        "kind": "image",
+        "image": {
+          "path": "review-scope.svg",
+          "alt": "계단 모양의 누적 도식. 내용 검사는 필수 항목, 출처, 표 열 수를 확인합니다. 배치 검사까지 하면 화면 이탈, 겹침, 글자 대비가 더해지고, 화면 검수까지 하면 근거 일치, 도식의 의미, 줄바꿈이 더해집니다.",
+          "status": "illustration",
+          "source_ids": ["SRC-01", "SRC-04"]
+        }
+      },
+      "evidence": [{"statement": "배치 검사는 측정 가능한 속성만 확인하므로 근거 일치와 도식의 의미는 실제 화면에서 검수한다.", "status": "direct_observation", "source_ids": ["SRC-01", "SRC-04"]}],
+      "speaker_notes": "Cumulative Scope를 사용했습니다. 블록 높이는 모두 같고 항목 수나 소요 시간을 뜻하지 않습니다.",
+      "validation": ["source_alignment", "technical_accuracy", "visual_review"]
+    },
+    {
+      "id": "S-06",
+      "purpose": "실제 뷰어 화면의 각 영역이 하는 일을 안내한다.",
+      "primary_message": "뷰어 화면은 세 영역으로 나뉩니다",
+      "information_type": "claim",
+      "visual_pattern": "assertion_evidence",
+      "layout_pattern": "evidence",
+      "section": "main",
+      "content": {"headline": "뷰어 화면은 세 영역으로 나뉩니다"},
+      "visual": {
+        "kind": "image",
+        "image": {
+          "path": "viewer-tour.svg",
+          "alt": "실제 서점 발표 화면에 이동 막대, 장표 제목, 부제를 번호 1부터 3으로 표시했습니다. 이동 막대의 다음 장표 버튼을 오른쪽에 4번으로 확대하고, 같은 번호의 설명을 아래에 나열했습니다.",
+          "status": "actual",
+          "source_ids": ["SRC-03"]
+        }
+      },
+      "evidence": [{"statement": "브라우저에서 다음 장표 버튼과 오른쪽 방향키의 장표 이동을 확인했다.", "status": "direct_observation", "source_ids": ["SRC-03"]}],
+      "speaker_notes": "Numbered Walkthrough의 화면과 상세 구성을 사용했습니다. 전체 화면과 확대 영역은 같은 캡처입니다.",
+      "validation": ["source_alignment", "evidence_labels", "visual_review"]
+    },
+    {
+      "id": "S-07",
+      "purpose": "완성 장표 파일을 찾는 경로를 안내한다.",
+      "primary_message": "완성 장표는 예시 폴더에서 엽니다",
+      "information_type": "claim",
+      "visual_pattern": "assertion_evidence",
+      "layout_pattern": "evidence",
+      "section": "main",
+      "content": {"headline": "완성 장표는 예시 폴더에서 엽니다"},
+      "visual": {
+        "kind": "image",
+        "image": {
+          "path": "example-path.svg",
+          "alt": "폴더 목록 세 개를 번호로 연결했습니다. 1번 presentation-design에서 examples를 열면 2번 목록이 나오고, technical-visual-storytelling을 열면 3번 목록이 나옵니다. 3번의 slides.html이 완성 장표입니다.",
+          "status": "illustration",
+          "source_ids": ["SRC-05"]
+        }
+      },
+      "evidence": [{"statement": "완성 장표는 examples/technical-visual-storytelling/slides.html에 있다.", "status": "direct_observation", "source_ids": ["SRC-05"]}],
+      "speaker_notes": "Numbered Walkthrough의 경로 구성을 사용했습니다. 강조색은 마지막에 열 파일에만 썼습니다.",
       "validation": ["source_alignment", "evidence_labels", "visual_review"]
     }
   ]

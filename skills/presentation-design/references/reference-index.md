@@ -7,6 +7,10 @@
 | 하나의 산출물이 두 검사로 분기하는 위치 | [데이터 파이프라인](../examples/technical-visual-storytelling/previews/data-pipeline.png) |
 | 두 측정값의 차이를 실제 막대에 연결하는 방법 | [주석형 분석 차트](../examples/technical-visual-storytelling/previews/annotated-chart.png) |
 | 확대 영역과 원래 화면의 위치를 함께 보여주는 방법 | [확대 주석](../examples/technical-visual-storytelling/previews/zoom-in-callout.png) |
+| 담당자가 바뀌는 지점과 긴 고정 절차를 한 장에 그리는 방법 | [담당자별 업무 흐름](../examples/technical-visual-storytelling/previews/swimlane.png) |
+| 단계마다 더해지는 범위를 구분하는 방법 | [누적 범위](../examples/technical-visual-storytelling/previews/cumulative-scope.png) |
+| 화면의 여러 영역, 확대 상세와 설명을 같은 번호로 잇는 방법 | [화면 번호 안내](../examples/technical-visual-storytelling/previews/screen-walkthrough.png) |
+| 폴더나 메뉴를 차례로 열어 마지막 대상까지 안내하는 방법 | [경로 번호 안내](../examples/technical-visual-storytelling/previews/path-walkthrough.png) |
 
 [기술 예시의 원자료와 검증 기준](../examples/technical-visual-storytelling/source.md) · [완성 장표](../examples/technical-visual-storytelling/slides.html)
 

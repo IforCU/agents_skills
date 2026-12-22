@@ -18,6 +18,7 @@ The starter uses a 12-column grid, a spacing scale, five palettes, and 16:9, 16:
 - Set a reading order from the conclusion headline to the primary visual and its evidence. Add a subtitle just below the headline only when it contributes context the reader needs before reaching the body. Use `content.lead` for that optional line in the starter. Set it in smaller, legible gray and omit it when the headline stands on its own.
 - Place short source or method notes near the related text, chart or image in smaller, legible gray. Keep evidence, units and caveats that affect how the audience interprets the result in the main graphic or body. Check gray text against the actual background.
 - Compose directly on the canvas. Align related elements on shared guides and use deliberate gaps to separate groups. Give the primary evidence enough space for labels. Use symmetry for comparisons and asymmetric placement when the evidence needs more room. Preserve open areas where empty space sharpens the focus.
+- When a slide feels tight, count the separate text blocks before adjusting gaps or type. Attach labels to the primary visual, keep one legend, and move a second table, status strip or summary box to its own slide.
 - Use unboxed headings, body text and evidence. Exclude repeated filled panels, borders around text groups, rounded cards, shadows, top accent rules and status badges. Reserve visible lines and shapes for data, boundaries, transitions and other relationships the audience needs to see.
 
 ## Semantic color

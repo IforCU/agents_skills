@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" width="1152" height="354" role="img" aria-labelledby="title description">
+  <title id="title">완성 장표까지의 폴더 경로</title>
+  <desc id="description">presentation-design 폴더에서 examples, technical-visual-storytelling을 차례로 열면 slides.html이 있다.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+  <g fill="#fff" stroke="#cbd8d3">
+    <rect x="0.5" y="68" width="236" height="250"/>
+    <rect x="348" y="68" width="310" height="182"/>
+    <rect x="770" y="68" width="269" height="182"/>
+  </g>
+  <g fill="none" stroke="#17262a" stroke-width="2">
+    <rect x="8" y="107" width="220" height="32"/>
+    <rect x="356" y="209" width="294" height="32"/>
+    <g marker-end="url(#arrow)">
+      <path d="M254 123H292V20H345"/>
+      <path d="M676 225H714V20H767"/>
+    </g>
+  </g>
+  <rect x="778" y="130" width="253" height="56" fill="#146555"/>
+  <g fill="#17262a">
+    <circle cx="14" cy="20" r="14"/>
+    <circle cx="362" cy="20" r="14"/>
+    <circle cx="784" cy="20" r="14"/>
+    <circle cx="240" cy="123" r="14"/>
+    <circle cx="662" cy="225" r="14"/>
+  </g>
+  <g font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif" fill="#17262a">
+    <g font-size="17" font-weight="700" text-anchor="middle" fill="#fff">
+      <text x="14" y="26">1</text>
+      <text x="362" y="26">2</text>
+      <text x="784" y="26">3</text>
+      <text x="240" y="129">2</text>
+      <text x="662" y="231">3</text>
+    </g>
+    <g font-size="20" font-weight="700">
+      <text x="38" y="27">스킬 폴더</text>
+      <text x="386" y="27">예시 모음</text>
+      <text x="808" y="27">예시 하나</text>
+    </g>
+    <g font-size="17" fill="#43575b">
+      <text x="0" y="56">skills/presentation-design</text>
+      <text x="348" y="56">examples</text>
+      <text x="770" y="56">technical-visual-storytelling</text>
+    </g>
+    <g font-size="17">
+      <text x="20" y="95">assets</text>
+      <text x="20" y="129" font-weight="700">examples</text>
+      <text x="20" y="163">references</text>
+      <text x="20" y="197">rules</text>
+      <text x="20" y="231">schemas</text>
+      <text x="20" y="265">scripts</text>
+      <text x="20" y="299">SKILL.md</text>
+      <text x="368" y="95">business-presentation</text>
+      <text x="368" y="129">pattern-gallery</text>
+      <text x="368" y="163">research-presentation</text>
+      <text x="368" y="197">technical-briefing</text>
+      <text x="368" y="231" font-weight="700">technical-visual-storytelling</text>
+    </g>
+    <g font-size="18" font-weight="700">
+      <text x="790" y="95">presentation.json</text>
+      <text x="790" y="153" fill="#fff">slides.html</text>
+      <text x="790" y="213">source.md</text>
+    </g>
+    <g font-size="17" fill="#43575b">
+      <text x="790" y="118">장표 명세</text>
+      <text x="790" y="176" fill="#fff">완성 장표, 브라우저로 열기</text>
+      <text x="790" y="236">근거와 재현 방법</text>
+    </g>
+    <text x="1039" y="299" font-size="17" fill="#43575b" text-anchor="end">주요 파일만 표시, 2026-12-22 기준</text>
+  </g>
+</svg>

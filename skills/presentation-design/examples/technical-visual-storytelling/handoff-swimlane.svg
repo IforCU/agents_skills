@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" width="1152" height="354" role="img" aria-labelledby="title description">
+  <title id="title">발표 제작의 담당자별 흐름</title>
+  <desc id="description">사용자의 요청을 받아 에이전트가 명세를 쓰고, 스크립트가 네 단계를 실행한 뒤, 에이전트가 화면을 검수해 사용자에게 전달한다.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+  <g fill="#e6ebe8">
+    <path d="M116 0H1040V76H116Z"/>
+    <path d="M116 90H1040V166H116Z"/>
+    <path d="M116 180H1040V320H116Z"/>
+  </g>
+  <path d="M0 0H116V76H0Z" fill="#b9c6c1"/>
+  <path d="M0 90H116V166H0Z" fill="#43575b"/>
+  <path d="M0 180H116V320H0Z" fill="#17262a"/>
+  <g fill="#fff" stroke="#17262a" stroke-width="1.5">
+    <rect x="167" y="16" width="160" height="44" rx="5"/>
+    <rect x="833" y="16" width="160" height="44" rx="5"/>
+  </g>
+  <g fill="#146555">
+    <rect x="167" y="106" width="160" height="44" rx="5"/>
+    <rect x="833" y="106" width="160" height="44" rx="5"/>
+  </g>
+  <g fill="#17262a">
+    <path d="M136 204H340L358 230L340 256H136Z"/>
+    <path d="M345 204H562L580 230L562 256H345L363 230Z"/>
+    <path d="M567 204H784L802 230L784 256H567L585 230Z"/>
+    <path d="M789 204H1006L1024 230L1006 256H789L807 230Z"/>
+  </g>
+  <g fill="none" stroke="#17262a" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M247 60V104"/>
+    <path d="M247 150V202"/>
+    <path d="M913 204V152"/>
+    <path d="M913 106V62"/>
+    <path d="M833 128H330" stroke="#43575b" stroke-dasharray="6 5"/>
+  </g>
+  <g text-anchor="middle" font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif" font-size="19" font-weight="700" fill="#17262a">
+    <text x="58" y="45">사용자</text>
+    <text x="58" y="135" fill="#fff">에이전트</text>
+    <text x="58" y="257" fill="#fff">스크립트</text>
+    <text x="247" y="45">발표 요청</text>
+    <text x="913" y="45">결과 확인</text>
+    <g fill="#fff">
+      <text x="247" y="135">명세 작성</text>
+      <text x="913" y="135">화면 검수</text>
+      <text x="243" y="237">내용 검사</text>
+      <text x="471" y="237">HTML 생성</text>
+      <text x="693" y="237">화면 렌더링</text>
+      <text x="915" y="237">배치 검사</text>
+    </g>
+    <g font-size="17" font-weight="400" fill="#43575b">
+      <text x="580" y="118">수정할 점이 있으면 명세부터 다시</text>
+      <text x="925" y="89" text-anchor="start">통과</text>
+      <text x="243" y="290">validate_presentation.py</text>
+      <text x="471" y="290">build_html.py</text>
+      <text x="693" y="290">render_presentation.py</text>
+      <text x="915" y="290">validate_presentation.py</text>
+    </g>
+  </g>
+</svg>

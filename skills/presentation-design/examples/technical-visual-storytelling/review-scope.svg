@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" width="1152" height="354" role="img" aria-labelledby="title description">
+  <title id="title">검사 단계별 확인 범위</title>
+  <desc id="description">내용 검사 위에 배치 검사, 그 위에 화면 검수를 더해 확인 범위가 단계마다 하나씩 늘어난다.</desc>
+  <g fill="#17262a">
+    <rect x="0" y="246" width="320" height="72" rx="4"/>
+    <rect x="360" y="246" width="320" height="72" rx="4"/>
+    <rect x="720" y="246" width="320" height="72" rx="4"/>
+  </g>
+  <g fill="#b9c6c1">
+    <rect x="360" y="168" width="320" height="72" rx="4"/>
+    <rect x="720" y="168" width="320" height="72" rx="4"/>
+  </g>
+  <rect x="720" y="90" width="320" height="72" rx="4" fill="#146555"/>
+  <g font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif">
+    <g font-size="24" font-weight="700" fill="#17262a">
+      <text x="0" y="226">내용 검사<tspan dx="14" font-size="17" font-weight="400" fill="#43575b">장표 명세만 확인</tspan></text>
+      <text x="360" y="148">배치 검사까지<tspan dx="14" font-size="17" font-weight="400" fill="#43575b">HTML 요소 측정</tspan></text>
+      <text x="720" y="70">화면 검수까지<tspan dx="14" font-size="17" font-weight="400" fill="#43575b">실제 이미지 확인</tspan></text>
+    </g>
+    <g font-size="18" font-weight="700" text-anchor="middle" fill="#fff">
+      <text x="160" y="288">필수 항목, 출처, 표 열 수</text>
+      <text x="520" y="288">필수 항목, 출처, 표 열 수</text>
+      <text x="880" y="288">필수 항목, 출처, 표 열 수</text>
+      <text x="520" y="210" fill="#17262a">화면 이탈, 겹침, 글자 대비</text>
+      <text x="880" y="210" fill="#17262a">화면 이탈, 겹침, 글자 대비</text>
+      <text x="880" y="132">근거 일치, 도식의 의미, 줄바꿈</text>
+    </g>
+  </g>
+</svg>

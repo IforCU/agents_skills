@@ -72,6 +72,13 @@ After identifying the relationship, look up only the candidate sections with [pa
 - **Anti-pattern** Arrows join all actions into a linear path even though approval can branch.
 - **Validate** Follow the sequence from input to outcome and check each connector against the source.
 
+### Swimlanes for work that changes hands
+
+- **Use** when the reader needs both the order of steps and who performs each one. Use a matrix for ownership alone and a plain flow when one actor does everything.
+- **Compose** Give each actor one lane with a fixed label column and place steps left to right in time. Cross a lane only at a handoff, with right-angle connectors that stay clear of labels. Draw a long fixed procedure inside one lane as a continuous strip, with the stage name in the shape and its tool below. A dashed return path needs its condition.
+- **Keep room** Aim for about three lanes. Move guards, limits and counts to another slide unless they change the claim.
+- **Validate** Read one lane alone to learn everything that actor does. Trace every lane crossing to a documented handoff.
+
 ## Architecture Diagram
 
 `architecture_diagram`
@@ -148,6 +155,14 @@ After identifying the relationship, look up only the candidate sections with [pa
 - **Anti-pattern** Arrows and balloons cover the control they describe.
 - **Validate** Check anchor positions, crop context and reading order at normal size.
 
+### Numbered walkthroughs
+
+- **One screen** Outline each region the message needs, put its number on the outline corner and repeat the numbers in reading order beside the screen. Give each entry a short label and what it tells the reader. Aim for up to four regions and leave the rest unmarked.
+- **Overview and detail** Place the enlarged detail next to the overview and continue the same numbering. Show where the detail came from with a connector or a shared number.
+- **Path** For folders, menus or a series of screens, use one panel per location with its path as the heading. Mark the item to open with the number of the panel it leads to and end at the item to use or change. Keep route outlines neutral and reserve the accent for that final target.
+- **Anti-pattern** An outline has no number or label, so the reader cannot tell why it is marked.
+- **Validate** Match every number on the image to one entry or panel. Reopen the source and follow the marked path.
+
 ## Data Storytelling
 
 `data_storytelling`
@@ -187,6 +202,13 @@ After identifying the relationship, look up only the candidate sections with [pa
 - **Compose** Stack layers in a consistent order and describe each responsibility in one line. Use restrained lines and consistent labels. Show dependencies only when sourced.
 - **Anti-pattern** A stack appears to require an unverified dependency between independent teams.
 - **Validate** Verify responsibilities, order and any marked dependency.
+
+### Cumulative scope
+
+- **Use** when each level keeps everything in the level before it and adds something, such as access levels, inspection depth or product tiers. Use a comparison matrix when levels swap items.
+- **Compose** Give each level a column on one shared baseline. Repeat inherited blocks with the same position, size, color and wording, then stack only the addition on top. Put the level name directly above its stack and reserve the accent for the last addition. A small authentic capture below can confirm the levels.
+- **Anti-pattern** Block height suggests an amount. Keep block heights equal and give quantities separately with units.
+- **Validate** Reading across a row shows identical blocks. Removing the top block leaves the previous level.
 
 ## Status Matrix
 
