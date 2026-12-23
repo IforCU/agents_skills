@@ -27,7 +27,8 @@ MARKERS = re.compile(rb"(?m)^<!-- agent-routing:(begin|end) -->(?=\r?$)")
 HOOK_DIR = Path("agent-routing/hooks")
 HOOK_FILES = ("harness.py", "hooks.py")
 HOOK_SETTINGS = {"claude": "settings.json", "codex": "hooks.json"}
-HOOK_EVENTS = {"claude": ("PreCompact", "SessionStart"), "codex": ("SessionStart",)}
+HOOK_EVENTS = {"claude": ("PreCompact", "PostToolBatch", "SessionStart"), "codex": ("SessionStart",)}
+HOOK_NAMES = {"claude": "compact-keep, compact-checkpoint", "codex": "compact-keep"}
 HOOK_COMMAND = re.compile(r"""harness\.py["']?\s+hook\s+(claude|codex)\b""")
 ROLES = ("main", "standard", "light")
 WORKERS = {
@@ -404,12 +405,14 @@ def merge_settings(obj: dict, file: File | None, desired: dict | None, events: t
     """Return (changed, data, missing, recorded_found, unmanaged_kept); data None with changed deletes the file.
 
     Removal only touches groups the installer owns; manual registrations stay and are reported.
+    An event that only the install record names is obsolete: it is treated as removal.
     """
     hooks = obj.get("hooks", {})
     new_hooks = dict(hooks)
     conflicts = missing = found = unmanaged = False
     for event in events:
-        wanted = desired["hooks"][event] if desired else []
+        wanted = desired["hooks"].get(event, []) if desired else []
+        obsolete = desired is not None and event not in desired["hooks"]
         kept, has_current = [], False
         for group in hooks.get(event, []):
             kind = hook_group_kind(group, wanted, recorded)
@@ -421,12 +424,12 @@ def merge_settings(obj: dict, file: File | None, desired: dict | None, events: t
                 kept.append(group)
             elif kind == "recorded":
                 found = True
-            elif kind == "conflict" and remove:
+            elif kind == "conflict" and (remove or obsolete):
                 kept.append(group)
                 unmanaged = True
             elif not (kind == "current" and remove):
                 conflicts = True
-        if not has_current:
+        if wanted and not has_current:
             missing = True
         result = kept + ([] if remove or has_current else wanted)
         if result:
@@ -539,6 +542,10 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
                 raise
         command = wanted["hooks"][HOOK_EVENTS[runtime][-1]][0]["hooks"][0]["command"] if wanted else None
         events = tuple(wanted["hooks"]) if wanted else HOOK_EVENTS[runtime]
+        recorded_events = tuple(recorded_hooks["events"]) if recorded_hooks else ()
+        added = [event for event in events if event not in recorded_events]
+        dropped = [event for event in recorded_events if event not in events]
+        touched = (*events, *dropped)  # also clean up events an older or newer version registered
         scripts_missing = False
         for path, data in scripts.items():
             installed = current[path]
@@ -555,20 +562,22 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
         file = current[settings]
         obj = None
         try:
-            obj = read_settings(file, root / settings, events)
+            obj = read_settings(file, root / settings, touched)
         except RoutingError:
             if not remove or recorded_hooks is not None:
                 raise
         if obj is not None:
             created = recorded_hooks["created_settings"] if recorded_hooks else file is None
             changed, data, missing, found, unmanaged = merge_settings(
-                obj, file, wanted, events, recorded_hooks["command"] if recorded_hooks else None,
+                obj, file, wanted, touched, recorded_hooks["command"] if recorded_hooks else None,
                 remove=remove, created=created,
                 conflict=lambda: modified(f"Hook 설정에 수동 등록되었거나 중복된 항목이 있습니다. {root / settings}"))
             if changed:
                 desired[settings] = data
             if unmanaged:
-                notes.append(f"설치기가 관리하지 않는 수동 등록 Hook 항목은 남깁니다. {root / settings}")
+                notes.append(f"설치기가 관리하지 않는 수동 등록 Hook 항목은 남깁니다. {root / settings}"
+                             + (" Hook 스크립트는 지우므로 harness.py를 부르는 명령은 직접 지우세요. "
+                                "그대로 두면 대화 압축이 막힐 수 있습니다." if remove else ""))
             hook_disabled = runtime == "claude" and not remove and obj.get("disableAllHooks") is True
             if not remove:
                 state_hooks = {"settings": settings.as_posix(), "command": command,
@@ -576,14 +585,19 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
                 hook_events = events
                 if state:
                     if recorded_hooks is None:
-                        update_reasons.append("Hook(compact-keep)을 새로 설치합니다.")
-                    elif recorded_hooks["command"] != command:
-                        update_reasons.append("Hook 명령이 기록과 다릅니다. Python 경로 또는 설치 위치가 바뀌어 "
-                                              "새 명령으로 갱신합니다.")
-                    elif missing or scripts_missing:
-                        update_reasons.append(f"설치된 Hook 설정 항목 또는 스크립트가 없어 다시 넣습니다. {root / settings}")
-                    elif found:
-                        update_reasons.append(f"Hook 설정 항목이 저장소 버전과 다릅니다. {root / settings}")
+                        update_reasons.append(f"Hook({HOOK_NAMES[runtime]})을 새로 설치합니다.")
+                    else:
+                        if "PostToolBatch" in added:
+                            update_reasons.append("Hook(compact-checkpoint, PostToolBatch)을 새로 더합니다.")
+                        if dropped:
+                            update_reasons.append(f"더는 쓰지 않는 Hook 시점을 지웁니다({', '.join(dropped)}).")
+                        if recorded_hooks["command"] != command:
+                            update_reasons.append("Hook 명령이 기록과 다릅니다. 저장소의 명령 형식, Python 경로 또는 "
+                                                  "설치 위치가 바뀌어 새 명령으로 갱신합니다.")
+                        elif scripts_missing or missing and not added:
+                            update_reasons.append(f"설치된 Hook 설정 항목 또는 스크립트가 없어 다시 넣습니다. {root / settings}")
+                        elif found and not dropped:
+                            update_reasons.append(f"Hook 설정 항목이 저장소 버전과 다릅니다. {root / settings}")
             elif not uninstall and recorded_hooks is not None:
                 update_reasons.append("Hook을 제거합니다(--no-hooks).")
 
@@ -703,7 +717,7 @@ def report(plan: Plan, *, preview: bool, uninstall: bool = False) -> None:
     if not plan.changes:
         print("  제거할 설치 항목이 없습니다." if uninstall else "  설치 파일이 현재 설정과 일치합니다.")
     if plan.hook_events:
-        print(f"  Hook  compact-keep  {', '.join(plan.hook_events)}  {plan.hook_settings}")
+        print(f"  Hook  {HOOK_NAMES[plan.runtime]}  {', '.join(plan.hook_events)}  {plan.hook_settings}")
         if plan.runtime == "codex":
             print("  확인 필요  Codex는 새 세션에서 /hooks로 이 Hook을 신뢰해야 실행합니다. "
                   "정의가 바뀌면 다시 신뢰합니다.")
@@ -764,7 +778,7 @@ def main() -> int:
     parser.add_argument("--uninstall", action="store_true",
                         help="관리 구간, 워커, 설치 기록 제거 (models.local.json과 백업은 유지)")
     parser.add_argument("--no-hooks", action="store_true",
-                        help="compact-keep Hook 설치 제외 (이미 설치돼 있으면 --update와 함께 쓸 때 제거)")
+                        help="compact-keep·compact-checkpoint Hook 설치 제외 (이미 설치돼 있으면 --update와 함께 쓸 때 제거)")
     parser.add_argument("--force", action="store_true",
                         help="--update 또는 --uninstall과 함께 사용, 수동 변경된 관리 항목도 백업 후 교체·제거")
     args = parser.parse_args()

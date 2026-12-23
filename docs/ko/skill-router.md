@@ -115,17 +115,22 @@ python -I -B agent-routing/experimental/harness.py config claude --events compac
 | 런타임 | 시점 | 출력 |
 | --- | --- | --- |
 | Claude Code | PreCompact(수동·자동) | 압축 요약에 보존할 항목과 상태 파일 경로를 알리는 평문, 1,500자 이하 |
+| Claude Code | PostToolBatch(`compact-checkpoint`) | 컨텍스트가 25만 토큰 이상이면 압축 전에 상태 파일과 PLAN을 갱신하라는 추가 컨텍스트, 압축 주기마다 한 번, 600자 이하 |
 | Claude Code | SessionStart(`compact`) | 상태 파일과 PLAN을 다시 읽도록 안내하는 추가 컨텍스트, 600자 이하 |
 | Codex | SessionStart(`compact`) | 위와 같음, 600자 이하 |
 | Codex | PreCompact | 평문 출력이 무시되므로 등록하지 않습니다. |
 
 - `.agent/state.yaml`이 `cwd` 또는 상위 폴더에 있을 때만 출력합니다. `context-init`과 `sync` 스킬이 만드는 파일입니다. `.git`이 있는 폴더까지만 올라가고, 파일 내용은 읽지 않고 존재만 확인합니다.
+- `compact-checkpoint`는 Claude Code 전용 시험 기능이며 효과를 측정하지 않았습니다. 대화 기록(`transcript_path`) 끝의 최대 8 MiB에서 마지막 메인 응답의 입력 토큰(캐시 포함)을 읽습니다. 값을 알 수 없거나(압축 직후 포함) plan 모드이면 안내하지 않습니다. 창이 20만 토큰인 모델에서는 25만 토큰에 닿지 않아 발동하지 않습니다.
+- 한 번 안내하면 임시 폴더의 `agent-routing-checkpoint/`에 세션 ID 해시 이름의 빈 표시 파일을 만들고, 압축 직후의 SessionStart(`compact`)가 지웁니다. 만들 수 없으면 안내하지 않습니다. 임시 폴더를 여러 사용자가 함께 쓰면 먼저 만든 사용자에게만 안내합니다.
+- 도구 묶음마다 파이썬을 한 번 실행합니다. 도구 결과가 커서 입력이 1 MiB를 넘는 묶음은 건너뜁니다.
+- Claude Code의 압축 Hook 명령은 복사된 스크립트가 없으면 아무것도 하지 않고 종료 코드 0으로 끝납니다.
 - 워커(`agent_id`)가 있는 이벤트와 `source`가 `compact`가 아닌 SessionStart는 출력하지 않습니다.
 - 경로를 넣어 상한을 넘거나 경로에 제어 문자가 있으면 경로 대신 `.agent/state.yaml`로 적습니다.
-- DB를 열지 않고 아무것도 저장하지 않습니다.
-- `AGENT_HOOKS_DISABLED=compact-keep`으로 이 Hook만 끕니다. 규칙은 위 실행 안전 규칙과 같습니다.
+- DB를 열지 않습니다. 저장하는 것은 `compact-checkpoint`의 빈 표시 파일뿐입니다.
+- `AGENT_HOOKS_DISABLED=compact-keep`으로 압축 보존 Hook만, `compact-checkpoint`로 갱신 안내만 끕니다. `compact-keep`을 꺼도 표시 파일은 지웁니다. 규칙은 위 실행 안전 규칙과 같습니다.
 
-확인 환경은 Codex CLI 0.174.0과 VS Code 확장 번들 Codex 0.177.4(`hooks stable true`), Claude Code 2.1.316입니다. JSON 입력 재생과 명령행 검증 범위입니다. 실제 제품에서는 Claude Code 2.1.346(VS Code 확장)의 자동 압축 직후 SessionStart 추가 컨텍스트가 들어가는 것을 한 번 확인했습니다. PreCompact 출력의 요약 반영과 Codex의 실제 실행은 미검증입니다. [Codex Hook 명세](https://learn.chatgpt.com/docs/hooks)와 [Claude Code Hook 명세](https://code.claude.com/docs/en/hooks)를 설치 버전에 맞춰 확인합니다.
+확인 환경은 Codex CLI 0.174.0과 VS Code 확장 번들 Codex 0.177.4(`hooks stable true`), Claude Code 2.1.316입니다. JSON 입력 재생과 명령행 검증 범위입니다. 실제 제품에서는 Claude Code 2.1.346(VS Code 확장)의 자동 압축 직후 SessionStart 추가 컨텍스트가, 2.1.354(VS Code 확장)에서 `compact-checkpoint` 안내가 들어가는 것을 한 번씩 확인했습니다. PreCompact 출력의 요약 반영과 Codex의 실제 실행은 미검증입니다. [Codex Hook 명세](https://learn.chatgpt.com/docs/hooks)와 [Claude Code Hook 명세](https://code.claude.com/docs/en/hooks)를 설치 버전에 맞춰 확인합니다.
 
 ## 효과 측정
 

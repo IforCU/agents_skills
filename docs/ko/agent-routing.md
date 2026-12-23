@@ -59,7 +59,7 @@ python install-agent-routing.py --check
 | `--check` | 설치된 관리 구간과 워커 파일이 현재 정책 및 워커 설정과 일치하면 종료 코드 `0`을 반환합니다. 누락·갱신 필요·충돌은 `1`로 표시하고, 활성 지침 파일 전환처럼 정책이 적용되지 않는 상태는 `확인 필요`로 알립니다. |
 | `--update` | 저장소 정책이나 워커 모델이 바뀌었거나 관리 항목이 지워졌거나 활성 지침 파일이 바뀌면 관리 항목을 갱신합니다. `--dry-run`과 함께 쓸 수 있습니다. |
 | `--uninstall` | 관리 구간, 워커 파일, 설치 기록을 제거합니다. `models.local.json`과 백업은 남깁니다. `--dry-run`과 함께 쓸 수 있습니다. |
-| `--no-hooks` | compact-keep Hook을 설치하지 않습니다. 이미 설치돼 있으면 `--update`와 함께 쓸 때 Hook만 제거합니다. `--check`, `--dry-run`과 함께 쓸 수 있고 `--uninstall`과는 함께 쓸 수 없습니다. |
+| `--no-hooks` | compact-keep·compact-checkpoint Hook을 설치하지 않습니다. 이미 설치돼 있으면 `--update`와 함께 쓸 때 Hook만 제거합니다. `--check`, `--dry-run`과 함께 쓸 수 있고 `--uninstall`과는 함께 쓸 수 없습니다. |
 | `--force` | `--update` 또는 `--uninstall`과 함께 쓰며, 수동 변경된 관리 구간·워커·Hook 스크립트도 백업한 뒤 교체하거나 제거합니다. `--update --force`는 수동 등록된 Hook 항목도 백업한 뒤 설치기 항목으로 교체합니다. |
 
 Codex 기본 경로는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니다. 설치기는 활성 전역 지침 파일인 `AGENTS.override.md` 또는 `AGENTS.md`의 지정 구간에 정책을 넣고 사용자 `agents/`에 워커 TOML을 생성합니다. Claude Code는 `~/.claude` 또는 `CLAUDE_CONFIG_DIR` 아래의 `CLAUDE.md`와 `agents/`에 설치합니다. 설정 폴더의 쓰기 권한이 필요하며, 파일 설치 후 실제 도구와 로그인은 별도로 준비합니다. [Codex 지침 검색 순서](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Codex 하위 에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Claude Code 사용자 설정](https://code.claude.com/docs/en/settings) · [Claude Code 하위 에이전트](https://code.claude.com/docs/en/sub-agents)
@@ -68,12 +68,15 @@ Codex 기본 경로는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니�
 
 ### compact-keep Hook
 
-기본 설치에는 대화 압축 때 작업 상태 파일(`.agent/state.yaml`)을 다시 읽게 하는 [압축 보존 Hook](skill-router.md#압축-보존-hook)이 포함됩니다. 스크립트 `harness.py`와 `hooks.py`를 각 설정 폴더의 `agent-routing/hooks/`에 복사하고, 저장소 경로가 아닌 이 복사본을 실행하는 명령을 Claude Code는 `settings.json`의 `PreCompact`·`SessionStart`, Codex는 `hooks.json`의 `SessionStart`에 추가합니다. 파일이 없으면 새로 만들고, 있으면 다른 키와 다른 Hook 항목의 내용과 순서를 유지한 채 이 항목만 덧붙입니다. 이 Hook의 효과는 측정되지 않았습니다.
+기본 설치에는 대화 압축 때 작업 상태 파일(`.agent/state.yaml`)을 다시 읽게 하는 [압축 보존 Hook](skill-router.md#압축-보존-hook)이 포함됩니다. 스크립트 `harness.py`와 `hooks.py`를 각 설정 폴더의 `agent-routing/hooks/`에 복사하고, 저장소 경로가 아닌 이 복사본을 실행하는 명령을 Claude Code는 `settings.json`의 `PreCompact`·`PostToolBatch`·`SessionStart`, Codex는 `hooks.json`의 `SessionStart`에 추가합니다. 파일이 없으면 새로 만들고, 있으면 다른 키와 다른 Hook 항목의 내용과 순서를 유지한 채 이 항목만 덧붙입니다. 이 Hook의 효과는 측정되지 않았습니다.
+
+Claude Code에는 시험 기능 `compact-checkpoint`(`PostToolBatch`)도 함께 설치합니다. 컨텍스트가 25만 토큰 이상이면 압축 주기마다 한 번 상태 파일과 PLAN 갱신을 안내하며, 효과는 측정되지 않았습니다. 조건과 끄는 방법은 [압축 보존 Hook](skill-router.md#압축-보존-hook)에 있습니다.
 
 - Python 실행 파일 경로에 공백이나 특수문자가 있으면(주로 Windows) 명령을 만들 수 없어 아무것도 쓰지 않고 중단합니다. 공백·특수문자가 없는 경로의 Python으로 실행하거나 `--no-hooks`로 Hook을 제외합니다.
 - Codex는 새 세션에서 `/hooks`로 이 Hook을 신뢰해야 실행합니다. Python 경로나 설치 위치가 바뀌어 `--update`로 명령이 바뀌면 다시 신뢰해야 합니다.
 - Claude Code `settings.json`에 `"disableAllHooks": true`가 있으면 Hook이 실행되지 않으며 설치기가 이를 알립니다.
 - 이전 버전으로 설치했거나 `--no-hooks`로 설치한 환경은 `--update`를 실행하면 Hook이 추가됩니다.
+- `compact-checkpoint`가 없는 이전 버전으로 돌아가려면 현재 버전에서 `--uninstall`을 먼저 실행합니다. 이전 설치기는 `PostToolBatch` 항목을 지우지 않습니다. 남은 항목은 도구 묶음마다 이전 스크립트를 실행하고 `~/.agent-routing/trace.sqlite3`를 만들며, 현재 버전으로 다시 `--update`하면 정리됩니다.
 
 ## 모델과 추론 강도 바꾸기
 

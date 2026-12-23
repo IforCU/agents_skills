@@ -1,14 +1,17 @@
 from contextlib import contextmanager
+import hashlib
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -222,6 +225,9 @@ class CompactTests(unittest.TestCase):
         (self.root / ".agent" / "state.yaml").write_text("x", encoding="utf-8")
         self.sub = self.root / "a" / "b"
         self.sub.mkdir(parents=True)
+        marks = patch.object(hooks, "checkpoint_dir", return_value=self.root.parent / "marks")
+        marks.start()
+        self.addCleanup(marks.stop)
 
     def payload(self, event, cwd=None, **extra):
         return dict({"hook_event_name": event, "cwd": str(cwd or self.root)}, **extra)
@@ -232,10 +238,11 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(default, hooks.config(runtime, SCRIPT, events="trace"))
             self.assertEqual(set(default["hooks"]), {"UserPromptSubmit", "PreToolUse", "Stop"})
             cfg = hooks.config(runtime, SCRIPT, "compact")["hooks"]
-            expected = {"SessionStart"} if runtime == "codex" else {"PreCompact", "SessionStart"}
+            expected = {"SessionStart"} if runtime == "codex" else {"PreCompact", "PostToolBatch", "SessionStart"}
             self.assertEqual(set(cfg), expected)
             self.assertEqual(cfg["SessionStart"][0]["matcher"], "compact")
             self.assertNotIn("matcher", cfg.get("PreCompact", [{}])[0])
+            self.assertNotIn("matcher", cfg.get("PostToolBatch", [{}])[0])
             for entries in cfg.values():
                 handler = entries[0]["hooks"][0]
                 self.assertEqual(handler["timeout"], 10)
@@ -318,6 +325,7 @@ class CompactTests(unittest.TestCase):
     def test_cli_replay(self):
         harness = SCRIPT
         env = {k: v for k, v in os.environ.items() if k != "AGENT_HOOKS_DISABLED"}
+        env.update(dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.root.parent)))
         blocked = self.root / "file"
         blocked.write_text("x")
         cmd = [sys.executable, "-I", "-B", str(harness), "--db", str(blocked / "db"), "hook", "claude"]
@@ -333,7 +341,190 @@ class CompactTests(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", "-B", str(harness), "config", "claude", "--events", "compact"],
                            capture_output=True, env=env)
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(set(json.loads(r.stdout)["hooks"]), {"PreCompact", "SessionStart"})
+        self.assertEqual(set(json.loads(r.stdout)["hooks"]), {"PreCompact", "PostToolBatch", "SessionStart"})
+
+
+def reply(tokens, **extra):
+    """A transcript line for an assistant reply whose three input counters add up to tokens."""
+    usage = {"input_tokens": 2, "cache_creation_input_tokens": 3, "cache_read_input_tokens": tokens - 5,
+             "output_tokens": 999_999}
+    return dict({"type": "assistant", "message": {"model": "claude-x", "usage": usage}}, **extra)
+
+
+BOUNDARY = {"type": "system", "subtype": "compact_boundary"}
+
+
+class CheckpointTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.temp = Path(directory.name).resolve()
+        self.root = self.temp / "proj"
+        (self.root / ".agent").mkdir(parents=True)
+        (self.root / ".agent" / "state.yaml").write_text("x", encoding="utf-8")
+        self.marks = self.temp / "marks"
+        marks = patch.object(hooks, "checkpoint_dir", lambda: self.marks)
+        marks.start()
+        self.addCleanup(marks.stop)
+        self.transcript = self.temp / "session.jsonl"
+        self.write(reply(hooks.CHECKPOINT_TOKENS))
+
+    def write(self, *entries, tail=b""):
+        lines = [json.dumps(entry, ensure_ascii=False).encode("utf-8") + b"\n" for entry in entries]
+        self.transcript.write_bytes(b"".join(lines) + tail)
+
+    def payload(self, **extra):
+        return dict({"hook_event_name": "PostToolBatch", "cwd": str(self.root), "session_id": "s1",
+                     "transcript_path": str(self.transcript), "permission_mode": "default"}, **extra)
+
+    def run_hook(self, payload, environ=None, runtime="claude"):
+        logs = []
+
+        def open_store():
+            self.fail("the compact hooks must not open the store")
+
+        out = hooks.run_hook(runtime, io.BytesIO(json.dumps(payload).encode()), open_store, SCRIPT,
+                             environ or {}, logs.append)
+        return out, logs
+
+    def test_threshold_message_and_once(self):
+        self.assertEqual(hooks.CHECKPOINT_TOKENS, 250_000)
+        self.write(reply(249_999))
+        self.assertEqual(self.run_hook(self.payload()), ("", []))
+        self.assertFalse(self.marks.exists())
+        self.write(reply(250_000))
+        out, logs = self.run_hook(self.payload())
+        self.assertEqual((out.count("\n"), out.isascii(), logs), (1, True, []))
+        data = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(data["hookEventName"], "PostToolBatch")
+        self.assertLessEqual(len(data["additionalContext"]), 600)
+        for part in (str(self.root / ".agent" / "state.yaml"), "paths.plan", "버린 접근과 이유", "추론 강도",
+                     "파일 변경을 금지", "멈추지 말고"):
+            self.assertIn(part, data["additionalContext"])
+        marks = list(self.marks.iterdir())
+        self.assertEqual([item.name for item in marks], [hashlib.sha256(b"s1").hexdigest()])
+        self.assertEqual(marks[0].read_bytes(), b"")
+        self.assertEqual(self.run_hook(self.payload()), ("", []))
+        self.assertTrue(self.run_hook(self.payload(session_id="s2"))[0])
+
+    def test_long_state_path_stays_within_limit(self):
+        for state in ("/" + "d" * 2000 + "/.agent/state.yaml", "/p\n/.agent/state.yaml"):
+            text = hooks.compact_message(hooks._CHECKPOINT, hooks.CHECKPOINT_MAX, state)
+            self.assertLessEqual(len(text), 600)
+            self.assertIn(" .agent/state.yaml", text)
+
+    def test_session_start_compact_rearms(self):
+        self.assertTrue(self.run_hook(self.payload())[0])
+        start = {"hook_event_name": "SessionStart", "session_id": "s1", "source": "compact"}
+        for ignored in (dict(start, source="resume"), dict(start, agent_id="w")):
+            self.run_hook(ignored)
+            self.assertEqual(self.run_hook(self.payload()), ("", []))
+        # outside a project and with compact-keep disabled
+        out, logs = self.run_hook(dict(start, cwd=str(self.temp)), {"AGENT_HOOKS_DISABLED": "compact-keep"})
+        self.assertEqual((out, logs), ("", ["compact-keep: disabled by AGENT_HOOKS_DISABLED"]))
+        self.assertEqual(list(self.marks.iterdir()), [])
+        self.assertTrue(self.run_hook(self.payload())[0])
+        self.run_hook(start)
+        self.assertEqual(self.run_hook(start), ("", []))  # nothing to delete
+
+    def test_no_output_conditions(self):
+        for extra in ({"agent_id": "w"}, {"permission_mode": "plan"}, {"cwd": str(self.temp)}, {"session_id": ""},
+                      {"transcript_path": str(self.temp / "missing")}, {"transcript_path": None}):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.run_hook(self.payload(**extra)), ("", []))
+        self.assertEqual(self.run_hook(self.payload(), runtime="codex"), ("", []))
+        self.assertEqual(self.run_hook(self.payload(), {"AGENT_HOOKS_DISABLED": "Compact-Checkpoint"}),
+                         ("", ["compact-checkpoint: disabled by AGENT_HOOKS_DISABLED"]))
+        self.assertFalse(self.marks.exists())
+        self.assertTrue(self.run_hook(self.payload(), {"AGENT_HOOKS_DISABLED": "compact-keep,skill-trace"})[0])
+
+    def test_unwritable_marker_folder_stays_silent(self):
+        self.marks.write_text("a file, not a folder", encoding="utf-8")
+        for _ in range(2):
+            out, logs = self.run_hook(self.payload())
+            self.assertEqual((out, len(logs)), ("", 1))
+            self.assertTrue(logs[0].startswith("compact-checkpoint: "))
+
+    def test_skips_entries_that_are_not_main_usage(self):
+        synthetic = reply(10)
+        synthetic["message"]["model"] = "<synthetic>"
+        noise = (reply(900_000, isSidechain=True), synthetic, reply(900_000, type="user"),
+                 {"type": "assistant", "message": {"model": "m", "usage": {"input_tokens": 0}}},
+                 {"type": "user", "message": {"content": 'quoted "compact_boundary"'}})
+        self.write(reply(260_000), *noise, tail=b'{"type": "assistant", "message": {"usage": {"input_t')
+        self.assertEqual(hooks.context_tokens(self.transcript), 260_000)
+        self.write(reply(100), reply(900_000, isSidechain=True), tail=b"\xff\"assistant\"\n[1]\n")
+        self.assertEqual(hooks.context_tokens(self.transcript), 100)
+
+    def test_usage_before_compact_boundary_is_ignored(self):
+        self.write(reply(900_000), BOUNDARY, {"type": "user", "isCompactSummary": True})
+        self.assertIsNone(hooks.context_tokens(self.transcript))
+        self.assertEqual(self.run_hook(self.payload()), ("", []))
+        self.write(reply(900_000), BOUNDARY, reply(40_000))
+        self.assertEqual(hooks.context_tokens(self.transcript), 40_000)
+        self.write(reply(900_000), dict(BOUNDARY, isSidechain=True))
+        self.assertEqual(hooks.context_tokens(self.transcript), 900_000)
+
+    def test_chunk_boundaries_and_scan_limit(self):
+        korean = {"type": "user", "message": {"content": "한글 경계 " * 20}}
+        self.write(reply(1, note="앞"), reply(260_000, note="한글" * 30), korean, korean)
+        size = self.transcript.stat().st_size
+        for chunk in range(1, 70):
+            with self.subTest(chunk=chunk), patch.object(hooks, "TRANSCRIPT_CHUNK", chunk):
+                lines = list(hooks._lines_from_end(self.transcript))
+                self.assertEqual(lines, self.transcript.read_bytes().split(b"\n")[::-1])
+                self.assertEqual(hooks.context_tokens(self.transcript), 260_000)
+        self.write(reply(260_000))  # the only line is also the first line of the file
+        self.assertEqual(hooks.context_tokens(self.transcript), 260_000)
+        self.write(reply(260_000), korean, korean)
+        with patch.object(hooks, "TRANSCRIPT_MAX", size // 3), patch.object(hooks, "TRANSCRIPT_CHUNK", 16):
+            self.assertIsNone(hooks.context_tokens(self.transcript))
+        self.transcript.write_bytes(b"")
+        self.assertIsNone(hooks.context_tokens(self.transcript))
+
+    def test_commands_exit_zero_without_the_script(self):
+        claude = hooks.config("claude", SCRIPT, "compact")["hooks"]
+        commands = {group["hooks"][0]["command"] for groups in claude.values() for group in groups}
+        self.assertEqual(len(commands), 1)
+        command = commands.pop()
+        code = command.split(' -c "', 1)[1].split('"', 1)[0]
+        self.assertFalse(set(code) & set('"$`!%'))
+        folder = self.temp / "설치 폴더"
+        missing = hooks.config("claude", folder / "harness.py", "compact")["hooks"]["PostToolBatch"][0]
+        # Neither a missing script nor modules planted in the project may run.
+        for name in ("os.py", "runpy.py"):
+            (self.root / name).write_text("raise SystemExit(7)", encoding="utf-8")
+        env = {**os.environ, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.temp))}
+        env.pop("AGENT_HOOKS_DISABLED", None)
+        shells = [None]  # the platform default shell: sh, or cmd on Windows
+        if os.name == "nt":
+            # Git Bash sits next to git; a bare "bash" may resolve to the WSL launcher.
+            git = shutil.which("git")
+            candidates = (folder / "bin" / "bash.exe" for folder in Path(git).parents) if git else ()
+            bash = next((path for path in candidates if path.is_file()), None)
+            if bash:
+                shells.append([str(bash), "-c"])
+            shells += [[found, "-NoProfile", "-Command"] for name in ("pwsh", "powershell")
+                       if (found := shutil.which(name))]
+        for index, shell in enumerate(shells):
+            for text, printed in ((command, True), (missing["hooks"][0]["command"], False)):
+                with self.subTest(shell=shell, printed=printed):
+                    data = json.dumps(self.payload(session_id=f"shell{index}")).encode()
+                    result = subprocess.run(text if shell is None else [*shell, text], shell=shell is None,
+                                            input=data, capture_output=True, cwd=self.root, env=env, timeout=60)
+                    self.assertEqual((result.returncode, result.stderr), (0, b""))
+                    self.assertEqual(b"PostToolBatch" in result.stdout, printed)
+                    if not printed:
+                        self.assertEqual(result.stdout, b"")
+
+    def test_codex_config_is_unchanged(self):
+        command = f"{hooks._python()} -I -B {hooks._quote_path(SCRIPT)} hook codex"
+        handler = {"type": "command", "command": command, "timeout": 10}
+        if os.name == "nt":
+            handler["commandWindows"] = command
+        self.assertEqual(json.dumps(hooks.config("codex", SCRIPT, "compact")),
+                         json.dumps({"hooks": {"SessionStart": [{"matcher": "compact", "hooks": [handler]}]}}))
+        self.assertNotIn(" -c ", json.dumps(hooks.config("claude", SCRIPT)))
 
 
 if __name__ == "__main__":

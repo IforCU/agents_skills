@@ -534,7 +534,7 @@ class AgentRoutingTest(unittest.TestCase):
             for name in ("harness.py", "hooks.py"):
                 self.assertEqual((root / "agent-routing/hooks" / name).read_bytes(),
                                  (EXPERIMENTAL / name).read_bytes())
-        self.assertEqual(set(self.hook_groups("claude")), {"PreCompact", "SessionStart"})
+        self.assertEqual(set(self.hook_groups("claude")), {"PreCompact", "PostToolBatch", "SessionStart"})
         self.assertEqual(set(self.hook_groups("codex")), {"SessionStart"})
         self.assertIn("/hooks", output)
         for runtime, root in (("claude", self.claude), ("codex", self.codex)):
@@ -542,7 +542,11 @@ class AgentRoutingTest(unittest.TestCase):
                 script = (root / "agent-routing/hooks/harness.py").as_posix()
                 self.assertIn(script, command)
                 self.assertNotIn(EXPERIMENTAL.parent.as_posix(), command)
-                if event == "PreCompact":
+                if event == "PostToolBatch":
+                    # outside a project: the installed command runs and stays silent
+                    self.assertEqual(self.run_hook(command, {"hook_event_name": event,
+                                                             "cwd": str(self.workspace)}), "")
+                elif event == "PreCompact":
                     text = self.run_hook(command, {"hook_event_name": "PreCompact", "cwd": str(project)})
                     self.assertIn("state.yaml", text)
                     self.assertFalse(text.startswith("{"))
@@ -585,6 +589,7 @@ class AgentRoutingTest(unittest.TestCase):
         self.assertEqual(data["hooks"]["SessionStart"][0], user_start)
         self.assertEqual(len(data["hooks"]["SessionStart"]), 2)
         self.assertEqual(len(data["hooks"]["PreCompact"]), 1)
+        self.assertEqual(len(data["hooks"]["PostToolBatch"]), 1)
         codex = self.hook_groups("codex")["SessionStart"]
         self.assertEqual(codex[0], user_start)
         self.assertEqual(len(codex), 2)
@@ -629,7 +634,7 @@ class AgentRoutingTest(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.command("--update")
         self.command("--check")
-        self.assertEqual(set(self.hook_groups("claude")), {"PreCompact", "SessionStart"})
+        self.assertEqual(set(self.hook_groups("claude")), {"PreCompact", "PostToolBatch", "SessionStart"})
         self.assertTrue((self.codex / "agent-routing/hooks/harness.py").exists())
 
     def test_manual_hook_registration_requires_force(self):
@@ -749,6 +754,78 @@ class AgentRoutingTest(unittest.TestCase):
         self.assertIn("Python 경로", self.command(expected=1))
         self.command("--update")
         self.command("--check")
+
+    def rewrite_as_two_event_install(self):
+        """Turn a fresh install into what the previous version left: two events and a plain command."""
+        path = self.claude / "agent-routing/installed.json"
+        state = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(self.settings("claude").read_text(encoding="utf-8"))
+        new = state["hooks"]["command"]
+        old = new[:new.index(' -c "')] + new[new.index('" ', new.index(' -c "') + 5) + 1:]
+        del data["hooks"]["PostToolBatch"]
+        for groups in data["hooks"].values():
+            for group in groups:
+                for handler in group["hooks"]:
+                    if handler["command"] == new:
+                        handler["command"] = old
+        state["hooks"].update(command=old, events=["PreCompact", "SessionStart"])
+        self.settings("claude").write_text(json.dumps(data), encoding="utf-8")
+        path.write_text(json.dumps(state), encoding="utf-8")
+        return old
+
+    def test_two_event_install_gains_checkpoint_on_update(self):
+        user = {"hooks": [{"type": "command", "command": "echo mine"}]}
+        self.claude.mkdir()
+        self.settings("claude").write_text(json.dumps({"hooks": {"PostToolBatch": [user]}}), encoding="utf-8")
+        self.command("--target", "claude")
+        old = self.rewrite_as_two_event_install()
+        self.assertNotIn(" -c ", old)
+        data = json.loads(self.settings("claude").read_text(encoding="utf-8"))
+        data["hooks"]["PostToolBatch"] = [user]
+        self.settings("claude").write_text(json.dumps(data), encoding="utf-8")
+        before = self.snapshot()
+        output = self.command("--target", "claude", "--check", expected=1)
+        self.assertIn("compact-checkpoint, PostToolBatch)을 새로 더합니다", output)
+        self.assertNotIn("없어 다시 넣습니다", output)
+        self.assertEqual(before, self.snapshot())
+        output = self.command("--target", "claude", "--update")
+        self.assertIn("Hook  compact-keep, compact-checkpoint  PreCompact, PostToolBatch, SessionStart", output)
+        groups = self.hook_groups("claude")
+        self.assertEqual(groups["PostToolBatch"][0], user)
+        self.assertEqual([len(groups[event]) for event in ("PreCompact", "PostToolBatch", "SessionStart")], [1, 2, 1])
+        self.assertNotIn(old, [handler["command"] for items in groups.values() for item in items
+                               for handler in item["hooks"]])
+        self.command("--target", "claude", "--check")
+
+    def test_events_known_only_to_the_record_are_removed(self):
+        user = {"hooks": [{"type": "command", "command": "echo mine"}]}
+        manual = self.conflict_group()
+        for action in (("--update",), ("--uninstall",), ("--update", "--no-hooks")):
+            with self.subTest(action=action):
+                shutil.rmtree(self.claude, ignore_errors=True)
+                self.command("--target", "claude")
+                path = self.claude / "agent-routing/installed.json"
+                state = json.loads(path.read_text(encoding="utf-8"))
+                state["hooks"]["events"] += ["Stop", "SubagentStop"]
+                path.write_text(json.dumps(state), encoding="utf-8")
+                retired = {"hooks": [{"type": "command", "command": state["hooks"]["command"]}]}
+                data = json.loads(self.settings("claude").read_text(encoding="utf-8"))
+                data["hooks"].update(Stop=[user, retired, manual], SubagentStop=[retired])
+                self.settings("claude").write_text(json.dumps(data), encoding="utf-8")
+                if action == ("--update",):
+                    self.assertIn("지웁니다(Stop, SubagentStop)", self.command("--target", "claude", expected=1))
+                output = self.command("--target", "claude", *action)
+                self.assertIn("수동 등록 Hook 항목은 남깁니다", output)
+                self.assertEqual("대화 압축이 막힐 수 있습니다" in output, action != ("--update",))
+                groups = self.hook_groups("claude")
+                self.assertEqual(groups["Stop"], [user, manual])
+                self.assertNotIn("SubagentStop", groups)
+                if action == ("--update",):
+                    state = json.loads(path.read_text(encoding="utf-8"))
+                    self.assertEqual(state["hooks"]["events"], ["PreCompact", "PostToolBatch", "SessionStart"])
+                    self.command("--target", "claude", "--check")
+                else:
+                    self.assertEqual(set(groups), {"Stop"})
 
     def test_disable_all_hooks_is_reported(self):
         self.claude.mkdir()
