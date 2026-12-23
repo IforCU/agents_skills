@@ -25,6 +25,11 @@ The starter uses a 12-column grid, a spacing scale, five palettes, and 16:9, 16:
 
 - Keep background, primary text and supporting text neutral. Use the project accent for the key observation, metric or path. Keep the same meaning for each role throughout the deck. Express statuses in words. Use line style, direct labels or marker shape for distinctions such as an exception path.
 - Use more than one hue in a chart only when the data requires distinct categories or series. Define the mapping before plotting, use it consistently, and verify that labels or symbols preserve meaning without color. Check contrast on the actual output.
+- Chart colors set by the user, the brand or the project record come first. Without them, use the accent for other charts and these defaults for the following ones:
+  - **Outcomes** Green for positive, red for negative, light amber for incomplete, gray for no result, and slate `#64748B` for attempted but undetermined.
+  - **Magnitude comparison** Gray for every mark, with red only on the one value the headline names. Here red means emphasis, an exception to a single meaning per color, so the headline says why that value stands out.
+  - **Paired charts** The same item keeps the same color in both charts.
+- Label each mark with its name and value, because green and red can look alike. The starter charts draw only the accent and a lighter tint of it, so use a [custom chart](rendering.md#format-paths) for these colors.
 
 ## Korean text
 

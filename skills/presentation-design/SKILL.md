@@ -33,6 +33,8 @@ If you need candidate IDs, run `python -B scripts/patterns.py` from this skill d
 
 Use the plan to set hierarchy, alignment and color roles with [design and typography](references/design-and-typography.md). Open a matching [rendered example](references/reference-index.md) only for a specific unresolved question about composition or when requested. Take the relevant technique and check it against this slide's evidence.
 
+When the deck has charts, settle their colors before building the full deck. Use colors the user gave or the project record already holds without asking. Otherwise show the [color mapping](references/design-and-typography.md#semantic-color) on one rendered chart and get it confirmed.
+
 Follow the selected [build and rendering path](references/rendering.md). For bundled builds use the [deck](schemas/presentation.schema.json) and [slide](schemas/slide.schema.json) schemas. Run content validation and review warnings before export. Retain sources and editable assets.
 
 ## Evaluation · Design Reviewer
