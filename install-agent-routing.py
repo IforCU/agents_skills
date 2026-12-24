@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install user-level Codex and Claude Code delegation guidance."""
+"""Install user-level Codex, Claude Code, and Gemini delegation guidance."""
 
 import argparse
 from codecs import BOM_UTF8
@@ -35,8 +35,7 @@ WORKERS = {
     "standard": "범위와 완료 기준이 정해진 구현, 기술 조사, 화면·브라우저 검증을 수행한다.",
     "light": "정해진 추출·변환, 반복 작업, 지정된 테스트와 명세가 분명한 소규모 변경을 수행한다.",
 }
-# Only Claude Code was piloted, so the reviewers and their policy section stay out of Codex.
-REVIEW_RUNTIMES = ("claude",)
+REVIEW_RUNTIMES = ("codex", "claude", "gemini")
 REVIEWERS = {
     "reviewer": ("independent-reviewer",
                  "메인이 지정한 계획이나 변경을 새 맥락에서 재현 중심으로 검토한다. 메인이 명시적으로 지정할 때만 호출한다."),
@@ -46,6 +45,7 @@ REVIEWERS = {
 EFFORTS = {
     "codex": {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
     "claude": {"low", "medium", "high", "xhigh", "max"},
+    "gemini": {"low", "medium", "high", "xhigh"},
 }
 SHARED = (("{{CORE_BEHAVIORAL_POLICY}}", "behavior.md"), ("{{SKILL_ROUTER}}", "skills.md"),
           ("{{APPLICATION_OPTIMIZATION}}", "optimization.md"))
@@ -107,9 +107,11 @@ def read_json(data: bytes, path: Path) -> dict:
 
 
 def profile_root(runtime: str) -> Path:
-    variable, default = ("CODEX_HOME", ".codex") if runtime == "codex" else (
-        "CLAUDE_CONFIG_DIR", ".claude"
-    )
+    variable, default = {
+        "codex": ("CODEX_HOME", Path(".codex")),
+        "claude": ("CLAUDE_CONFIG_DIR", Path(".claude")),
+        "gemini": ("AGENT_ROUTING_GEMINI_DIR", Path(".gemini") / "config"),
+    }[runtime]
     configured = os.environ.get(variable)
     root = Path(configured).expanduser() if configured else Path.home() / default
     return Path(os.path.abspath(root))
@@ -168,8 +170,11 @@ def load_models(runtime: str, root: Path, defaults: dict) -> dict[str, dict[str,
         if (not isinstance(model, str) or not model or model.startswith("-")
                 or any(character.isspace() or not character.isprintable() for character in model)):
             raise RoutingError(f"{runtime}/{role}의 model에 모델 ID 또는 별칭을 지정하세요.")
-        if not isinstance(effort, str) or effort not in EFFORTS[runtime]:
-            accepted = ", ".join(sorted(EFFORTS[runtime]))
+        if runtime == "gemini" and role != "main" and model not in {"inherit", "flash", "pro"}:
+            raise RoutingError(f"{runtime}/{role}의 model 허용값은 inherit, flash, pro입니다.")
+        efforts = {"inherit"} if runtime == "gemini" and role != "main" else EFFORTS[runtime]
+        if not isinstance(effort, str) or effort not in efforts:
+            accepted = ", ".join(sorted(efforts))
             raise RoutingError(f"{runtime}/{role}의 effort 허용값은 {accepted}입니다.")
         models[role] = config
     return models
@@ -200,28 +205,40 @@ def read_template(name: str, *, inherited: str | None = None) -> str:
     return template
 
 
+def render_agent(runtime: str, name: str, description: str, config: dict, prompt: str,
+                 *, reviewer: bool = False) -> tuple[Path, bytes]:
+    model, effort = config["model"], config["effort"]
+    if runtime == "codex":
+        fields = {
+            "name": name, "description": description, "model": model,
+            "model_reasoning_effort": effort, "developer_instructions": prompt,
+        }
+        body = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
+                       for key, value in fields.items())
+        path = Path(f"agents/{name}.toml")
+    else:
+        fields = {"name": name, "description": description, "model": model}
+        if runtime == "claude":
+            fields["effort"] = effort
+        header = "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n"
+                         for key, value in fields.items())
+        if runtime == "gemini":
+            options = "mainAgent: false\nsubagent: true"
+        else:
+            options = "disallowedTools: Agent, Edit, Write, NotebookEdit" if reviewer else "disallowedTools: Agent"
+        body = f"---\n{header}{options}\n---\n\n{prompt}\n"
+        path = Path(f"agents/{name}.md")
+    return path, body.encode("utf-8")
+
+
 def render_workers(runtime: str, models: dict) -> dict[Path, bytes]:
     template = read_template("worker.md", inherited=INHERITED.get(runtime))
     workers = {}
     for role, description in WORKERS.items():
         name = worker_name(runtime, role)
-        model, effort = models[role]["model"], models[role]["effort"]
         prompt = template.replace("{{ROLE_INSTRUCTIONS}}", description)
-        if runtime == "codex":
-            fields = {
-                "name": name, "description": description, "model": model,
-                "model_reasoning_effort": effort, "developer_instructions": prompt,
-            }
-            body = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
-                           for key, value in fields.items())
-            path = Path(f"agents/{name}.toml")
-        else:
-            fields = {"name": name, "description": description, "model": model, "effort": effort}
-            header = "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n"
-                             for key, value in fields.items())
-            body = f"---\n{header}disallowedTools: Agent\n---\n\n{prompt}\n"
-            path = Path(f"agents/{name}.md")
-        workers[path] = body.encode("utf-8")
+        path, body = render_agent(runtime, name, description, models[role], prompt)
+        workers[path] = body
     return workers | render_reviewers(runtime, models)
 
 
@@ -231,12 +248,9 @@ def render_reviewers(runtime: str, models: dict) -> dict[Path, bytes]:
         return {}
     reviewers = {}
     for role, (name, description) in REVIEWERS.items():
-        fields = {"name": name, "description": description, **models[role]}
-        header = "".join(f"{key}: {json.dumps(fields[key], ensure_ascii=False)}\n"
-                         for key in ("name", "description", "model", "effort"))
         prompt = read_section(f"reviewers/{name}.md")
-        body = f"---\n{header}disallowedTools: Agent, Edit, Write, NotebookEdit\n---\n\n{prompt}\n"
-        reviewers[Path(f"agents/{name}.md")] = body.encode("utf-8")
+        path, body = render_agent(runtime, name, description, models[role], prompt, reviewer=True)
+        reviewers[path] = body
     return reviewers
 
 
@@ -261,6 +275,7 @@ def render_policy(runtime: str) -> bytes:
     native = {
         "codex": "Codex의 커스텀 에이전트를 이름으로 호출하고, 지원되는 경우 전체 이력 전달을 끈다.",
         "claude": "Claude Code의 Agent 도구로 커스텀 워커를 지정해 일반 서브에이전트로 호출한다.",
+        "gemini": "Antigravity의 invoke_subagent 도구로 이름을 지정해 커스텀 워커를 호출한다.",
     }
     return (f"<!-- agent-routing:begin -->\n{policy}\n\n{native[runtime]}\n"
             "<!-- agent-routing:end -->").encode("utf-8")
@@ -332,6 +347,8 @@ def validate_state(data: bytes, path: Path, instructions: tuple[Path, ...], work
     expected = {"policy", *(worker.as_posix() for worker in workers)}
     optional = {worker.as_posix() for worker in reviewer_paths(workers)}  # absent in records written before reviewers
     valid = version in (1, 2) and (version == 2) == ("hooks" in state)
+    if valid and hooks is not None and runtime not in HOOK_SETTINGS:
+        valid = False
     if valid and hooks is not None:
         events = hooks.get("events") if isinstance(hooks, dict) else None
         expected |= {script.as_posix() for script in scripts}
@@ -461,13 +478,13 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
                 force: bool = False, uninstall: bool = False, hooks: bool = True) -> Plan:
     models = load_models(runtime, root, defaults)
     workers = render_workers(runtime, models)
-    scripts = hook_scripts()
-    settings = Path(HOOK_SETTINGS[runtime])
+    settings = Path(HOOK_SETTINGS[runtime]) if runtime in HOOK_SETTINGS else None
+    scripts = hook_scripts() if settings is not None else {}
     policy = render_policy(runtime)
     instructions = ((Path("AGENTS.override.md"), Path("AGENTS.md")) if runtime == "codex"
-                    else (Path("CLAUDE.md"),))
+                    else (Path("GEMINI.md" if runtime == "gemini" else "CLAUDE.md"),))
     current = {path: read_file(root, path)
-               for path in (*instructions, *workers, *scripts, settings, STATE)}
+               for path in (*instructions, *workers, *scripts, *((settings,) if settings else ()), STATE)}
     active = next((path for path in instructions[:-1]
                    if current[path] and current[path].data.removeprefix(BOM_UTF8).strip()),
                   instructions[-1])
@@ -533,7 +550,7 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
     hook_events: tuple[str, ...] = ()
     hook_disabled = False
     state_hooks = None
-    if not remove or uninstall or recorded_hooks is not None:
+    if settings is not None and (not remove or uninstall or recorded_hooks is not None):
         wanted = None
         try:
             wanted = hook_config(runtime, root)
@@ -698,7 +715,10 @@ def launch_command(plan: Plan) -> str:
     quoted = ("'" + model.replace("'", "''") + "'") if os.name == "nt" else shlex.quote(model)
     if plan.runtime == "codex":
         return f"codex --model {quoted} -c model_reasoning_effort={effort}"
-    return f"claude --model {quoted} --effort {effort}"
+    if plan.runtime == "gemini" and re.fullmatch(r"[A-Za-z0-9_./-]+", model):
+        quoted = model
+    executable = "agy" if plan.runtime == "gemini" else "claude"
+    return f"{executable} --model {quoted} --effort {effort}"
 
 
 def report(plan: Plan, *, preview: bool, uninstall: bool = False) -> None:
@@ -739,10 +759,10 @@ def verify_update_permission(plans: list[Plan], update: bool) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    targets = ("codex", "claude") if args.target == "both" else (args.target,)
+    targets = {"both": ("codex", "claude"), "all": ("codex", "claude", "gemini")}.get(args.target, (args.target,))
     roots = {runtime: profile_root(runtime) for runtime in targets}
     if len({root.resolve() for root in roots.values()}) != len(roots):
-        raise RoutingError("Codex와 Claude Code의 사용자 설정 폴더를 각각 지정하세요.")
+        raise RoutingError("각 대상의 사용자 설정 폴더를 서로 다르게 지정하세요.")
     defaults_path = SOURCE / "models.json"
     defaults = read_json(defaults_path.read_bytes(), defaults_path)
     options = {"force": args.force, "uninstall": args.uninstall, "hooks": not args.no_hooks}
@@ -770,8 +790,8 @@ def run(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Codex·Claude Code 사용자 전역 위임 정책 설치")
-    parser.add_argument("--target", choices=("codex", "claude", "both"), default="both", help="설치 대상")
+    parser = argparse.ArgumentParser(description="Codex·Claude Code·Gemini 사용자 전역 위임 정책 설치")
+    parser.add_argument("--target", choices=("codex", "claude", "gemini", "both", "all"), default="both", help="설치 대상")
     parser.add_argument("--dry-run", action="store_true", help="설치 예정 작업 확인")
     parser.add_argument("--update", action="store_true", help="기존 관리 항목의 새 버전 적용")
     parser.add_argument("--check", action="store_true", help="설치 파일과 현재 설정의 일치 여부 확인")

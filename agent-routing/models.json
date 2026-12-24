@@ -1,14 +1,68 @@
 {
   "codex": {
-    "main": { "model": "gpt-6.2-sol", "effort": "high" },
-    "standard": { "model": "gpt-6.1-terra", "effort": "medium" },
-    "light": { "model": "gpt-6-luna", "effort": "high" }
+    "main": {
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    "standard": {
+      "model": "gpt-6.1-terra",
+      "effort": "medium"
+    },
+    "light": {
+      "model": "gpt-6-luna",
+      "effort": "high"
+    },
+    "reviewer": {
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    "direction": {
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    }
   },
   "claude": {
-    "main": { "model": "opus", "effort": "xhigh" },
-    "standard": { "model": "sonnet", "effort": "medium" },
-    "light": { "model": "haiku", "effort": "high" },
-    "reviewer": { "model": "opus", "effort": "xhigh" },
-    "direction": { "model": "opus", "effort": "xhigh" }
+    "main": {
+      "model": "opus",
+      "effort": "xhigh"
+    },
+    "standard": {
+      "model": "sonnet",
+      "effort": "medium"
+    },
+    "light": {
+      "model": "haiku",
+      "effort": "high"
+    },
+    "reviewer": {
+      "model": "opus",
+      "effort": "xhigh"
+    },
+    "direction": {
+      "model": "opus",
+      "effort": "xhigh"
+    }
+  },
+  "gemini": {
+    "main": {
+      "model": "gemini-helium",
+      "effort": "high"
+    },
+    "standard": {
+      "model": "inherit",
+      "effort": "inherit"
+    },
+    "light": {
+      "model": "inherit",
+      "effort": "inherit"
+    },
+    "reviewer": {
+      "model": "pro",
+      "effort": "inherit"
+    },
+    "direction": {
+      "model": "pro",
+      "effort": "inherit"
+    }
   }
 }

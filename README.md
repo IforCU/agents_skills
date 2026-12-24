@@ -151,7 +151,7 @@
 │   ├── optimization.md                # 최적화 검토 수준(R0~R2) 공통 지침
 │   ├── policy.md                      # 메인 작업 배정 지침
 │   ├── worker.md                      # 워커 지침
-│   ├── review.md                      # 독립 검토와 방향 점검 규칙 (Claude Code)
+│   ├── review.md                      # 독립 검토와 방향 점검 공통 규칙
 │   ├── reviewers/                     # 검토자 지시문
 │   ├── models.json                    # 기본 모델과 추론 강도
 │   └── experimental/                  # 실험 기능: 카탈로그, 실행 기록 하네스, Hook, 평가기
@@ -187,10 +187,12 @@ Codex에서는 `/skills`로 등록 여부를 확인할 수 있습니다. [Skill 
 | --- | --- | --- |
 | Codex | `.agents/skills` (기본값) | `~/.agents/skills` |
 | Claude Code | `.claude/skills` | `~/.claude/skills` |
+| Google Antigravity | `.agents/skills` | `~/.gemini/config/skills` |
+| GitHub Copilot (VS Code·CLI) | `.github/skills` | `~/.copilot/skills` |
 
-VS Code에는 프로젝트의 `.github/skills`를 지정할 수 있습니다. [Codex 스킬 경로](https://learn.chatgpt.com/docs/build-skills) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills) · [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
+[Codex 스킬 경로](https://learn.chatgpt.com/docs/build-skills) · [Claude Code 스킬 경로](https://code.claude.com/docs/en/skills) · [Antigravity 스킬 경로](https://antigravity.google/docs/skills/) · [GitHub Copilot 스킬 경로](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) · [VS Code 스킬 경로](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
 
-아래 예시는 Claude Code의 모든 프로젝트에 복사합니다. `$target`만 위 표의 다른 위치로 바꾸면 됩니다.
+아래 예시는 Claude Code의 사용자 폴더에 복사합니다. 다른 도구에 복사하려면 PowerShell의 `$target` 또는 Bash의 `target`을 표에 나온 경로로 지정합니다.
 
 Windows PowerShell
 
@@ -220,7 +222,16 @@ bash "$installer" --destination "$target" --update            # 저장소 버전
 
 ### 하위 에이전트 전역 설정
 
-Codex와 Claude Code의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)과 [최적화 검토 기준](agent-routing/optimization.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 이 저장소 폴더에서 실행하며 Python 3.11 이상이 필요합니다. macOS·Linux에서 `python` 명령이 없으면 `python3`를 사용합니다.
+Codex, Claude Code, Google Antigravity의 메인과 워커에 [공통 행동 원칙](agent-routing/behavior.md)과 [최적화 검토 기준](agent-routing/optimization.md)을 적용하고 작업 분류와 위임 방식을 설정합니다. 이 저장소 폴더에서 실행하며 Python 3.11 이상이 필요합니다. Windows에서는 `py -3.11`, macOS·Linux에서 `python` 명령이 없으면 `python3`를 사용할 수 있습니다.
+
+| 역할 | Codex | Claude Code | Gemini (Antigravity) |
+| --- | --- | --- | --- |
+| 메인 | GPT-6.2 Sol · `high` | Opus · `xhigh` | Gemini Helium · `high` |
+| 표준 워커 | GPT-6.1 Terra · `medium` | Sonnet · `medium` | `inherit` |
+| 경량 워커 | GPT-6 Luna · `high` | Haiku · `high` | `inherit` |
+| 독립 검토·방향 점검 | GPT-6.3 Astra · `high` | Opus · `xhigh` | `pro` 등급 |
+
+Gemini의 `inherit`는 메인 세션에서 선택한 모델을 워커가 상속한다는 뜻입니다. 기본 세션에서는 Gemini Helium을 상속합니다. `pro`는 Antigravity가 실행 시 모델을 선택하는 검토자 등급입니다. [Antigravity 하위 에이전트 모델 설정](https://antigravity.google/docs/subagents/?app=cli)
 
 ```shell
 # 설치
@@ -228,9 +239,14 @@ python install-agent-routing.py --dry-run             # 변경 예정 파일 확
 python install-agent-routing.py
 python install-agent-routing.py --check               # 설치 상태 확인
 
-# 저장소를 갱신한 뒤
-python install-agent-routing.py --update --dry-run
-python install-agent-routing.py --update
+# Gemini 또는 세 도구 모두 설치
+python install-agent-routing.py --target gemini
+python install-agent-routing.py --target all
+
+# 세 도구의 검토자 설정을 갱신한 뒤 확인
+python install-agent-routing.py --target all --update --dry-run
+python install-agent-routing.py --target all --update
+python install-agent-routing.py --target all --check
 
 # compact-keep Hook 없이 설치하거나, 설치된 Hook을 제거
 python install-agent-routing.py --no-hooks
@@ -243,7 +259,11 @@ python install-agent-routing.py --uninstall
 
 손으로 고친 관리 구간이나 워커가 있으면 설치기는 해당 경로를 표시하고 중단합니다. 백업한 뒤 저장소 버전으로 바꾸거나 지우려면 `--update --force` 또는 `--uninstall --force`를 사용합니다. 제거해도 `models.local.json`과 백업은 남습니다. 메인 모델과 추론 강도는 설치기가 출력하는 명령으로 새 세션에 적용합니다. [설치·모델 변경·검증 가이드](docs/ko/agent-routing.md)
 
-설치기는 정책과 워커에 더해 대화 압축 때 작업 상태 파일을 다시 읽게 하는 compact-keep Hook도 두 도구에 기본으로 설치합니다. Hook 스크립트는 저장소 경로가 아니라 각 설정 폴더의 `agent-routing/hooks/`에 복사해 실행하고, 명령은 Claude Code `settings.json`과 Codex `hooks.json`의 `hooks` 항목에 추가합니다. 기존 설정과 다른 Hook은 그대로 둡니다. 제외하려면 `--no-hooks`를 붙이고, 설치된 Hook은 `--update --no-hooks`로 제거합니다. Claude Code에는 컨텍스트가 커지면 압축 전에 상태 파일 갱신을 안내하는 시험 기능 compact-checkpoint도 함께 설치합니다. Codex는 새 세션에서 `/hooks`로 이 Hook을 신뢰해야 실행하며 정의가 바뀌면 다시 신뢰해야 합니다. Windows에서는 Python 실행 파일 경로에 공백이나 특수문자가 없어야 하고, 그렇지 않으면 설치기가 아무것도 쓰지 않고 중단합니다. `--uninstall`은 Hook 스크립트와 설정 항목도 함께 지우며 사용자의 다른 설정은 남깁니다. 이 Hook의 효과는 측정되지 않았습니다. 동작 범위는 [압축 보존 Hook](docs/ko/skill-router.md#압축-보존-hook)에 있습니다.
+`--target`을 생략하면 Codex와 Claude Code에 적용합니다. `--target gemini`는 Antigravity CLI(`agy`)용 지침과 워커를 설치하며, 출력된 세션 명령은 Gemini Helium을 사용합니다. [Antigravity CLI 설치 안내](https://antigravity.google/docs/getting-started/?tab=cli)
+
+세 도구에서 `independent-reviewer`는 영향이 큰 변경의 계획과 결과를 검토하고, `direction-checker`는 장기 작업이 승인된 목표를 향하는지 점검합니다. [호출 조건과 검증 범위](docs/ko/agent-routing.md#독립-검토와-방향-점검)
+
+Codex와 Claude Code에는 정책과 워커에 더해 대화 압축 때 작업 상태 파일을 다시 읽게 하는 compact-keep Hook도 기본으로 설치합니다. Hook 스크립트는 저장소 경로가 아니라 각 설정 폴더의 `agent-routing/hooks/`에 복사해 실행하고, 명령은 Claude Code `settings.json`과 Codex `hooks.json`의 `hooks` 항목에 추가합니다. 기존 설정과 다른 Hook은 그대로 둡니다. 제외하려면 `--no-hooks`를 붙이고, 설치된 Hook은 `--update --no-hooks`로 제거합니다. Claude Code에는 컨텍스트가 커지면 압축 전에 상태 파일 갱신을 안내하는 시험 기능 compact-checkpoint도 함께 설치합니다. Codex는 새 세션에서 `/hooks`로 이 Hook을 신뢰해야 실행하며 정의가 바뀌면 다시 신뢰해야 합니다. Windows에서는 Python 실행 파일 경로에 공백이나 특수문자가 없어야 하고, 그렇지 않으면 설치기가 아무것도 쓰지 않고 중단합니다. `--uninstall`은 Hook 스크립트와 설정 항목도 함께 지우며 사용자의 다른 설정은 남깁니다. 이 Hook의 효과는 측정되지 않았습니다. 동작 범위는 [압축 보존 Hook](docs/ko/skill-router.md#압축-보존-hook)에 있습니다.
 
 ## 스킬 추가 및 관리
 

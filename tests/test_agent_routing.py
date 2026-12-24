@@ -26,7 +26,9 @@ class AgentRoutingTest(unittest.TestCase):
         self.workspace = Path(directory.name)
         self.codex = Path(directory.name) / "Codex 사용자"
         self.claude = Path(directory.name) / "Claude 사용자"
-        self.env = {**os.environ, "CODEX_HOME": str(self.codex), "CLAUDE_CONFIG_DIR": str(self.claude)}
+        self.gemini = Path(directory.name) / "Gemini 사용자"
+        self.env = {**os.environ, "CODEX_HOME": str(self.codex), "CLAUDE_CONFIG_DIR": str(self.claude),
+                    "AGENT_ROUTING_GEMINI_DIR": str(self.gemini)}
 
     def command(self, *args, expected=0):
         result = subprocess.run(
@@ -78,6 +80,70 @@ class AgentRoutingTest(unittest.TestCase):
         self.command("--check")
         self.command()
         self.assertEqual(before, {path: path.stat().st_mtime_ns for path in self.codex.rglob("*") if path.is_file()})
+
+    def test_gemini_target_preview_install_update_and_uninstall(self):
+        source = self.copy_source("gemini-source")
+        self.command("--target", "gemini", "--dry-run")
+        self.assertFalse(self.gemini.exists())
+        self.assertFalse(self.codex.exists())
+        self.assertFalse(self.claude.exists())
+
+        output = self.command("--target", "gemini", "--no-hooks")
+        self.assertIn("agy --model", output)
+        self.assertIn("gemini-helium", output)
+        self.assertIn("--effort high", output)
+        self.assertTrue((self.gemini / "GEMINI.md").is_file())
+        standard = (self.gemini / "agents/standard-worker.md").read_text(encoding="utf-8")
+        light = (self.gemini / "agents/light-worker.md").read_text(encoding="utf-8")
+        for worker in (standard, light):
+            self.assertIn('model: "inherit"', worker)
+            self.assertIn("mainAgent: false", worker)
+            self.assertIn("subagent: true", worker)
+            self.assertNotRegex(worker, r"(?m)^\s*effort:")
+        guidance = self.gemini / "GEMINI.md"
+        installed_guidance = guidance.read_text(encoding="utf-8")
+        self.assertIn("<!-- agent-routing:begin -->", installed_guidance)
+        self.assertIn("invoke_subagent", installed_guidance)
+        self.assertFalse((self.gemini / "settings.json").exists())
+        self.assertFalse((self.gemini / "hooks.json").exists())
+        self.command("--target", "gemini", "--check", "--no-hooks")
+        before = {path: path.stat().st_mtime_ns for path in self.gemini.rglob("*") if path.is_file()}
+        self.command("--target", "gemini", "--no-hooks")
+        self.assertEqual(before, {path: path.stat().st_mtime_ns for path in self.gemini.rglob("*") if path.is_file()})
+
+        with guidance.open("a", encoding="utf-8") as stream:
+            stream.write("\nPersonal Gemini guidance.\n")
+        worker_template = source / "worker.md"
+        worker_template.write_text(worker_template.read_text(encoding="utf-8") + "\nGemini update marker.\n",
+                                   encoding="utf-8")
+        self.write_overrides(self.gemini, {"main": {"model": "gemini-4-neon", "effort": "medium"}})
+        self.command("--target", "gemini", "--check", "--no-hooks", expected=1)
+        updated = self.command("--target", "gemini", "--update", "--no-hooks")
+        self.assertIn("agy --model", updated)
+        self.assertIn("gemini-4-neon", updated)
+        self.assertIn("--effort medium", updated)
+        self.assertIn("Gemini update marker.", (self.gemini / "agents/standard-worker.md").read_text(encoding="utf-8"))
+        self.assertIn("Personal Gemini guidance.", guidance.read_text(encoding="utf-8"))
+        self.command("--target", "gemini", "--check", "--no-hooks")
+
+        self.command("--target", "gemini", "--uninstall")
+        self.assertIn("Personal Gemini guidance.", guidance.read_text(encoding="utf-8"))
+        self.assertTrue((self.gemini / "agent-routing/models.local.json").is_file())
+        self.assertFalse((self.gemini / "agents/standard-worker.md").exists())
+        self.assertFalse((self.gemini / "agents/light-worker.md").exists())
+        self.assertFalse((self.gemini / "agent-routing/installed.json").exists())
+
+    def test_all_target_includes_gemini_while_default_remains_two_tools(self):
+        default_output = self.command("--dry-run")
+        self.assertIn("[codex]", default_output)
+        self.assertIn("[claude]", default_output)
+        self.assertNotIn("[gemini]", default_output)
+        self.assertFalse(self.gemini.exists())
+        output = self.command("--target", "all", "--dry-run", "--no-hooks")
+        self.assertIn("[codex]", output)
+        self.assertIn("[claude]", output)
+        self.assertIn("[gemini]", output)
+        self.assertFalse(self.gemini.exists())
 
     def test_common_behavior_install_and_managed_update(self):
         behavior_file = self.copy_source("source") / "behavior.md"
@@ -396,47 +462,67 @@ class AgentRoutingTest(unittest.TestCase):
 
     REVIEWERS = {"reviewer": "independent-reviewer", "direction": "direction-checker"}
 
-    def reviewer_files(self):
-        return {role: self.claude / f"agents/{name}.md" for role, name in self.REVIEWERS.items()}
+    def reviewer_files(self, runtime="claude"):
+        root = {"codex": self.codex, "claude": self.claude, "gemini": self.gemini}[runtime]
+        suffix = ".toml" if runtime == "codex" else ".md"
+        return {role: root / f"agents/{name}{suffix}" for role, name in self.REVIEWERS.items()}
 
-    def forget_reviewers(self):
-        """Turn the install into one made before reviewers existed."""
-        path = self.claude / "agent-routing/installed.json"
+    def forget_reviewers(self, runtime="claude"):
+        """Turn an install into one made before reviewers existed."""
+        root = {"codex": self.codex, "claude": self.claude, "gemini": self.gemini}[runtime]
+        path = root / "agent-routing/installed.json"
         state = json.loads(path.read_text(encoding="utf-8"))
-        for file in self.reviewer_files().values():
+        for file in self.reviewer_files(runtime).values():
             file.unlink()
             del state["hashes"][f"agents/{file.name}"]
         path.write_bytes((json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
-    def test_reviewers_are_installed_for_claude_only(self):
-        self.command()
-        policy = (self.claude / "CLAUDE.md").read_text(encoding="utf-8")
-        codex = (self.codex / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("## 독립 검토와 방향 점검", policy)
-        self.assertIn("검토 통과는 안전을 보장하지 않는다", policy)
-        self.assertNotIn("독립 검토와 방향 점검", codex)
-        self.assertNotIn("{{", policy + codex)
-        self.assertEqual({p.name for p in (self.codex / "agents").iterdir()},
-                         {"standard_worker.toml", "light_worker.toml"})
-        for role, path in self.reviewer_files().items():
-            with self.subTest(role=role):
-                text = path.read_text(encoding="utf-8")
-                source = INSTALLER.parent / "agent-routing/reviewers" / path.name
-                config = DEFAULTS["claude"][role]
-                self.assertIn(f"`{path.stem}`", policy)
-                self.assertTrue(text.startswith(f'---\nname: "{path.stem}"\ndescription: '))
-                self.assertIn(f'model: "{config["model"]}"\neffort: "{config["effort"]}"\n'
-                              "disallowedTools: Agent, Edit, Write, NotebookEdit\n---\n", text)
-                self.assertTrue(text.endswith("---\n\n" + source.read_text(encoding="utf-8").strip() + "\n"))
+    def test_reviewers_and_shared_policy_are_installed_for_all_runtimes(self):
+        self.command("--target", "all", "--no-hooks")
+        policies = {
+            "codex": (self.codex / "AGENTS.md").read_text(encoding="utf-8"),
+            "claude": (self.claude / "CLAUDE.md").read_text(encoding="utf-8"),
+            "gemini": (self.gemini / "GEMINI.md").read_text(encoding="utf-8"),
+        }
+        for policy in policies.values():
+            self.assertIn("independent-reviewer", policy)
+            self.assertIn("direction-checker", policy)
+            self.assertNotIn("{{", policy)
 
-    def test_reviewer_model_override_is_claude_only(self):
+        for runtime in ("codex", "claude", "gemini"):
+            for role, path in self.reviewer_files(runtime).items():
+                with self.subTest(runtime=runtime, role=role):
+                    text = path.read_text(encoding="utf-8")
+                    source = INSTALLER.parent / "agent-routing/reviewers" / f"{path.stem}.md"
+                    config = DEFAULTS[runtime][role]
+                    if runtime == "codex":
+                        parsed = tomllib.loads(text)
+                        self.assertEqual(parsed["name"], path.stem)
+                        self.assertEqual(parsed["model"], config["model"])
+                        self.assertEqual(parsed["model_reasoning_effort"], config["effort"])
+                        self.assertIn(source.read_text(encoding="utf-8").strip(),
+                                      parsed["developer_instructions"])
+                    else:
+                        self.assertTrue(text.startswith(f'---\nname: "{path.stem}"\ndescription: '))
+                        if runtime == "claude":
+                            self.assertIn(f'model: "{config["model"]}"\neffort: "{config["effort"]}"\n'
+                                          "disallowedTools: Agent, Edit, Write, NotebookEdit\n---\n", text)
+                        else:
+                            self.assertIn('model: "pro"', text)
+                            self.assertIn("mainAgent: false", text)
+                            self.assertIn("subagent: true", text)
+                            self.assertNotRegex(text, r"(?m)^\s*effort:")
+                        self.assertTrue(text.endswith("---\n\n" +
+                                                       source.read_text(encoding="utf-8").strip() + "\n"))
+
+    def test_reviewer_model_override_is_runtime_scoped(self):
         self.write_overrides(self.claude, {"reviewer": {"model": "fable"}})
         self.command()
-        files = self.reviewer_files()
+        files = self.reviewer_files("claude")
         self.assertIn('model: "fable"', files["reviewer"].read_text(encoding="utf-8"))
         self.assertNotIn('model: "fable"', files["direction"].read_text(encoding="utf-8"))
         self.write_overrides(self.codex, {"reviewer": {"model": "x"}})
-        self.assertIn("역할은 main, standard, light 중에서", self.command("--check", expected=1))
+        self.command("--check", expected=1)
 
     def test_install_without_reviewers_is_updated(self):
         self.command()
@@ -447,6 +533,34 @@ class AgentRoutingTest(unittest.TestCase):
         self.command("--update")
         self.command("--check")
         self.assertTrue(all(path.exists() for path in self.reviewer_files().values()))
+
+    def test_older_codex_and_gemini_installs_gain_reviewers_on_update(self):
+        for runtime in ("codex", "gemini"):
+            with self.subTest(runtime=runtime):
+                args = ("--target", runtime, "--no-hooks") if runtime == "gemini" else ("--target", runtime)
+                self.command(*args)
+                files = self.reviewer_files(runtime)
+                self.forget_reviewers(runtime)
+                before = self.snapshot()
+                self.command(*args, "--check", expected=1)
+                self.assertEqual(before, self.snapshot())
+                self.command(*args, "--update")
+                self.command(*args, "--check")
+                self.assertTrue(all(path.is_file() for path in files.values()))
+
+    def test_unmanaged_codex_and_gemini_reviewer_conflicts_survive_force(self):
+        for runtime in ("codex", "gemini"):
+            with self.subTest(runtime=runtime):
+                root = {"codex": self.codex, "gemini": self.gemini}[runtime]
+                path = self.reviewer_files(runtime)["reviewer"]
+                path.parent.mkdir(parents=True)
+                original = b"my own reviewer\n"
+                path.write_bytes(original)
+                args = ("--target", runtime, "--no-hooks") if runtime == "gemini" else ("--target", runtime)
+                output = self.command(*args, "--update", "--force", expected=1)
+                self.assertIn(path.name, output)
+                self.assertEqual(path.read_bytes(), original)
+                self.assertFalse((root / "agent-routing/installed.json").exists())
 
     def test_same_named_user_agent_is_preserved(self):
         self.command()
@@ -519,7 +633,7 @@ class AgentRoutingTest(unittest.TestCase):
         return project
 
     def snapshot(self):
-        return {p: p.read_bytes() for root in (self.codex, self.claude)
+        return {p: p.read_bytes() for root in (self.codex, self.claude, self.gemini)
                 if root.exists() for p in root.rglob("*") if p.is_file()}
 
     def conflict_group(self):
