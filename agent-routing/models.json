@@ -57,11 +57,11 @@
       "effort": "inherit"
     },
     "reviewer": {
-      "model": "pro",
+      "model": "inherit",
       "effort": "inherit"
     },
     "direction": {
-      "model": "pro",
+      "model": "inherit",
       "effort": "inherit"
     }
   }

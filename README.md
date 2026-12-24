@@ -229,7 +229,7 @@ Codex, Claude Code, Google Antigravity의 메인과 워커에 [공통 행동 원
 | 메인 | GPT-6.2 Sol · `high` | Opus · `xhigh` | Gemini Helium · `high` |
 | 표준 워커 | GPT-6.1 Terra · `medium` | Sonnet · `medium` | `inherit` |
 | 경량 워커 | GPT-6 Luna · `high` | Haiku · `high` | `inherit` |
-| 독립 검토·방향 점검 | GPT-6.3 Astra · `high` | Opus · `xhigh` | `pro` 등급 |
+| 독립 검토·방향 점검 | GPT-6.2 Sol · `high` | Opus · `xhigh` | `inherit` 등급 |
 
 Gemini의 `inherit`는 메인 세션에서 선택한 모델을 워커가 상속한다는 뜻입니다. 기본 세션에서는 Gemini Helium을 상속합니다. `pro`는 Antigravity가 실행 시 모델을 선택하는 검토자 등급입니다. [Antigravity 하위 에이전트 모델 설정](https://antigravity.google/docs/subagents/?app=cli)
 
