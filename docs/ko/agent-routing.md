@@ -7,8 +7,8 @@
 | 메인 | GPT-6.2 Sol · `high` | Opus · `xhigh` | Gemini Helium · `high` |
 | 표준 | `standard_worker` · GPT-6.1 Terra · `medium` | `standard-worker` · Sonnet · `medium` | `standard-worker` · `inherit` |
 | 경량 | `light_worker` · GPT-6 Luna · `high` | `light-worker` · Haiku · `high` | `light-worker` · `inherit` |
-| 독립 검토 | `independent-reviewer` · GPT-6.3 Astra · `high` | `independent-reviewer` · Opus · `xhigh` | `independent-reviewer` · `pro` |
-| 방향 점검 | `direction-checker` · GPT-6.3 Astra · `high` | `direction-checker` · Opus · `xhigh` | `direction-checker` · `pro` |
+| 독립 검토 | `independent-reviewer` · GPT-6.2 Sol · `high` | `independent-reviewer` · Opus · `xhigh` | `independent-reviewer` · `inherit` |
+| 방향 점검 | `direction-checker` · GPT-6.2 Sol · `high` | `direction-checker` · Opus · `xhigh` | `direction-checker` · `inherit` |
 
 ## 공통 행동 원칙
 
@@ -77,7 +77,7 @@ python install-agent-routing.py --target gemini --check
 agy --model gemini-helium --effort high
 ```
 
-메인 모델의 기본값 `gemini-helium`은 Google이 2026년 12월 18일 Antigravity에 공개한 모델입니다. 표준·경량 워커의 `model: inherit`는 메인 세션의 모델을 상속하므로 기본 명령으로 시작하면 Gemini Helium을 사용합니다. 검토자 두 역할은 `model: pro`를 사용하며, 해당 등급의 세부 모델은 Antigravity가 실행 시 선택합니다. Antigravity의 `/agents`에서 에이전트를 확인할 수 있습니다. [Gemini Helium 출시 안내](https://antigravity.google/blog/gemini-helium-in-google-antigravity/) · [Antigravity 커스텀 워커 규격](https://antigravity.google/docs/subagents/?app=cli)
+메인 모델의 기본값 `gemini-helium`은 Google이 2026년 12월 18일 Antigravity에 공개한 모델입니다. 워커와 검토자의 `model: inherit`는 메인 세션의 모델을 상속하므로 기본 명령으로 시작하면 Gemini Helium을 사용합니다. Antigravity의 `/agents`에서 에이전트를 확인할 수 있습니다. [Gemini Helium 출시 안내](https://antigravity.google/blog/gemini-helium-in-google-antigravity/) · [Antigravity 커스텀 워커 규격](https://antigravity.google/docs/subagents/?app=cli)
 
 ### compact-keep Hook
 
@@ -115,7 +115,7 @@ Claude Code에서 메인을 Fable과 `max`로 지정하는 예입니다.
 
 메인만 변경했다면 `--check`가 출력하는 새 명령으로 시작합니다. 워커를 변경했다면 `--update`로 에이전트 파일을 갱신하고 새 세션을 시작합니다. 운영 기준에 사용할 특정 모델 버전이 있으면 별칭 대신 해당 공급자의 모델 ID를 지정합니다.
 
-Gemini 메인의 모델 ID는 `agy models`에서 확인할 수 있고, 추론 강도는 `low`, `medium`, `high`, `xhigh` 중 선택합니다. Gemini 하위 에이전트의 `model`은 `inherit`, `flash`, `pro` 중 선택합니다. `effort: inherit`는 설치기가 별도 강도 설정을 생성하지 않고 Antigravity의 실행 설정에 맡긴다는 뜻입니다. [Antigravity 추론 강도](https://antigravity.google/docs/cli/commands/effort/) · [Antigravity 커스텀 워커 규격](https://antigravity.google/docs/subagents/?app=cli)
+Gemini 메인의 모델 ID는 `agy models`에서 확인할 수 있고, 추론 강도는 `low`, `medium`, `high`, `xhigh` 중 선택합니다. Gemini 하위 에이전트의 `model`은 `inherit`, `flash`, `pro` 중 선택합니다. `flash`와 `pro`는 등급이며 세부 모델은 Antigravity가 실행 시 선택합니다. `effort: inherit`는 설치기가 별도 강도 설정을 생성하지 않고 Antigravity의 실행 설정에 맡긴다는 뜻입니다. [Antigravity 추론 강도](https://antigravity.google/docs/cli/commands/effort/) · [Antigravity 커스텀 워커 규격](https://antigravity.google/docs/subagents/?app=cli)
 
 한 세션에서만 모델과 강도를 선택할 수도 있습니다.
 

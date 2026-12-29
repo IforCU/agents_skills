@@ -508,7 +508,7 @@ class AgentRoutingTest(unittest.TestCase):
                             self.assertIn(f'model: "{config["model"]}"\neffort: "{config["effort"]}"\n'
                                           "disallowedTools: Agent, Edit, Write, NotebookEdit\n---\n", text)
                         else:
-                            self.assertIn('model: "pro"', text)
+                            self.assertIn(f'model: "{config["model"]}"\n', text)
                             self.assertIn("mainAgent: false", text)
                             self.assertIn("subagent: true", text)
                             self.assertNotRegex(text, r"(?m)^\s*effort:")
