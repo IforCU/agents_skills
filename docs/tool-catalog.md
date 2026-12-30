@@ -33,6 +33,12 @@
 | --- | --- | --- |
 | [security-audit](../skills/security-audit/SKILL.md) | 기능 구현을 마친 프로젝트 전체의 배포 전 보안 감사: 공격 표면 분석, 도구 선택·실행 기록, 탐지 결과 검증, 위험도 보고 | 사용자가 `/security-audit`(Claude Code) 또는 `$security-audit`(Codex)로 직접 호출할 때만. 필수 외부 도구는 없고 Python 3.11 이상 표준 라이브러리 스크립트를 쓴다. 감사 도구는 [도구 카탈로그](../skills/security-audit/references/tool-catalog.md)에서 고르며 설치·DB 다운로드·외부 송신은 감사 계획 승인 후에만(2026-12-17 확인). [평가 사례](../skills/security-audit/references/evaluation.md) |
 
+## 웹 검색 스킬
+
+| 스킬 | 역할 | 활용 조건 |
+| --- | --- | --- |
+| [web-search](ko/skills/web-search.md) | 공개 웹과 커뮤니티 검색, 페이지 읽기, 출처와 날짜 확인 | 최신 정보나 출처가 필요할 때. Python 3.11 이상 표준 라이브러리만 쓴다. Exa·You.com·Jina·grep.app·Context7에는 승인 후에만 검색어나 주소를 보낸다. 자바스크립트가 필요한 페이지는 설치된 Chrome·Edge로 읽는다(2026-12-30 확인). [정보원 목록](../skills/web-search/references/sources.md) |
+
 ## 웹 탐색 및 브라우저
 
 | 스킬 | 활용 조건 | 인터페이스 | 로컬 실행에 필요한 항목 | 도구 라이선스 | 공식 자료 |
@@ -116,6 +122,7 @@
 
 ## 선택 예시
 
+- 최신 정보와 출처 확인은 web-search, 정해진 페이지에서 항목을 대량으로 모으는 작업은 Scrapy를 선택합니다.
 - 웹 화면 동작은 Playwright, 기존 WebDriver 프로젝트는 Selenium, 정적 HTML 반복 수집은 Scrapy를 선택합니다.
 - 텍스트 위치는 ripgrep, 원시 구문 트리는 Tree-sitter, 구조 기반 검색과 변경 미리보기는 ast-grep을 선택합니다.
 - PDF 구조 추출은 Docling, 포맷 변환은 Pandoc, Office 서식 렌더링은 LibreOffice, 이미지 OCR은 Tesseract를 선택합니다.
