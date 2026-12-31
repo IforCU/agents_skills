@@ -12,12 +12,13 @@ catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog)
 
 DESCRIPTION_MAX = 400
-DESCRIPTION_TOTAL_BASELINE = 9137
+DESCRIPTION_TOTAL_BASELINE = 9400
 TEMPLATE_TOTAL_BASELINE = 5569
 REVIEWER_PROMPT_MAX = 2200  # 호출할 때만 읽는 지시문이라 상시 템플릿 합계와 따로 제한한다
 BASELINE_REASON = ('2026-12-15 OPT-013 승인: description 개별 400자 이하, 합계·템플릿은 기준값 +10% 이내; '
                    '2026-12-17 application-optimization 상위 지침 절 추가 승인(템플릿 기준값 4209→4744); '
-                   '2026-12-21 독립 검토와 방향 점검 절 추가 승인(템플릿 기준값 4744→5569)')
+                   '2026-12-21 독립 검토와 방향 점검 절 추가 승인(템플릿 기준값 4744→5569); '
+                   '2026-12-31 art-assets 추가 승인(설명 합계 기준값 9137→9400)')
 
 
 def budget_violations(result):
@@ -117,8 +118,8 @@ class BudgetTests(unittest.TestCase):
             self.assertEqual(['skill-b: description 401자 > 400자. 설명을 줄이세요'], budget_violations(result))
             self.assertEqual({'total': 7, 'files': {'abcd.md': 4, '가나다.md': 3}}, result['templates'])
 
-            result['description_chars']['total'] = 9137 * 11 // 10 + 1
-            self.assertTrue(any(v.startswith('description 합계 10051자 > 상한 10050자') for v in budget_violations(result)))
+            result['description_chars']['total'] = 9400 * 11 // 10 + 1
+            self.assertTrue(any(v.startswith('description 합계 10341자 > 상한 10340자') for v in budget_violations(result)))
             result['templates']['total'] = 5569 * 11 // 10 + 1
             self.assertTrue(any(v.startswith('템플릿 합계 6126자 > 상한 6125자') for v in budget_violations(result)))
 

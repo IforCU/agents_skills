@@ -39,6 +39,12 @@
 | --- | --- | --- |
 | [web-search](ko/skills/web-search.md) | 공개 웹과 커뮤니티 검색, 페이지 읽기, 출처와 날짜 확인 | 최신 정보나 출처가 필요할 때. Python 3.11 이상 표준 라이브러리만 쓴다. Exa·You.com·Jina·grep.app·Context7에는 승인 후에만 검색어나 주소를 보낸다. 자바스크립트가 필요한 페이지는 설치된 Chrome·Edge로 읽는다(2026-12-30 확인). [정보원 목록](../skills/web-search/references/sources.md) |
 
+## 2D 아트 에셋 스킬
+
+| 스킬 | 역할 | 활용 조건 |
+| --- | --- | --- |
+| [art-assets](ko/skills/art-assets.md) | 이미지 AI가 그린 그림을 투명 배경, 동작 시트, 픽셀 그림, 타일셋, 맵 데이터로 가공하고 검사 | 2D 게임이나 앱에 쓸 그림을 만들 때. Python 3.11 이상과 [numpy](https://github.com/numpy/numpy)(BSD-3-Clause), [Pillow](https://github.com/python-pillow/Pillow)(MIT-CMU), [scipy](https://github.com/scipy/scipy)(BSD-3-Clause)를 쓴다. 그림 생성은 ChatGPT로 로그인된 Codex CLI나 사용자의 구독 AI로 하며 승인 후에만 요청문과 참조 그림을 보낸다. 생성한 그림의 이용 조건은 해당 서비스의 약관을 확인한다. 원리는 [agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge)(MIT)를 참고했고 코드는 새로 작성했다(2026-12-31 확인) |
+
 ## 웹 탐색 및 브라우저
 
 | 스킬 | 활용 조건 | 인터페이스 | 로컬 실행에 필요한 항목 | 도구 라이선스 | 공식 자료 |
@@ -123,6 +129,7 @@
 ## 선택 예시
 
 - 최신 정보와 출처 확인은 web-search, 정해진 페이지에서 항목을 대량으로 모으는 작업은 Scrapy를 선택합니다.
+- 게임과 앱에 쓸 그림을 새로 그리거나 배경을 빼는 작업은 art-assets, 단순한 크기·형식 변환은 ImageMagick, 이미지 측정은 OpenCV를 선택합니다.
 - 웹 화면 동작은 Playwright, 기존 WebDriver 프로젝트는 Selenium, 정적 HTML 반복 수집은 Scrapy를 선택합니다.
 - 텍스트 위치는 ripgrep, 원시 구문 트리는 Tree-sitter, 구조 기반 검색과 변경 미리보기는 ast-grep을 선택합니다.
 - PDF 구조 추출은 Docling, 포맷 변환은 Pandoc, Office 서식 렌더링은 LibreOffice, 이미지 OCR은 Tesseract를 선택합니다.
