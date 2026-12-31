@@ -27,8 +27,8 @@ MARKERS = re.compile(rb"(?m)^<!-- agent-routing:(begin|end) -->(?=\r?$)")
 HOOK_DIR = Path("agent-routing/hooks")
 HOOK_FILES = ("harness.py", "hooks.py")
 HOOK_SETTINGS = {"claude": "settings.json", "codex": "hooks.json"}
-HOOK_EVENTS = {"claude": ("PreCompact", "PostToolBatch", "SessionStart"), "codex": ("SessionStart",)}
-HOOK_NAMES = {"claude": "compact-keep, compact-checkpoint", "codex": "compact-keep"}
+HOOK_EVENTS = {"claude": ("PreCompact", "SessionStart"), "codex": ("SessionStart",)}
+HOOK_NAMES = {"claude": "compact-keep", "codex": "compact-keep"}
 HOOK_COMMAND = re.compile(r"""harness\.py["']?\s+hook\s+(claude|codex)\b""")
 ROLES = ("main", "standard", "light")
 WORKERS = {
@@ -604,8 +604,6 @@ def plan_target(runtime: str, root: Path, defaults: dict, *,
                     if recorded_hooks is None:
                         update_reasons.append(f"Hook({HOOK_NAMES[runtime]})을 새로 설치합니다.")
                     else:
-                        if "PostToolBatch" in added:
-                            update_reasons.append("Hook(compact-checkpoint, PostToolBatch)을 새로 더합니다.")
                         if dropped:
                             update_reasons.append(f"더는 쓰지 않는 Hook 시점을 지웁니다({', '.join(dropped)}).")
                         if recorded_hooks["command"] != command:
@@ -798,7 +796,7 @@ def main() -> int:
     parser.add_argument("--uninstall", action="store_true",
                         help="관리 구간, 워커, 설치 기록 제거 (models.local.json과 백업은 유지)")
     parser.add_argument("--no-hooks", action="store_true",
-                        help="compact-keep·compact-checkpoint Hook 설치 제외 (이미 설치돼 있으면 --update와 함께 쓸 때 제거)")
+                        help="compact-keep Hook 설치 제외 (이미 설치돼 있으면 --update와 함께 쓸 때 제거)")
     parser.add_argument("--force", action="store_true",
                         help="--update 또는 --uninstall과 함께 사용, 수동 변경된 관리 항목도 백업 후 교체·제거")
     args = parser.parse_args()
