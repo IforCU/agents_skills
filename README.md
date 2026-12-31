@@ -171,7 +171,7 @@
 
 ## 사용 방법
 
-스킬을 탐색 폴더에 등록한 뒤에는 스킬 이름을 고르지 않고 원하는 작업을 말하면 됩니다. 자동 선택을 지원하는 에이전트는 등록된 스킬의 `name`과 `description`을 보고, 요청에 맞는 스킬의 `SKILL.md`를 읽을 수 있습니다. 선택 여부는 요청과 에이전트의 판단에 달려 있습니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills) · [Agent Skills 자동 선택 방식](https://agentskills.io/client-implementation/adding-skills-support)
+스킬을 탐색 폴더에 등록한 뒤에는 스킬 이름을 고르지 않고 원하는 작업을 말하면 됩니다. 자동 선택을 지원하는 에이전트는 등록된 스킬의 `name`과 `description`을 보고, 요청에 맞는 스킬의 `SKILL.md`를 읽을 수 있습니다. 선택 여부는 요청과 에이전트의 판단에 달려 있습니다. Codex CLI는 0.176.0부터 이름만 보고 고르므로 [설명 표시 설정](#codex-스킬-설명-표시)을 권장합니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills) · [Agent Skills 자동 선택 방식](https://agentskills.io/client-implementation/adding-skills-support)
 
 | 에이전트에게 이렇게 요청하세요 | 관련 스킬 |
 | --- | --- |
@@ -228,6 +228,20 @@ bash "$installer" --destination "$target" --update            # 저장소 버전
 ```
 
 복사할 때 같은 내용의 스킬은 건너뜁니다. 같은 이름의 폴더 내용이 다르면 아무것도 복사하지 않고 충돌한 폴더를 모두 알립니다. 교체 옵션(`-Update`, `--update`)은 내용이 다른 스킬 폴더를 저장소 버전으로 통째로 바꾸므로 설치 폴더에서 직접 고친 내용도 사라집니다. 링크나 파일처럼 일반 폴더가 아닌 대상은 교체하지 않습니다. 일부 스킬만 복사하려면 `-Skill manim,marp` 또는 `--skill manim --skill marp`를 붙입니다. 스크립트는 스킬 폴더와 실행에 필요한 참조 문서만 복사하며, 한국어 안내 문서는 GitHub에서 읽을 수 있습니다. 사용할 도구와 브라우저·모델 등 실행 의존성은 각 스킬의 환경 확인 및 설치 승인 절차를 따릅니다.
+
+### Codex 스킬 설명 표시
+
+Codex CLI는 0.176.0부터 처음에 읽는 스킬 목록에 이름과 위치만 넣고 설명은 뺍니다. 그래서 `manim`이나 `marp`처럼 이름만으로 용도를 알기 어려운 스킬은 자동으로 선택되지 않을 수 있습니다. 설명도 읽게 하려면 아래 명령을 한 번 실행하고 Codex를 다시 시작합니다. 설치 스크립트는 이 설정을 바꾸지 않습니다.
+
+```bash
+codex features disable omit_skill_descriptions
+```
+
+이름 그대로 "설명을 빼는 기능"을 끄는 명령이며, `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 기록합니다. 되돌리려면 `disable` 대신 `enable`로 실행합니다. `codex features list`에서 값이 `false`인지 확인할 수 있습니다.
+
+설명을 넣으면 세션마다 읽는 목록이 길어집니다. 이 저장소의 스킬을 모두 설치한 Codex CLI 0.178.0에서는 약 2,400자에서 13,700자로 늘었고, 잘린 설명은 없었습니다. 목록이 한도(기본값은 모델 컨텍스트의 2%)를 넘으면 Codex가 설명부터 줄입니다. 직접 호출 전용인 `security-audit`은 설정과 관계없이 목록에 나오지 않습니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+
+Codex 0.178.0은 문서에 없는 `~/.codex/skills`의 스킬도 읽습니다. 이미 그곳에 설치했다면 갱신할 때도 대상 경로를 `~/.codex/skills`로 지정하고, `~/.agents/skills`에는 또 복사하지 마세요. 이름이 같은 스킬은 합쳐지지 않아 두 번 나올 수 있습니다.
 
 ### 하위 에이전트 전역 설정
 
