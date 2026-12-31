@@ -294,7 +294,7 @@ def carries_credential(text):
             if not in_address and re.search(r"^[$%]|[(\[{]", value):
                 continue  # code or a placeholder, such as ${TOKEN} or getenv("TOKEN")
             password = PASSWORD_NAME_RE.search(name)
-            if not in_address and not password and WORDS_RE.fullmatch(value):
+            if not in_address and name == "key" and WORDS_RE.fullmatch(value):
                 continue  # an identifier, as in "primary key: user_id_2026"
             mixed = re.search(r"[0-9]", value) and re.search(r"[A-Za-z]", value)
             if len(value) >= 16 and (mixed or in_address) or mixed and password:
@@ -853,10 +853,10 @@ HIDING_VALUES = {name: re.compile(value) for names, value in (
     (("filter",), rf"opacity\(\s?{ZERO}%?\s?\)"),
 ) for name in names}
 SIZE_RE = re.compile(rf"^{TINY}(?!\S)")
-VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "keygen", "link", "meta",
-             "param", "source", "track", "wbr"}
+VOID_TAGS = {"area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "image", "img", "input",
+             "keygen", "link", "meta", "param", "source", "track", "wbr"}
 # Browsers show the content of these only when they cannot show the element itself.
-FALLBACK_TAGS = {"audio", "canvas", "datalist", "iframe", "noembed", "noframes", "video"}
+FALLBACK_TAGS = {"audio", "canvas", "datalist", "iframe", "meter", "noembed", "noframes", "progress", "video"}
 
 
 def css_escape(match):
@@ -889,7 +889,8 @@ def style_hides(style):
 def is_hidden(tag, attrs):
     if "hidden" in attrs and attrs["hidden"].strip().lower() != "until-found":
         return True
-    if "popover" in attrs or tag in FALLBACK_TAGS or (tag == "dialog" and "open" not in attrs):
+    if ("popover" in attrs or tag in FALLBACK_TAGS or (tag == "dialog" and "open" not in attrs)
+            or (tag == "object" and ("data" in attrs or "type" in attrs))):
         return True
     return "style" in attrs and style_hides(attrs["style"])
 
@@ -915,12 +916,290 @@ def unescape(text):
     return html.unescape(LONG_REFERENCE_RE.sub(r"&#0\1", text))  # int() refuses very long numbers
 
 
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+FORMATTING = {"a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u"}
+CELLS = ("td", "th", "caption", "colgroup")
+SECTIONS = (*CELLS, "tr", "tbody", "thead", "tfoot")
+# The open parts of a table that each of these tags ends.
+TABLE_PARTS = {"td": CELLS, "th": CELLS, "tr": (*CELLS, "tr"),
+               **{name: SECTIONS for name in ("tbody", "thead", "tfoot", "caption", "colgroup")}}
+TABLE_FRAME = {"table", "tr", "tbody", "thead", "tfoot"}  # what stands here, in no cell, moves out
+RUBY = {"rb", "rp", "rt", "rtc"}
+IMPLIED = RUBY | {"dd", "dt", "li", "optgroup", "option", "p"}
+BLOCKS = HEADINGS | {
+    "address", "article", "aside", "blockquote", "center", "dd", "details", "dialog", "dir", "div", "dl",
+    "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "hgroup", "hr", "li", "listing",
+    "main", "menu", "nav", "ol", "p", "plaintext", "pre", "search", "section", "summary", "table", "ul", "xmp"}
+MARKERS = {"applet", "marquee", "object", "template", "td", "th", "caption"}
+# Elements inside <svg> or <math> are named svg/title and so on, because the rules for the HTML <title>
+# are not for them. Inside these, HTML starts again.
+HTML_AGAIN = {"math/mi", "math/mo", "math/mn", "math/ms", "math/mtext", "svg/foreignobject", "svg/desc", "svg/title"}
+SCOPES = MARKERS | HTML_AGAIN | {"math/annotation-xml", "html", "table", "select"}
+SPECIAL = BLOCKS - {"dialog"} | SCOPES | set(TABLE_PARTS) | {
+    "body", "button", "frameset", "iframe", "noembed", "noframes", "noscript", "script", "style", "textarea",
+    "title"}
+ENDS_DRAWING = HEADINGS | FORMATTING - {"a", "font"} | {
+    "blockquote", "body", "br", "center", "dd", "div", "dl", "dt", "embed", "head", "hr", "img", "li", "listing",
+    "menu", "meta", "ol", "p", "pre", "ruby", "span", "sub", "sup", "table", "ul", "var"}
+# Inside a drawing Chrome writes these names in mixed case, as in clipPath. Their end tags end no HTML element.
+MIXED_CASE = re.compile(r"(?:altglyph|animate|fe)\w*|clippath|foreignobject|glyphref|\w+gradient|textpath")
+# An end tag looks for its element only above the nearest open element of these groups.
+GROUPS = {"#scope": SCOPES, "#special": SPECIAL, "#item": SPECIAL - {"address", "div", "p"},
+          "#table": {"table", "template"}, "#frame": TABLE_FRAME, "#cell": {"td", "th", "caption", "template"},
+          "#marker": MARKERS, "#html": HTML_AGAIN}
+GROUPS_OF = {tag: tuple(group for group, tags in GROUPS.items() if tag in tags)
+             for tag in set().union(*GROUPS.values())}
+
+
+class OpenElement:
+    __slots__ = ("name", "hidden", "at", "goes_on", "moved_out_of", "alive", "filled")
+
+    def __init__(self, name, hidden, at, goes_on, moved_out_of):
+        self.name, self.hidden, self.at = name, hidden, at
+        self.goes_on, self.moved_out_of, self.alive, self.filled = goes_on, moved_out_of, True, False
+
+
+class OpenElements:
+    """The elements that a text is inside of, by the HTML standard's rules for tags that are left
+    open or closed out of order. Without them one stray end tag makes hidden text look shown."""
+
+    def __init__(self):
+        self.stack, self.found, self.hiding, self.moved = [], {}, 0, False
+        self.rest_hidden = False
+        # Formatting that goes on after its parent closed, as in <p><b></p>text. None starts a table
+        # cell or the like, which formatting neither enters nor leaves.
+        self.ended = []
+
+    def last(self, name, *barriers):
+        """The innermost open element of this name or group, unless a barrier stands inside it."""
+        found = self.found.get(name)
+        while found and not found[-1].alive:
+            found.pop()
+        if not found:
+            return None
+        for barrier in map(self.last, barriers):
+            if barrier and barrier.at > found[-1].at:
+                return None
+        return found[-1]
+
+    def last_of(self, names, *barriers):
+        found = [element for element in (self.last(name, *barriers) for name in names) if element]
+        return max(found, key=lambda element: element.at, default=None)
+
+    def drawing(self):
+        """The <svg> or <math> that a start tag at this place belongs to."""
+        return self.last("#drawing", "#html")
+
+    def in_drawing(self):
+        return bool(self.stack) and "/" in self.stack[-1].name
+
+    def drop(self, element):
+        element.alive = False
+        self.hiding -= element.hidden
+        while self.stack and not self.stack[-1].alive:
+            self.stack.pop()
+
+    def close(self, element):
+        if element:
+            self.close_from(element.at)
+
+    def close_from(self, at):
+        going_on = []
+        for inner in reversed(self.stack[at:]):
+            if inner.alive:
+                self.drop(inner)
+                if inner.goes_on:
+                    going_on.insert(0, inner)
+                elif inner.name in MARKERS:
+                    going_on.clear()
+                    while self.ended and self.ended.pop():
+                        pass
+        start = self.ended_start()
+        kept = []
+        for inner in reversed(going_on + self.ended[start:]):  # browsers keep three of a kind
+            if sum(other.name == inner.name and other.hidden == inner.hidden for other in kept) < 3:
+                kept.insert(0, inner)
+        self.ended[start:] = kept
+
+    def ended_start(self):
+        """Where the formatting that can go on here starts in the list."""
+        at = len(self.ended)
+        while at and self.ended[at - 1]:
+            at -= 1
+        return at
+
+    def resume_formatting(self):
+        start = self.ended_start()
+        going_on, self.ended[start:] = self.ended[start:], []
+        for element in going_on:
+            self.push(element.name, element.hidden, True)
+
+    def close_formatting(self, name):
+        for at in range(len(self.ended) - 1, self.ended_start() - 1, -1):
+            if self.ended[at].name == name:
+                del self.ended[at]
+                return
+        element = self.last(name, "#marker", "#scope")
+        if element:
+            for inner in self.stack[element.at:]:  # <b><p></b> ends the b only
+                if inner is element or inner.alive and not inner.goes_on and inner.name not in SPECIAL:
+                    self.drop(inner)
+
+    def close_implied(self, names):
+        while self.stack and self.stack[-1].name in names:
+            self.close(self.stack[-1])
+
+    def make_room(self, tag):
+        """Close what this start tag ends without an end tag. Return False if browsers ignore the tag."""
+        if tag == "form" and self.last("form") or tag in ("html", "head", "body") and self.last(tag):
+            return False
+        if tag in ("li", "dd", "dt"):
+            self.close(self.last_of(("li",) if tag == "li" else ("dd", "dt"), "#item"))
+        if tag in BLOCKS:
+            self.close(self.last("p", "#scope", "button"))
+        if tag in HEADINGS:
+            self.close_implied(HEADINGS)
+        elif tag == "button":
+            self.close(self.last("button", "#scope"))
+        elif tag in ("a", "nobr"):
+            self.close_formatting(tag)
+        elif tag in ("option", "optgroup", "hr"):
+            if self.last("select", "#scope"):
+                self.close_implied(IMPLIED - {"optgroup" if tag == "option" else ""})
+            elif tag != "hr":
+                self.close_implied({"option"})
+        elif tag in ("select", "input") and self.last("select", "#scope"):  # a list cannot hold these
+            self.close(self.last("select"))
+            return tag == "input"
+        elif tag in RUBY and self.last("ruby", "#scope"):
+            self.close_implied(IMPLIED - {"rtc"} if tag in ("rp", "rt") else IMPLIED)
+        elif tag == "table" and self.last("#frame", "#cell"):
+            self.close(self.last("table"))
+        elif tag in TABLE_PARTS:
+            table = self.last("#table")
+            if not table:
+                return False
+            parts = [part for part in map(self.last, TABLE_PARTS[tag]) if part and part.at > table.at]
+            self.close(min(parts, key=lambda part: part.at, default=None))
+            frame = self.last("#frame", "#table") or table
+            self.close_from(frame.at + 1)
+            if tag in ("td", "th") and frame.name != "tr":
+                self.enter("tr", False)  # browsers add the parts that were left out
+            elif tag == "tr" and frame.name == "table":
+                self.enter("tbody", False)
+        return True
+
+    def table_around(self):
+        """The table to move out of, when this place is inside a table but in no cell."""
+        if self.stack and self.stack[-1].name in TABLE_FRAME:
+            self.moved = True
+            return self.last("table", "template")
+        return None
+
+    def push(self, tag, hidden, goes_on=False, moved_out_of=None, groups=()):
+        if not moved_out_of and tag not in TABLE_PARTS:
+            moved_out_of = self.table_around()
+        element = OpenElement(tag, hidden, len(self.stack), goes_on, moved_out_of)
+        self.stack.append(element)
+        self.hiding += hidden
+        for name in (tag, *GROUPS_OF.get(tag, ()), *groups):
+            self.found.setdefault(name, []).append(element)
+        if tag in MARKERS:
+            self.ended.append(None)
+
+    def enter(self, tag, hidden, attrs=(), closed=False):
+        drawing = self.drawing()
+        if drawing and (tag in ENDS_DRAWING or tag == "font" and {"color", "face", "size"} & set(attrs)):
+            self.close(drawing)
+            drawing = None
+        if drawing or tag in ("svg", "math"):
+            self.enter_drawing(drawing, tag, hidden, attrs, closed)
+        elif self.make_room(tag):
+            if tag not in BLOCKS and tag not in TABLE_PARTS and tag not in RUBY:
+                self.resume_formatting()
+            if tag not in VOID_TAGS and not (tag == "form" and self.table_around()):
+                self.push(tag, hidden, tag in FORMATTING)
+
+    def enter_drawing(self, drawing, tag, hidden, attrs, closed):
+        if not drawing:
+            self.resume_formatting()
+        elif self.stack[-1].name in ("math/semantics", "math/maction"):  # only their first element shows
+            hidden = hidden or self.stack[-1].filled
+            self.stack[-1].filled = True
+        if not closed:  # only here browsers heed the slash of <path/>
+            kind = drawing.name.partition("/")[0] if drawing else tag
+            holds_html = tag == "annotation-xml" and attrs.get("encoding", "").lower() in (
+                "text/html", "application/xhtml+xml")
+            groups = ("#html",) if holds_html else () if drawing else ("#drawing",)
+            self.push(f"{kind}/{tag}", hidden or tag in ("mphantom", "mspace"), groups=groups)
+
+    def leave(self, tag):
+        if self.in_drawing():
+            if tag in ("p", "br"):
+                self.close(self.drawing())
+            for element in reversed(self.stack):
+                if "/" not in element.name:
+                    break
+                if element.alive and element.name.partition("/")[2] == tag:
+                    return self.close(element)
+            if MIXED_CASE.fullmatch(tag):
+                return None
+        if tag in FORMATTING:
+            self.close_formatting(tag)
+        elif tag in HEADINGS:  # </h2> also ends an h1
+            self.close(self.last_of(HEADINGS, "#scope"))
+        elif tag == "table" or tag in TABLE_PARTS:
+            self.close(self.last(tag, "#table"))
+        elif tag == "form":
+            self.leave_form()
+        elif tag == "template":
+            self.close(self.last(tag))
+        elif tag == "p":
+            self.close(self.last("p", "#scope", "button"))
+        elif tag == "li":
+            self.close(self.last("li", "#scope", "ol", "ul"))
+        elif tag in BLOCKS or tag in SCOPES or tag == "button":
+            self.close(self.last(tag, "#scope"))
+        elif tag not in ("html", "body"):  # text after </body> still goes into the open elements
+            self.close(self.last(tag, "#special"))
+
+    def leave_form(self):
+        form = self.last("form", "#scope")
+        if form:
+            self.close_implied(IMPLIED)
+            inside = next((inner for inner in self.stack[form.at + 1:] if inner.alive), None)
+            if inside and form.hidden and not inside.hidden:  # what is still open stays in the form
+                inside.hidden = True
+                self.hiding += 1
+            self.drop(form)
+
+    def hides(self):
+        """Whether text at this place is hidden."""
+        # A list or formula shows only the text inside some of its elements. A drawing is skipped as a
+        # whole, unless it is never closed.
+        if (self.rest_hidden or self.last("svg/svg") or self.last("select", "option")
+                or self.last("math/math", "#html")):
+            return True
+        self.resume_formatting()
+        table = self.table_around()
+        if not self.hiding or not self.moved:
+            return self.hiding > 0
+        at = table.at if table else len(self.stack)
+        while at:
+            at -= 1
+            element = self.stack[at]
+            if element.alive and element.hidden:
+                return True
+            if element.alive and element.moved_out_of:
+                at = element.moved_out_of.at
+        return False
+
+
 class Extractor:
     SKIP = {"script", "style", "noscript", "template", "svg", "nav", "footer"}
     BLOCK = {"address", "article", "aside", "blockquote", "body", "br", "caption", "dd", "details",
              "div", "dl", "dt", "figure", "form", "header", "hr", "main", "ol", "p", "section",
              "summary", "table", "tbody", "thead", "tr", "ul"}
-    HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
     def __init__(self, ignore=(), deadline=None):
         self.deadline = deadline
@@ -930,8 +1209,7 @@ class Extractor:
         self.title, self.h1, self.meta = "", "", {}
         self.capture, self.json_ld, self.in_json_ld = None, "", False
         self.time, self.password = None, False
-        # Open elements, so that closing an outer one also ends what was left open inside it.
-        self.open, self.positions, self.hiding = [], {}, 0
+        self.open = OpenElements()
         self.hidden_lines, self.line_hidden = [], False
 
     def feed(self, text):
@@ -942,6 +1220,10 @@ class Extractor:
             self.handle_data(unescape(text[at:token.start()]))
             at, name = token.end(), (token["name"] or "").lower()
             if not name:
+                if text.startswith("<![CDATA[", token.start()) and self.open.in_drawing():
+                    end = text.find("]]>", token.start() + 9)
+                    self.handle_data(text[token.start() + 9:end if end >= 0 else len(text)])
+                    at = end + 3 if end >= 0 else len(text)
                 continue
             if not token["end"]:
                 break  # browsers drop an unfinished tag
@@ -950,16 +1232,16 @@ class Extractor:
                 continue
             attrs = [(key.lower(), unescape(double or single or bare))
                      for key, double, single, bare in ATTRIBUTE_RE.findall(token["attributes"])]
-            drawing = self.positions.get("svg") or self.positions.get("math")
+            drawing = self.open.drawing()
             if token["closed"] and (drawing or name not in RAW_TEXT):
                 self.handle_startendtag(name, attrs)
                 continue
             self.handle_starttag(name, attrs)  # elsewhere browsers ignore the slash of <script/>
-            if name in RAW_TEXT and name not in endless and not (drawing and name in ("title", "noscript")):
+            if name in RAW_TEXT and name not in endless and not drawing:
                 close = RAW_TEXT[name].search(text, at)
                 if not close and name == "noscript":
                     endless.add(name)
-                    self.hiding += 1  # the rest is read as usual, and all of it is marked
+                    self.open.rest_hidden = True  # it is read as usual, and all of it is marked
                     continue
                 content = text[at:close.start() if close else len(text)]
                 self.handle_data(unescape(content) if name in ("title", "textarea") else content)
@@ -967,21 +1249,6 @@ class Extractor:
         else:
             self.handle_data(unescape(text[at:]))
         self.flush()
-
-    def enter(self, tag, attrs):
-        if tag not in VOID_TAGS:
-            hidden = is_hidden(tag, attrs) or tag in self.unrendered or (tag == "title" and bool(self.title))
-            self.positions.setdefault(tag, []).append(len(self.open))
-            self.open.append((tag, hidden))
-            self.hiding += hidden
-
-    def leave(self, tag):
-        if self.positions.get(tag):
-            start = self.positions[tag][-1]
-            while len(self.open) > start:
-                name, hidden = self.open.pop()
-                self.positions[name].pop()
-                self.hiding -= hidden
 
     def flush(self):
         line = self.line.strip("\n").rstrip() if self.pre else self.line.strip()
@@ -991,9 +1258,11 @@ class Extractor:
             self.prefix = ""
         self.line = ""
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag, attrs, closed=False):
         attrs = {key: value or "" for key, value in reversed(attrs)}  # the first of a repeated name counts
-        self.enter(tag, attrs)
+        hidden = is_hidden(tag, attrs) or tag in self.unrendered or (tag == "title" and bool(self.title))
+        self.open.enter(tag, hidden, attrs, closed)
+        self.leave_svg()
         if tag in ("body", "main", "article"):  # an unclosed nav or footer ends here
             self.skipped = [name for name in self.skipped if name not in ("nav", "footer")]
         if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
@@ -1005,13 +1274,13 @@ class Extractor:
             self.time = self.time or attrs["datetime"]
         elif tag == "input" and attrs.get("type", "").lower() == "password":
             self.password = True
-        if tag in self.skip_tags:
+        if tag in self.skip_tags and (self.open.last("svg/svg") if tag == "svg" else not self.open.in_drawing()):
             self.skipped.append(tag)
         if self.skipped:
             return
-        if tag in ("title", "h1") and not getattr(self, tag):
+        if tag in ("title", "h1") and not getattr(self, tag) and not self.open.in_drawing():
             self.capture = tag
-        if tag in self.HEADINGS:
+        if tag in HEADINGS:
             self.flush()
             self.prefix = "#" * int(tag[1]) + " "
         elif tag == "li":
@@ -1027,17 +1296,23 @@ class Extractor:
             self.flush()
 
     def handle_startendtag(self, tag, attrs):
-        self.handle_starttag(tag, attrs)
-        self.end(tag)  # browsers ignore the slash in <div hidden/>, so the hiding goes on
+        self.handle_starttag(tag, attrs, closed=True)
+        if tag != "template" or self.open.in_drawing():
+            self.end(tag)  # browsers ignore the slash in <div hidden/>, so the hiding goes on
 
     def handle_endtag(self, tag):
-        self.leave(tag)
+        self.open.leave(tag)
+        self.leave_svg()
         self.end(tag)
+
+    def leave_svg(self):
+        if "svg" in self.skipped and not self.open.last("svg/svg"):  # other tags end a drawing too
+            del self.skipped[self.skipped.index("svg"):]
 
     def end(self, tag):
         if tag == "script":
             self.in_json_ld = False
-        if tag in self.skipped:
+        if tag in self.skipped and tag != "svg":
             del self.skipped[len(self.skipped) - 1 - self.skipped[::-1].index(tag):]
             return
         if self.skipped:
@@ -1047,7 +1322,7 @@ class Extractor:
         if tag == "pre" and self.pre:
             self.flush()
             self.pre -= 1
-        elif tag in self.BLOCK or tag in self.HEADINGS or tag == "li":
+        elif tag in self.BLOCK or tag in HEADINGS or tag == "li":
             self.flush()
 
     def handle_data(self, data):
@@ -1060,7 +1335,8 @@ class Extractor:
         if self.capture == "title":
             return
         # <rp> never shows. It holds the brackets of a reading aid, so only longer text is marked.
-        hidden = self.hiding > 0 or bool(self.positions.get("rp")) and len(data.strip()) > 2
+        hidden = bool(data.strip()) and (
+            self.open.hides() or bool(self.open.last("rp")) and len(data.strip()) > 2)
         if data.strip() and self.line_hidden != hidden:
             self.flush()  # a line is either shown or hidden as a whole
             self.line_hidden = hidden

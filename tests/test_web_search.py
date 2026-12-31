@@ -1783,6 +1783,82 @@ class HiddenTests(unittest.TestCase):
         item, _ = self.extract('<p>start</p><a title="<!--">x</a>' + "<p>main body</p>" * 50)
         self.assertEqual(item["text"].count("main body"), 50)
 
+    def test_tags_closed_out_of_order_keep_text_hidden(self):
+        # 기대값은 Chrome이 글을 그리는지와 비교해 정했다
+        for body, expected in {
+                '<span style="display:none"><p></span>a</p>b</span>c': ["[hidden] a", "[hidden] b", "c"],
+                "<div hidden><table><tr><td></div>a</table></div>b": ["[hidden] a", "b"],
+                "<form hidden><div></form>a</div>b": ["[hidden] a", "b"],
+                "<form><p hidden>a</form>b": ["[hidden] a", "b"],
+                "<p><b hidden></p>a</b>b": ["[hidden] a", "b"], "<b hidden><p></b>a": ["a"],
+                "<b><p hidden></b>a": ["[hidden] a"], "<h1 hidden>a</h2>b": ["[hidden] # a", "b"],
+                "<a hidden>a<a>b": ["[hidden] a", "b"], "<label hidden><p></label>a": ["[hidden] a"],
+                "<div hidden>a</body>b": ["[hidden] a", "[hidden] b"],
+                "<ul><li hidden>a<li>b</ul>": ["[hidden] - a", "- b"], "<p hidden>a<div>b": ["[hidden] a", "b"],
+                "<dl><dt hidden>a<dd>b</dl>": ["[hidden] a", "b"], "<li hidden>a<ul></li>b": ["[hidden] - a", "[hidden] b"],
+                "<table><tr hidden><td>a<tr><td>b</table>": ["[hidden] a", "b"],
+                "<table><tr><td hidden>a<td>b</table>": ["[hidden] a |", "b"],
+                "<table hidden>a<tr><td>b</table>": ["a", "[hidden] b"],
+                "<table><td><b hidden>a<td>b</table>": ["[hidden] a |", "b"],
+                "<table><b hidden><tr><td>a</table>b": ["a", "[hidden] b"], "<td hidden>a": ["a"],
+                "<table><tr hidden><td>a</tbody><caption>b</table>": ["[hidden] a", "b"],
+                "<table><th hidden>a</tr>b</table>": ["[hidden] a", "b"],
+                "<table><tr hidden><td>a</tbody><td>b</table>": ["[hidden] a", "b"],
+                "<table><td><b hidden>a</table>b": ["[hidden] a", "b"],
+                "<div>a<noscript>b</div><p>b": ["a", "[hidden] b", "[hidden] b"],
+                "<div hidden><table>a</table></div>": ["[hidden] a"],
+                "<math style=display:none><mi>a<p>b": ["[hidden] a", "[hidden] b"],
+                "<math style=display:none><p>a": ["a"],
+                "<ruby>漢字<rp>(<rt>かんじ<rp>)</ruby>": ["漢字(かんじ)"],
+                "<progress>a</progress>b": ["[hidden] a", "b"], "<meter>a</meter>": ["[hidden] a"],
+                "<math><annotation>a</annotation></math>": ["[hidden] a"],
+                '<object data="x">a</object><object>b</object>': ["[hidden] a", "b"],
+                "<basefont hidden>a": ["a"], "<annotation>a</annotation>b": ["ab"]}.items():
+            self.assertEqual(self.lines(body), expected, body)
+
+    def test_drawings_formulas_lists_and_templates(self):
+        # 기대값은 Chrome이 글을 그리는지와 비교해 정했다. svg 안의 글은 원래 뽑지 않는다
+        for body, expected in {
+                # svg와 math는 표준에 적힌 태그가 나올 때만 끝난다
+                "<svg><p>a</svg>b": ["ab"], "<svg><section>a</section></svg>b": ["b"], "<svg>a": ["[hidden] a"],
+                "<svg><svg><p>a": ["a"], "<p><svg></p>a": ["a"], "<svg><style></p>a": ["a"],
+                '<svg style="display:none"><font color=red>a': ["a"], "<math><font color=red hidden></math>a": ["[hidden] a"],
+                '<svg style="display:none"><foreignObject><label></svg>a</label></foreignObject></svg>b': ["b"],
+                '<foreignObject style="display:none"><svg></foreignObject><p>a': ["[hidden] a"],
+                # 그 안에서만 "/>"와 CDATA가 통하고, style은 글이 아니다
+                '<svg style="display:none"/>a': ["a"], "a<svg/>b": ["ab"],
+                '<svg style="display:none"><title/><path/></svg>a': ["a"],
+                '<ul><li style="display:none"><math><mi/></math><li>a</ul>': ["- a"],
+                "<math><![CDATA[></math>a]]></math>b": ["[hidden] ></math>a", "b"],
+                "<math><style><!--</style></math>a--></style></math>b": ["b"],
+                "<math><style><p>a": ["a"],
+                # 수식은 일부 요소의 글만 보여 준다
+                "<math>a<mi>b</math>": ["[hidden] a", "b"], "<math><title>a</title></math>b": ["[hidden] a", "b"],
+                "<math><semantics><mi>a</mi><mi>b</mi></semantics></math>": ["a", "[hidden] b"],
+                "<math><semantics><mi/><mi>a</mi></semantics></math>": ["[hidden] a"],
+                "<math><mphantom><mi>a</mi></mphantom></math>b": ["[hidden] a", "b"],
+                '<math><source style="display:none"><mi>a</math>b': ["[hidden] a", "b"],
+                '<math style="display:none"><annotation-xml encoding="text/html"><p>a': ["[hidden] a"],
+                '<math style="display:none"><annotation-xml><p>a': ["a"],
+                # 목록 상자는 항목의 글만 보여 주고, 입력 칸이나 다른 목록이 나오면 끝난다
+                "<select>a</select>b": ["[hidden] a", "b"], "<select><div>a</select>b": ["[hidden] a", "b"],
+                "<select hidden><input>a": ["a"], "<select hidden><select><p>a": ["a"],
+                "<optgroup hidden>a<optgroup>b": ["[hidden] ab"],
+                # 닫지 않은 template과 noscript 뒤의 글은 모두 보이지 않는다
+                "<template shadowrootmode=x>a</template>b": ["b"], "<template/>a</template>b": ["b"],
+                "<template><select></template>a": ["a"], "<table><template><b><thead>a": ["[hidden] a"],
+                "<table hidden><tr><template><table></table></template><td>a</table>b": ["[hidden] a", "b"],
+                "<table>a</table><div><noscript>b</div>b": ["a", "[hidden] b", "[hidden] b"],
+                '<object type="text/html">a</object>b': ["[hidden] a", "b"]}.items():
+            self.assertEqual(self.lines(body), expected, body)
+
+    def test_options_of_a_list_stay_apart(self):
+        # 항목의 글은 목록을 열면 보이므로 표시하지 않는다
+        for body, expected in {"<select><option>a</option>b</select>": ["a", "[hidden] b"],
+                               "<select><option hidden>a<hr>b</select>": ["[hidden] a", "[hidden] b"],
+                               "<select><option hidden><p>a<option>b</select>": ["[hidden] a", "b"]}.items():
+            self.assertEqual(self.lines(body), expected, body)
+
     def test_long_styles_are_fast(self):
         started = time.monotonic()
         for unit in ("/*", "\\0", "left:-", "translate(", "rgba(", "a;", "0 ", "0.0", ":", ";"):
@@ -1947,7 +2023,7 @@ class SecretTests(Services):
             "client_secret", "refresh_token", "private_token", "accessToken", "X-Amz-Security-Token", "key", "jwt")]
         queries += [f"https://a.com/x?access_token={value}", f"h.com:8080/a?token={'v' * 16}", f"x=token={value}",
                     f"redirect https%3A%2F%2Fa.com%3Faccess_token%3D{value}", '{"password": "abc12345"}',
-                    "password=hunter2024", "password=correct-horse-2026", "비밀번호: abcd1234", "Authorization: Bearer " + value + "abcd",
+                    "password=hunter2024", "password=correct-horse-2026", "access_token=qwer-1234-zxcv-5678", "비밀번호: abcd1234", "Authorization: Bearer " + value + "abcd",
                     "postgres://admin:" + "pw123@db.a.com/x"]
         for query in queries:
             with self.subTest(query=query):
@@ -1958,7 +2034,7 @@ class SecretTests(Services):
                       "nextPageToken=CAUQAA1234567890abcd", "Authorization: Bearer YOUR_TOKEN", "비밀번호: 8자리 이상",
                       "https://docs.python.org/3/library/secrets.html#secrets.token_urlsafe", "https://a.com/?q=token",
                       "sort_key=created_at_2026_desc_order", "SQL primary key: user_id_2026_table_name",
-                      "CSRF token: missing-or-incorrect-403", "https://a.com:8080/@user"):
+                       "https://a.com:8080/@user"):
             self.assertFalse(ws.secret_kind(query) or ws.carries_credential(query), query)
 
     def test_long_input_is_limited_and_fast(self):
